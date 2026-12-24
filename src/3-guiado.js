@@ -169,7 +169,7 @@ const anotaLog = t => { S.bat.log.unshift(`Ronda ${S.bat.ronda}. ${t}`); S.bat.l
 function pintarRes() {
   const T = S.tir, vivo = $('#vivo'), res = $('#res'), otroM = !!T?.bat && !mio(T); if (vivo) vivo.innerHTML = ''; if (res) res.innerHTML = ''; const el = otroM ? vivo : res; pintado = clave(T); if (!el || !T || T.bat !== enBat()) return;
   const cab = otroM ? `<h2>${esc(S.bat.j[T.us[T.at].j].nom)} ataca</h2><p class="nota">${esc(T.nA)} contra ${esc(T.nD)}.${miro() ? '' : ' Cualquiera de los dos puede apuntar los dados desde su móvil.'}</p>` : '';
-  const hist = [...T.log].reverse().map(g => `<div class="tir"><h3>${esc(g.arma)}</h3><div class="dl">${g.l.map(x => `<div>${esc(x.titulo)}</div><div>${x.dados?.length ? caras(x.dados, x.mal) : ''}<small>${esc(x.texto)}</small></div>`).join('')}</div></div>`).join('');
+  const hist = (T.fin ? T.log : [...T.log].reverse()).map(g => `<div class="tir"><h3>${esc(g.arma)}</h3><div class="dl">${g.l.map(x => `<div>${esc(x.titulo)}</div><div>${x.dados?.length ? caras(x.dados, x.mal) : ''}<small>${esc(x.texto)}</small></div>`).join('')}</div></div>`).join('');
   if (!T.fin) return el.innerHTML = cab + pasoHTML() + hist;
   const b = Motor.vivas(T.m0) - Motor.vivas(T.m), q = quedan(T), otro = T.bat && S.bat.fase === 4 ? S.bat.j[1 - S.atJ].nom : '';
   el.innerHTML = cab + `<p class="vere">${!q ? Motor.vivas(T.m0) > 1 ? 'Unidad destruida' : 'Destruido' : b ? bajasT(b) : T.m.dano ? 'Herida, pero en pie' : 'Sin daño'}</p><p>${T.m.dano} de daño${q ? `. Quedan: ${esc(q)}` : ''}.${T.bat ? ' Ya está apuntado en la batalla.' : ''}${T.cae ? ' <b>Ha caído un Señor de la Guerra.</b>' : ''}</p>
