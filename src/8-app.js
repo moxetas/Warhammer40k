@@ -11,35 +11,37 @@ function estrategia() {
 }
 
 // ---- Navegación
-const RES = [['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex']], VIS = { batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, 'nueva-ficha': () => editor('') };
+const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex']], VIS = { inicio, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, 'nueva-ficha': () => editor('') };
 // Al volver a una lista o a la batalla se queda donde estaba. espera: el sitio al que ir cuando lleguen los datos que faltan
-const sitio = {}, VUELVE = /^(batalla|combate|fichas|codex|ejercito)/; let ult = null, espera = null;
+const sitio = {}, VUELVE = /^(inicio|miniaturas|batalla|combate|fichas|codex|ejercito)/; let ult = null, espera = null;
 try { history.scrollRestoration = 'manual'; } catch {}
 const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
 function ir(mant) {
-  const h = location.hash.slice(1) || 'batalla', r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : VIS[h] ? h : 'batalla', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
+  luego = false; const dentro = quienSoy(); $('#nav').hidden = !dentro; if (!dentro) { ult = null; entraU(); return pintaCab(); }
+  const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
   if (ult && ult !== h) sitio[ult] = scrollY; abriendo = false;
   // Desde la lista se entra siempre por arriba
   if (h === 'codex' || h === 'ejercitos') for (const k in sitio) if (k.startsWith(h === 'codex' ? 'codex-' : 'ejercito-')) delete sitio[k];
   for (const a of $('#nav').children) a.hash === '#' + tab ? (a.setAttribute('aria-current', 'page'), $('#nav').scrollLeft = a.offsetLeft - 70) : a.removeAttribute('aria-current');
-  r ? r[1](h.slice(r[0].length)) : (VIS[h] || batalla)(); espera = abriendo ? y : null; scrollTo(0, y); if (foco) $(foco, main)?.focus({ preventScroll: true }); ult = h; persistir();
+  r ? r[1](h.slice(r[0].length)) : (VIS[h] || inicio)(); espera = abriendo ? y : null; scrollTo(0, y); if (foco) $(foco, main)?.focus({ preventScroll: true }); ult = h; persistir(); pintaCab();
 }
-const red = () => ir(true), tabAct = () => location.hash.slice(1) || 'batalla';
-addEventListener('hashchange', ir);
+const red = () => ir(true), tabAct = aqui;
+addEventListener('hashchange', ir); addEventListener('fm-instalar', () => { if (aqui() === 'inicio' && !escribe()) red(); });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value, num = x => x === '' || isNaN(+x) ? x : +x;
-  if (d.x) { S.ctx[d.x] = v; S.tir = null; red(); } else if (d.man) { S.man[d.man] = num(v); S.tir = null; red(); } else if (d.on) { S.on[d.on] = v; S.tir = null; red(); }
+  if (d.x) { S.ctx[d.x] = v; suelta(); red(); } else if (d.man) { S.man[d.man] = num(v); suelta(); red(); } else if (d.on) { S.on[d.on] = v; suelta(); red(); }
+  else if (t.id === 'mi-nom') { const u = yo(), n = v.trim(); if (u && n) guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, nombre: n.slice(0, 24) }).then(red); }
   else if (t.id === 'atU' || t.id === 'deU') { ponU(t.id === 'deU' ? 1 : 0, +v); red(); }
   else if (d.le) { S.libE[d.le] = v; const ids = v[0] === '@' ? deFac(v.slice(1)).map(f => f.id) : v ? E.get(v).unidades.map(u => u.f).filter(i => lista(F.get(i))) : null, a = S.lib[d.le].f; if (!ids || ids.length) elegirL(+d.le, !ids || ids.includes(a) ? a : ids[0]); else { S.libE[d.le] = ''; aviso('Ese ejército no tiene unidades con la ficha completa'); } red(); }
   else if (d.lf) { elegirL(+d.lf, v); red(); } else if (d.ll) { const l = +d.ll; S.lib = S.lib.filter((u, i) => i < 2 || u.con !== l); if (v) S.lib.push(nueva(l, v, minis(F.get(v)), { con: l })); limpia(); red(); }
   else if (t.id === 'ptam') { S.pre.tam = +v; red(); } else if (t.id === 'pemp') { S.pre.emp = v; persistir(); } else if (/^p[je]\d$/.test(t.id)) { const j = +t.id[2]; S.pre[t.id[1]][j] = v; if (t.id[1] === 'j') S.pre.e[j] = ''; S.pre.sin[j] = []; S.pre.cmd[j] = null; red(); }
   else if (d.pon) { const i = d.pon.indexOf('.'), l = S.pre.sin[d.pon.slice(0, i)], k = d.pon.slice(i + 1); v ? l.splice(l.indexOf(k), 1) : l.push(k); red(); } else if (d.cmd) { S.pre.cmd[d.cmd] = v; persistir(); }
-  else if (d.ue) cambiaE(x => cambiaU(x, d.k, d.ue, v)); else if (d.ee) cambiaE(x => { if (d.ee === 'faccion') cambiaFac(x, v); else x[d.ee] = d.ee === 'tam' ? +v : v; }); else if (d.de) cambiaE(x => { x.dest = (x.dest || []).filter(n => n !== d.de); if (v) x.dest.push(d.de); });
+  else if (d.ue) cambiaE(x => cambiaU(x, d.k, d.ue, v)); else if (d.ee) cambiaE(x => { if (d.ee === 'uid') { x.uid = U.has(v) ? v : ''; x.jugador = nomJ(v); } else if (d.ee === 'faccion') cambiaFac(x, v); else x[d.ee] = d.ee === 'tam' ? +v : v; }); else if (d.de) cambiaE(x => { x.dest = (x.dest || []).filter(n => n !== d.de); if (v) x.dest.push(d.de); });
   else if (d.aco != null) { if (v === '') return; for (const k of escuadra(S.bat.u, +v)) S.bat.u[k].acob = true; subirBat(); red(); }
   else if (t.id === 'cq') S.cq = +v; else if (t.id === 'fav') { S.fav = v; red(); } else if (t.id === 'fac') { S.fac = v; lis(); persistir(); } else if (t.id === 'est') { S.est = v; red(); } else if (t.id === 'u-f') tam(); else if (t.id === 'pgs') location.replace('#pagina-' + v);
 });
 document.addEventListener('input', e => { const t = e.target; if (t.id === 'fil') { S.fil = t.value; lis(); persistir(); } else if (t.id === 'cxq') { S.cxq = t.value; listaCx(); persistir(); } else if (t.id === 'cxf') { S.cxf = t.value; listaLibro(); persistir(); } else if (t.dataset.e && S.borr) { campo(t.dataset.e, t.value); persistir(); } else if (t.id === 'u-n') tam(1); });
-document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (/^d-/.test(e.target.id)) anota(); else if (e.target.id === 'mm') $('#mmok').click(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (/^d-/.test(e.target.id)) anota(); else if (e.target.id === 'mm') $('#mmok').click(); else if (e.target.id === 'nu-nom') $('#nuevoU').click(); else if (e.target.id === 'g-cod') $('#entraG').click(); });
 document.addEventListener('toggle', e => { const t = e.target, o = t.open, k = { mas: 'abM', masarmas: 'abA', mort: 'abH', fuera: 'abF', ajus: 'abJ' }[t.id]; if (k) S[k] = o; else if (t.dataset?.cu) abreCx(t); else if (/^pd\d$/.test(t.id)) (S.abP ||= [])[t.id[2]] = o; else if (/^es\d$/.test(t.id)) (S.abS ||= [])[t.id[2]] = o; else if (t.classList?.contains('uni')) { const u = t.id.slice(4); if (o) S.abU = u; else if (S.abU === u) S.abU = ''; } }, true);
 const resumen = (f, n) => ({ unidad: f.nombre, ...n, perfiles: f.modelos.map(m => Object.fromEntries(perfil(m))), armas: f.ataques.map(a => `${a.n}: ${linea(a)}${a.kw?.length ? ' [' + a.kw.map(kwES).join(', ') + ']' : ''}`), habilidades: f.hab.map(h => `${h.n}: ${h.t}`), basicas: f.basicas });
 async function pide(t, texto) {
@@ -50,13 +52,15 @@ function cambiaLado(j) { const a = S.atU, d = S.deU, us = S.bat.u; if (j === S.a
 const seguro = (t, txt) => { if (t.dataset.ok) return true; t.dataset.ok = 1; t.textContent = txt; t.classList.add('pri'); return false; };
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset, h = location.hash.slice(1), b = S.bat, dd = +d.d;
-  if (d.modo) { S.modo = d.modo; S.nAt = {}; S.tir = null; red(); }
-  else if (d.mo) { S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; S.tir = null; red(); }
+  if (d.modo) { S.modo = d.modo; S.nAt = {}; suelta(); red(); }
+  else if (d.mo) { S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; suelta(); red(); }
   else if (d.fa) { S.fac = d.fa; red(); scrollTo(0, 0); }
   else if (d.pg) location.replace('#pagina-' + d.pg); else if (d.est) { S.est = d.est; location.hash = 'estrategia'; }
-  else if (d.w) { S.nAt[d.w] = Math.max(0, +t.parentNode.querySelector('output').textContent + dd); S.tir = null; red(); }
-  else if (d.u) { const bt = enBat(), us = bt ? b.u : S.lib, u = us[d.u]; suma(u, dd, !bt); S.tir = S.ant = null; if (bt) subirBat(); red(); }
-  else if (d.pac != null) { S.pac = d.pac; S.tir = null; red(); }
+  else if (d.w) { S.nAt[d.w] = Math.max(0, +t.parentNode.querySelector('output').textContent + dd); suelta(); red(); }
+  else if (d.bt) { S.apunto = ''; (S.dichas ||= []).push(d.bt); entraBat(d.bt); } else if (d.nobt) { (S.dichas ||= []).push(d.nobt); persistir(); llamada(); }
+  else if (d.soy) soy(d.soy); else if (d.col) { const u = yo(); if (u) { await guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, c: +d.col }); red(); const x = $('#ajG'); if (x) x.open = true; } }
+  else if (d.u) { const bt = enBat(), us = bt ? b.u : S.lib, u = us[d.u]; suma(u, dd, !bt); suelta(); S.ant = null; if (bt) subirBat(); red(); }
+  else if (d.pac != null) { S.pac = d.pac; suelta(); red(); }
   else if (d.m) { const [i, k] = d.m.split('.'), j = b.j[i]; j[k] = Math.max(0, j[k] + dd); subirBat(); red(); }
   else if (d.aj) { cambiaLado(+d.aj); red(); baja('.duelo'); }
   else if (d.es) { const J = b.j[d.es]; J.pm = Math.max(0, J.pm - d.c); J.est.push(d.n); if (d.n === 'Valor insensato') J.vu.push(d.n); anotaLog(`${J.nom} usa ${d.n}`); subirBat(); red(); }
@@ -76,12 +80,14 @@ document.addEventListener('click', async e => {
     case 'zoom': S.zoom = !S.zoom; red(); break;
     case 'tirar': empezar(true); break;
     case 'guiado': empezar(false); break;
-    case 'anotar': anota(); break;
-    case 'tirapaso': tiraPaso(); pon(); break;
-    case 'tiraresto': while (!S.tir.fin) tiraPaso(); pon(); break;
+    case 'anotar': if (alDia()) anota(); break;
+    case 'tirapaso': if (alDia()) { tiraPaso(); pon(); } break;
+    case 'tiraresto': if (alDia()) { while (!S.tir.fin) tiraPaso(); pon(); } break;
+    case 'cancelaT': if (!seguro(t, 'Pulsa otra vez para cancelarlo')) break; S.bat.tir = S.tir = null; subirBat(); red(); break;
+    case 'vistoT': suelta(); red(); break;
     case 'aplicar': S.ant = { lib: S.lib }; S.lib = S.tir.us; S.tir.aplicado = true; red(); break;
-    case 'repetir': S.tir = null; red(); baja('.duelo'); break;
-    case 'deshacer': if (S.ant?.bat) { S.bat = S.ant.bat; subirBat(); } else if (S.ant?.lib) S.lib = S.ant.lib; S.ant = S.tir = S.mres = null; red(); break;
+    case 'repetir': suelta(); red(); baja('.duelo'); break;
+    case 'deshacer': if (S.tir?.bat && S.tir.antes) { vuelve(S.tir.antes); S.bat.tir = null; anotaLog('Se deshace el último ataque'); subirBat(); } else if (S.ant?.foto) { vuelve(S.ant.foto); subirBat(); } else if (S.ant?.lib) S.lib = S.ant.lib; S.ant = S.tir = S.mres = null; red(); break;
     case 'otro': S.sb = [-1, S.deU]; limpia(); red(); baja('.duelo'); break;
     case 'mmok': { const n = ent($('#mm').value); if (n < 1) return aviso('Escribe cuántas heridas mortales recibe'); mortal(null, n); break; }
     case 'dsueltos': { const n = Math.min(150, Math.max(1, ent($('#ds-n').value))), x = +$('#ds-x').value, l = Array.from({ length: n }, () => { const v = D6(); return { v, ok: v >= x }; }); S.ds = { n, x }; $('#dsres').innerHTML = `${caras(l)}<p><b>${uno(l.filter(y => y.ok).length, 'éxito', 'éxitos')}</b> de ${n}. Suman ${l.reduce((s, y) => s + y.v, 0)}.</p>`; persistir(); break; }
@@ -92,7 +98,18 @@ document.addEventListener('click', async e => {
     case 'sigfase': sigFase(); break;
     case 'finbat': if (!seguro(t, 'Pulsa otra vez para terminar')) break; limpia(); b.fin = true; subirBat(); ir(); break;
     case 'seguir': b.fin = false; subirBat(); ir(); break;
-    case 'nuevabat': S.bat = null; S.sb = null; limpia(); subirBat(); ir(); break;
+    case 'nuevabat': case 'salirB': enviar(); limpia(); S.bat = null; S.bid = ''; S.sb = null; persistir(); dondeYo(); location.hash === '#batalla' ? ir() : location.hash = 'batalla'; scrollTo(0, 0); break;
+    case 'borraB': if (!seguro(t, 'Pulsa otra vez para borrarla')) break; { const id = S.bid; S.pend = false; limpia(); S.bat = null; S.bid = ''; await guardar('batallas', { id, borrado: true }); dondeYo(); ir(); } break;
+    case 'apunto': S.apunto = b.id; red(); break;
+    case 'nuevoU': nuevoUsuario(); break;
+    case 'otroU': S.yo = ''; S.pre.j = ['', '']; persistir(); dondeYo(); ir(); break;
+    case 'quitaU': if (!seguro(t, 'Pulsa otra vez para quitarlo')) break; if (await guardar('usuarios', { id: h.slice(8), borrado: true })) location.hash = 'inicio'; break;
+    case 'entraG': { const c = codDe($('#g-cod').value); if (!c) aviso('Ese enlace no trae ningún grupo'); else aGrupo(c); break; }
+    case 'creaG': aGrupo(Red.codigo()); break;
+    case 'sinG': S.sinG = true; persistir(); ir(); break;
+    case 'invita': invitar(); break;
+    case 'instala': if (await web.instala()) t.hidden = true; break;
+    case 'bajacx': t.disabled = true; web.codex(x => { const q = $('#cxprog'); if (q) q.textContent = x.h < x.de ? `Guardando páginas: ${x.h} de ${x.de}` : x.mal ? `Han fallado ${x.mal}. Prueba otra vez con mejor conexión.` : 'Códex guardado: ya se puede abrir sin conexión.'; if (x.h === x.de) t.disabled = false; }); break;
     case 'ayuda': { const res = i => b.u.filter(u => u.j === i && vivas(u) && lista(F.get(u.f))).map(u => resumen(F.get(u.f), { quedan: queda(u), de: u.n === 1 ? Hde(u) : u.n })); pide(t, `Eres un jugador experto de Warhammer 40,000 (11ª edición). Aconseja a ${b.j[b.turno].nom} para esta fase en español sencillo y menos de 180 palabras, sin markdown: qué unidad usar contra cuál y por qué. Usa SOLO estos datos, no inventes reglas, y no sabes la posición en la mesa: dilo si importa.\nRonda ${b.ronda}, fase de ${FASES[b.fase].n}. Tiene ${b.j[b.turno].pm} puntos de mando y puede usar: ${estrs(b.turno).map(x => `${x.n} (${x.t})`).join('; ')}\nSUS UNIDADES: ${JSON.stringify(res(b.turno))}\nENEMIGO: ${JSON.stringify(res(1 - b.turno))}`); break; }
     case 'consejo': { const f = F.get(h.slice(6)), ej = [...E.values()].find(x => cabe(f, x.faccion)); pide(t, `Eres un jugador experto de Warhammer 40,000 (11ª edición). Usando SOLO estos datos, explica en español sencillo y en menos de 200 palabras: para qué sirve esta unidad, contra qué usarla, qué evitar y con quién combinarla de la lista. Sin markdown. No cites reglas que no estén en los datos.\nUNIDAD: ${JSON.stringify(resumen(f, { puntos: f.pts }))}\nLISTA (${f.faccion}): ${(ej?.unidades || []).map(u => nomF(u.f)).join(', ') || 'ninguna todavía'}`); break; }
     case 'masarma': S.borr.ataques.push({ n: '', tipo: 'd', alc: '24', A: '1', HP: '3+', F: 4, FP: 0, D: '1', kw: [], x: 'n' }); red(); break;
@@ -102,10 +119,10 @@ document.addEventListener('click', async e => {
       const { _de, ...x } = structuredClone(S.borr); if (!x.nombre && x.en) x.nombre = x.en;
       if (!x.nombre || !x.faccion) return aviso('Faltan el nombre o la facción'); if (x.modelos.some(m => !+m.R || !+m.SV || !+m.H)) return aviso('Faltan R, S o H del perfil'); if (!x.modelos.every(m => /\d/.test(m.LD))) return aviso('Falta la L del perfil');
       for (const k of ['prov', 'propio', 'eqp', 'lidp', 'sinhab']) delete x[k]; if (!_de) for (const k of ['cod', 'de', 'demL']) delete x[k]; x.id = _de || slug(x.nombre); if (!_de && F.has(x.id)) x.id = slug(x.nombre + ' ' + x.faccion); if (!_de && (F.has(x.id) || ordenF().some(f => f.faccion === x.faccion && [f.nombre, f.en].some(n => n && norm(n) === norm(x.nombre))))) return aviso('Esa unidad ya tiene ficha en esa facción: búscala en Fichas y pulsa Editar');
-      t.disabled = true; if (await guardar('fichas', x)) { S.borr = null; aviso(local ? 'Ficha guardada en este dispositivo' : 'Ficha guardada'); location.hash = 'ficha-' + x.id; } t.disabled = false; break; }
+      t.disabled = true; if (await guardar('fichas', x)) { S.borr = null; aviso('Ficha guardada'); location.hash = 'ficha-' + x.id; } t.disabled = false; break; }
     case 'bficha': case 'bejer': { const c = t.id === 'bficha' ? 'fichas' : 'ejercitos', id = h.slice(c === 'fichas' ? 7 : 9), o = esBase(c, id); if (!seguro(t, o ? 'Pulsa otra vez para confirmar' : 'Pulsa otra vez para borrar')) break; if (await borrar(c, id)) { S.borr = null; if (o && c === 'ejercitos') red(); else location.hash = c; } break; }
-    case 'nuevoE': { const nombre = $('#n-nom').value.trim(); if (!nombre) return aviso('Ponle un nombre'); const id = slug(nombre); if (!id || E.has(id) || nube.ejercitos[id] && !nube.ejercitos[id].borrado) return aviso('Ya hay un ejército con ese nombre'); if (await guardar('ejercitos', { id, nombre, jugador: $('#n-jug').value.trim(), faccion: $('#n-fac').value, tam: 2000, dest: [], notas: [], sg: '', unidades: [] })) location.hash = 'ejercito-' + id; break; }
-    case 'copiaE': { const x = structuredClone(ejAct()); let n = 2; while (E.has(`${x.id}-${n}`)) n++; if (await guardar('ejercitos', { ...x, id: `${x.id}-${n}`, nombre: `${x.nombre} (copia)`, notas: [] })) location.hash = `ejercito-${x.id}-${n}`; break; }
+    case 'nuevoE': { const nombre = $('#n-nom').value.trim(); if (!nombre) return aviso('Ponle un nombre'); const id = idE(nombre), q = $('#n-jug').value; if (await guardar('ejercitos', { id, nombre, uid: U.has(q) ? q : '', jugador: nomJ(q), faccion: $('#n-fac').value, tam: 2000, dest: [], notas: [], sg: '', unidades: [] })) location.hash = 'ejercito-' + id; break; }
+    case 'copiaE': { const x = structuredClone(ejAct()), id = idE(x.nombre); if (await guardar('ejercitos', { ...x, id, uid: S.yo, jugador: soyYo().nombre, nombre: dueno(x)?.id === S.yo ? `${x.nombre} (copia)` : x.nombre, notas: [] })) { location.hash = 'ejercito-' + id; aviso('Copia hecha: ya es tuya'); } break; }
     case 'masU': { const f = $('#u-f').value, n = Math.max(1, ent($('#u-n').value)), g = $('#u-g').value.trim() || 'Unidades'; cambiaE(x => { x.unidades.push({ k: libreK(x, f), f, n, fase: g }); }); break; }
   }
 });
@@ -116,14 +133,28 @@ async function arrancar(d) {
   if (d?.S?.v === S.v) Object.assign(S, d.S);
   try { const [f, m, i, z, e, x, r] = await Promise.all(['fichas', 'marines', 'imperio', 'xenos', 'ejercitos', 'facciones', 'reglas'].map(cargar)); Object.assign(base, { fichas: [...f, ...m, ...i, ...z], ejercitos: e, facciones: x, reglas: r }); }
   catch { main.innerHTML = '<p>No se han podido cargar las fichas. Vuelve a abrir la página.</p>'; return; }
-  mezclar(); ir();
-  const c = window.claude, solo = () => { local = true; try { const g = JSON.parse(localStorage.getItem('fm-nube') || 'null'); if (g) { Object.assign(nube, g); mezclar(); red(); } } catch {} };
-  if (!c?.use) return solo();
-  c.use('sample').then(async s => { sample = s; fotosOK = s && (await s.limits().catch(() => null))?.images || null; if (s && /^(editar|nueva)/.test(tabAct()) && !$('#txt')?.value) red(); if (s) for (const q of ['#consejo', '#imp', '#ayuda']) if ($(q)) $(q).hidden = false; }).catch(() => {});
-  db = await c.use('db').catch(() => null); if (!db) return solo();
-  const tarda = setTimeout(() => aviso('No llego a los datos guardados; lo que ves puede no estar al día'), 10000), escribe = () => /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
-  db.doc('batallas/actual').onSnapshot(s => { const b = s.exists && s.data(); if (!b || b.t === ecoT || b.t <= (S.bat?.t || ecoT) || S.tir?.bat && !S.tir.fin) return; ecoT = Number(b.t) || 0; S.bat = b.nada || !b.u ? null : limpiaB(b); if (S.bat) S.atJ = S.bat.turno; S.sb = null; if (S.tir?.bat) S.tir = null; S.ant = S.mres = null; if (tabAct() === 'batalla' && !escribe()) red(); }, () => {});
-  for (const col of ['fichas', 'ejercitos']) db.collection(col).onSnapshot(s => { if (!s.metadata.fromCache) { listo[col] = true; if (listo.fichas && listo.ejercitos) clearTimeout(tarda); } nube[col] = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); mezclar(); if (!/^(editar|nueva)/.test(tabAct()) && !escribe()) red(); }, () => { clearTimeout(tarda); aviso('No se han podido leer los datos guardados'); });
+  mezclar(); const c = window.claude;
+  if (!S.yo && web) { const q = new URLSearchParams(location.search).get('yo'); if (web.puesta && /^[a-z0-9-]{1,40}$/.test(q || '')) S.yo = q; }
+  if (c?.use) {
+    ir(); c.use('sample').then(async s => { sample = s; fotosOK = s && (await s.limits().catch(() => null))?.images || null; if (s && /^(editar|nueva)/.test(aqui()) && !$('#txt')?.value) red(); if (s) for (const q of ['#consejo', '#imp', '#ayuda']) if ($(q)) $(q).hidden = false; }).catch(() => {});
+    const db = await c.use('db').catch(() => null); if (db) alm = deClaude(db);
+  }
+  if (!alm) { let g = ''; try { g = web && localStorage.getItem('fm-grupo') || ''; } catch {} let pT = 0; alm = await Red.abre(g, { alCambiar: () => { clearTimeout(pT); pT = setTimeout(() => { pintaCab(); if (!$('#nav').hidden === !quienSoy() || $('#busca')) { if (!escribe()) ir(); } }, 60); } }); }
+  const tarda = setTimeout(() => aviso('No llego a los datos guardados; lo que ves puede no estar al día'), 10000), cols = Object.keys(nube), T = x => JSON.stringify(x);
+  for (const col of cols) alm.oye(col, (l, cache) => {
+    if (!cache) { listo[col] = true; if (cols.every(k => listo[k])) clearTimeout(tarda); } const a = nube[col], igual = Object.keys(l).length === Object.keys(a).length && Object.keys(l).every(k => T(l[k]) === T(a[k])); if (igual && col !== 'batallas') return; nube[col] = l;
+    if (col !== 'batallas') { mezclar(); return repinta(); }
+    const t = S.bat?.t, id = S.bat?.id; llegaBat(); llamada(); if (S.bat?.t !== t || S.bat?.id !== id || !igual && (aqui() === 'inicio' || aqui() === 'batalla' && !S.bat)) repinta();
+  }, () => { clearTimeout(tarda); aviso('No se han podido leer los datos guardados'); });
+  deAntes(); dondeYo(); if (!c?.use) ir();
 }
+// La base de datos de la página en claude.ai, con las mismas órdenes que la red del grupo
+const deClaude = db => { let ult = 0; return { guarda: (p, v) => db.doc(p).set(v), fija: (p, v) => { const t = ult = Math.max(Date.now(), ult + 1, (v.t || 0) + 1), { id, ...r } = v; return { t, p: Promise.resolve(db.doc(p).set(JSON.parse(JSON.stringify({ ...r, t })))) }; }, oye: (c, f, mal) => db.collection(c).onSnapshot(s => f(Object.fromEntries(s.docs.map(x => [x.id, x.data()])), s.metadata.fromCache), mal) }; };
+// Lo guardado con versiones anteriores de la app en este mismo móvil
+function deAntes() {
+  try { const g = JSON.parse(localStorage.getItem('fm-nube') || 'null'); if (g) { for (const c of ['fichas', 'ejercitos']) for (const [id, x] of Object.entries(g[c] || {})) if (!nube[c][id]) alm.guarda(c + '/' + id, x); localStorage.removeItem('fm-nube'); } } catch {}
+  if (S.bat && !S.bat.id) { S.bid = S.bat.id = Date.now().toString(36) + 'a'; S.bat = limpiaB(S.bat); S.bat.t = 0; if (S.tir?.bat) S.tir = null; subirBat(); }
+}
+addEventListener('pagehide', () => enviar()); document.addEventListener('visibilitychange', () => { if (document.hidden) enviar(); });
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S }));
 hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data);

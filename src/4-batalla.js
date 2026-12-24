@@ -9,7 +9,7 @@ function opciones(ej, sel, todas, antes, solo) {
   const fs = facsF(), pos = k => { const q = g[k][0].faccion; return (q === antes ? 0 : 100) + fs.indexOf(q) + (g[k][0].legends ? .5 : 0); };
   return Object.keys(g).sort((a, b) => pos(a) - pos(b)).map(k => `<optgroup label="${esc(k)}">${g[k].map(op).join('')}</optgroup>`).join('');
 }
-const opEj = sel => `<option value="">Todas las fichas</option><optgroup label="Ejércitos">${[...E.values()].map(e => `<option value="${esc(e.id)}" ${e.id === sel ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</optgroup>${porFam(facsF().filter(x => ordenF().some(f => f.faccion === x && lista(f))), x => `<option value="@${esc(x)}" ${'@' + x === sel ? 'selected' : ''}>${esc(x === MAR ? MAR + ', comunes' : x)}</option>`)}`;
+const opEj = sel => `<option value="">Todas las fichas</option>${[...jugadores().sort((a, b) => (b.id === S.yo) - (a.id === S.yo)).map(x => [x.id === S.yo ? 'Tus ejércitos' : 'Ejércitos de ' + x.nom, suyosDe(x.id)]), ['Ejércitos de ejemplo', sueltos()]].filter(([, l]) => l.length).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(e => `<option value="${esc(e.id)}" ${e.id === sel ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</optgroup>`).join('')}${porFam(facsF().filter(x => ordenF().some(f => f.faccion === x && lista(f))), x => `<option value="@${esc(x)}" ${'@' + x === sel ? 'selected' : ''}>${esc(x === MAR ? MAR + ', comunes' : x)}</option>`)}`;
 const deEj = (ej, id) => (E.get(ej)?.unidades || []).find(u => u.f === id);
 const tiene = (us, i, t) => escuadra(us, i).some(k => cuenta(F.get(us[k].f), us[k], t).some(n => n));
 const otroModo = (us, i) => { if (!tiene(us, i, S.modo)) { const t = S.modo === 'c' ? 'd' : 'c'; if (tiene(us, i, t)) S.modo = t; } };
@@ -47,36 +47,56 @@ const FASES = [
   { n: 'Carga', t: 'Elegid una unidad con un enemigo a 12" o menos que no haya avanzado ni retrocedido. Los 2D6 son lo que puede mover, y tiene que acabar trabada con todos los que ha elegido.' },
   { n: 'Combate', t: 'Agrupaos hasta 3". Primero combaten las que han cargado, alternando y empezando quien tiene el turno; después, el resto. Al acabar, consolidad hasta 3".' }
 ];
-const jugadores = () => [...new Set(['Alberto', 'Pedro', ...[...E.values()].map(e => e.jugador).filter(Boolean)])];
-let ecoT = 0, subT = 0, subiendo = false, sucio = false;
-function subirBat() { ecoT = Math.max(Date.now(), ecoT + 1, (S.bat?.t || 0) + 1); if (S.bat) S.bat.t = ecoT; persistir(); clearTimeout(subT); subT = setTimeout(enviar, 350); }
-async function enviar() {
-  if (!db) return; if (subiendo) { sucio = true; return; }
-  subiendo = true; try { await db.doc('batallas/actual').set(JSON.parse(JSON.stringify(S.bat || { nada: true, t: ecoT }))); enviar.dicho = 0; }
-  catch (e) { if (!enviar.dicho) { enviar.dicho = 1; aviso(e?.code === 'invalid_argument' ? 'Tu cuenta solo puede mirar: lo que cambies se queda en tu pantalla' : 'No se ha podido enviar la batalla. En este dispositivo sigue guardada'); } }
-  subiendo = false; if (sucio) { sucio = false; enviar(); }
+// Quién puede jugar: los del grupo y, si un ejército es de alguien que no ha entrado, también (su nombre va con ~ delante)
+const miembros = () => [...U.values()], yo = () => U.get(S.yo), dueno = e => e.uid ? U.get(e.uid) : e.jugador ? miembros().find(u => norm(u.nombre) === norm(e.jugador) || u.id === slug(e.jugador)) : undefined;
+const jugadores = () => { const l = miembros().map(u => ({ id: u.id, nom: u.nombre })), h = new Set(); for (const e of E.values()) if (e.jugador && !dueno(e) && !h.has(norm(e.jugador))) { h.add(norm(e.jugador)); l.push({ id: '~' + e.jugador, nom: e.jugador }); } return l; };
+const nomJ = id => id?.[0] === '~' ? id.slice(1) : U.get(id)?.nombre || '', suyosDe = id => [...E.values()].filter(e => id?.[0] === '~' ? !dueno(e) && norm(e.jugador) === norm(id.slice(1)) : !!id && dueno(e)?.id === id), sueltos = () => [...E.values()].filter(e => !e.jugador && !dueno(e));
+// La batalla se envía entera en cuanto se deja de tocar. Si otro móvil ha cambiado algo a la vez, se juntan los dos cambios
+let subT = 0;
+function subirBat() { if (!S.bat) return; S.pend = true; persistir(); clearTimeout(subT); subT = setTimeout(enviar, 220); }
+function enviar() {
+  clearTimeout(subT); if (!S.pend || !S.bat || !alm || !listo.batallas) return; S.pend = false; const id = S.bat.id, r = alm.fija('batallas/' + id, S.bat, S.bat.t); S.bat.t = r.t; if (r.mez) { tomaBat(r.v, r.t); repinta(); } persistir();
+  r.p?.catch(e => { if (S.bat?.id === id) S.pend = true; if (!enviar.dicho) { enviar.dicho = 1; aviso(e?.code === 'invalid_argument' ? 'Tu cuenta solo puede mirar: lo que cambies se queda en tu pantalla' : 'No se ha podido enviar la batalla. En este dispositivo sigue guardada'); } });
 }
-const batalla = () => !S.bat ? preparar() : S.bat.fin ? final() : enJuego();
+function tomaBat(d, t) {
+  const x = S.bat; S.bat = limpiaB({ ...d, id: S.bid, t: t ?? d.t }); const b = S.bat, T = b.tir;
+  if (!x || x.id !== b.id || x.turno !== b.turno || x.ronda !== b.ronda || x.fase !== b.fase) { S.atJ = b.turno; S.sb = null; S.dfase = null; Object.assign(S, { nAt: {}, ctx: {}, man: {}, on: {}, pac: '', ant: null, mres: null }); }
+  S.tir = T && (!T.fin || T.id !== S.visto) ? T : S.tir?.bat ? null : S.tir;
+}
+// Ha llegado algo de las batallas
+function llegaBat() {
+  const d = S.bid && nube.batallas[S.bid]; if (S.bid && d && !d.u) { S.bat = null; S.bid = ''; S.pend = false; if (S.tir?.bat) S.tir = null; return; }
+  if (S.pend) return enviar(); if (d && (!S.bat || S.bat.id !== S.bid || d.t > S.bat.t)) tomaBat(d);
+}
+function entraBat(id) { enviar(); S.bid = id; S.bat = null; if (S.tir?.bat) S.tir = null; S.sb = null; const d = nube.batallas[id]; if (d?.u) tomaBat(d); if (location.hash === '#batalla') ir(); else location.hash = 'batalla'; dondeYo(); }
+const batsDe = fin => Object.entries(nube.batallas).filter(([, b]) => b.u && !!b.fin === fin).map(([id, b]) => limpiaB({ ...b, id })).sort((a, b) => b.t - a.t);
+const batalla = () => !S.bat ? salaB() : S.bat.fin ? final() : enJuego();
+const tarjetaB = b => { const t = b.j.map((j, i) => b.fin ? totalB(b, i) : j.pv); return `<button class="tb" data-bt="${esc(b.id)}"><span class="tbj">${ins(b.j[0])}<b>${esc(b.j[0].nom)}</b></span><span class="tbp">${t[0]}<i>–</i>${t[1]}</span><span class="tbj">${ins(b.j[1])}<b>${esc(b.j[1].nom)}</b></span><small>${b.fin ? `Acabada${b.ini ? `, ${fecha(b.ini)}` : ''}` : `Ronda ${b.ronda}, turno de ${esc(b.j[b.turno].nom)}, ${FASES[b.fase].n.toLowerCase()}`}</small></button>`; };
+const fecha = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+function salaB() {
+  const l = batsDe(false), f = batsDe(true);
+  main.innerHTML = `${l.length ? `<h2>Batallas en marcha</h2><div class="tbs">${l.map(tarjetaB).join('')}</div>` : ''}${prepararHTML()}${f.length ? `<details class="regla" style="margin-top:20px"><summary>Batallas acabadas: ${f.length}</summary><div class="tbs">${f.slice(0, 20).map(tarjetaB).join('')}</div></details>` : ''}`;
+}
 
 // Antes de empezar: cada uno elige perfil, ejército y qué unidades pone
 const ejP = j => { const e = E.get(S.pre.e[j]); return e && { ...e, unidades: e.unidades.filter(u => !S.pre.sin[j].includes(u.k)).map((u, i, l) => u.con && !l.some(x => x.k === u.con) ? { ...u, con: '' } : u) }; };
 const cmdP = j => { const e = ejP(j); return S.pre.cmd[j] ?? !!F.get(e?.unidades.find(u => u.k === e.sg)?.f)?.cmd; };
 const opTam = t => (base.reglas.tamanos || []).map(x => `<option value="${x.p}" ${+t === x.p ? 'selected' : ''}>${mil(x.p)} puntos</option>`).join('');
-function preparar() {
-  const P = S.pre;
-  main.innerHTML = `<h2>Preparar la batalla</h2><div class="fila"><label class="crece">Tamaño<select id="ptam">${opTam(P.tam)}</select></label><label class="crece">Quién empieza<select id="pemp">${[['azar', 'Que lo tire la app'], ['0', P.j[0]], ['1', P.j[1]]].map(([v, n]) => `<option value="${v}" ${(P.emp ?? 'azar') === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
+function prepararHTML() {
+  const P = S.pre, js = jugadores(); if (!js.some(x => x.id === P.j[0])) P.j[0] = S.yo || js[0]?.id || ''; if (P.j[1] === P.j[0] || !js.some(x => x.id === P.j[1])) P.j[1] = js.find(x => x.id !== P.j[0])?.id || '';
+  return `<h2 ${batsDe(false).length ? 'style="margin-top:28px"' : ''}>Preparar una batalla</h2><div class="fila"><label class="crece">Tamaño<select id="ptam">${opTam(P.tam)}</select></label><label class="crece">Quién empieza<select id="pemp">${[['azar', 'Que lo tire la app'], ['0', nomJ(P.j[0]) || 'El primero'], ['1', nomJ(P.j[1]) || 'El segundo']].map(([v, n]) => `<option value="${v}" ${(P.emp ?? 'azar') === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
   <div class="duelo" style="margin-top:14px">${[0, 1].map(j => {
-    const suyos = [...E.values()].filter(e => !e.jugador || e.jugador === P.j[j]); if (!suyos.some(e => e.id === P.e[j])) { P.e[j] = suyos[0]?.id || ''; P.sin[j] = []; P.cmd[j] = null; } const t = E.get(P.e[j]), e = ejP(j), pr = t ? precios(t) : [], tot = e ? total(e) : 0;
-    return `<section class="lado ${j ? 'def' : ''}"><h2>${esc(P.j[j])}</h2><label>Perfil<select id="pj${j}">${jugadores().map(n => `<option ${n === P.j[j] ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label><label style="margin-top:8px">Ejército<select id="pe${j}">${suyos.map(x => `<option value="${esc(x.id)}" ${x.id === P.e[j] ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('') || '<option value="">Todavía no tiene ninguno</option>'}</select></label>
+    const suyos = suyosDe(P.j[j]), libres = sueltos(), op = x => `<option value="${esc(x.id)}" ${x.id === P.e[j] ? 'selected' : ''}>${esc(x.nombre)}, ${mil(total(x))} puntos</option>`; if (![...suyos, ...libres].some(e => e.id === P.e[j])) { P.e[j] = suyos[0]?.id || ''; P.sin[j] = []; P.cmd[j] = null; } const t = E.get(P.e[j]), e = ejP(j), pr = t ? precios(t) : [], tot = e ? total(e) : 0;
+    return `<section class="lado ${j ? 'def' : ''}"><h2>${ins(U.get(P.j[j]))}${esc(nomJ(P.j[j]) || 'Elige rival')}</h2><label>Jugador<select id="pj${j}">${js.map(x => `<option value="${esc(x.id)}" ${x.id === P.j[j] ? 'selected' : ''}>${esc(x.nom)}${x.id === S.yo ? ' (tú)' : ''}</option>`).join('') || '<option value="">Todavía no hay nadie más</option>'}</select></label><label style="margin-top:8px">Ejército<select id="pe${j}">${suyos.length ? `<optgroup label="Suyos">${suyos.map(op).join('')}</optgroup>` : '<option value="">Elige uno</option>'}${libres.length ? `<optgroup label="De ejemplo">${libres.map(op).join('')}</optgroup>` : ''}</select></label>
     ${t ? `<p><b class="gr">${mil(tot)}</b> de ${mil(P.tam)} puntos${tot <= P.tam ? `, quedan ${mil(P.tam - tot)}` : ''}</p>${avisos(e, +P.tam)}<details ${S.abP?.[j] ? 'open' : ''} id="pd${j}"><summary>Unidades que pones: ${e.unidades.length} de ${t.unidades.length}</summary>${t.unidades.map((u, i) => `<label class="ch"><input type="checkbox" data-pon="${j}.${esc(u.k)}" ${P.sin[j].includes(u.k) ? '' : 'checked'}><span>${esc(nomF(u.f))}${u.n > 1 ? ` × ${u.n}` : ''}<small>${mil(pr[i])} puntos${u.con ? `, con ${esc(nomF(t.unidades.find(x => x.k === u.con)?.f))}` : ''}${t.sg === u.k ? ', Señor de la Guerra' : ''}</small></span></label>`).join('')}</details>
-    <label class="ch"><input type="checkbox" data-cmd="${j}" ${cmdP(j) ? 'checked' : ''}><span>Su Señor de la Guerra es Comandante estratégico<small>1 PM más al empezar cada ronda</small></span></label><a href="#ejercito-${esc(t.id)}">Cambiar el ejército</a>` : '<p><a href="#ejercitos">Crear su ejército</a></p>'}</section>`; }).join(medio)}</div>
+    <label class="ch"><input type="checkbox" data-cmd="${j}" ${cmdP(j) ? 'checked' : ''}><span>Su Señor de la Guerra es Comandante estratégico<small>1 PM más al empezar cada ronda</small></span></label><a href="#ejercito-${esc(t.id)}">Cambiar el ejército</a>` : `<p class="nota">${suyos.length ? '' : `${esc(nomJ(P.j[j]) || 'Quien juegue')} todavía no tiene ejército. `}Elige uno de ejemplo o <a href="#ejercitos">crea el suyo</a>.</p>`}</section>`; }).join(medio)}</div>
   <div class="accion"><p>Los avisos no bloquean la partida: en casa mandáis vosotros.</p><button class="pri" id="empieza" ${ejP(0)?.unidades.length && ejP(1)?.unidades.length ? '' : 'disabled'}>Empezar la batalla</button></div>`;
 }
 function empieza() {
-  const P = S.pre, pri = P.emp === '0' ? 0 : P.emp === '1' ? 1 : +(RND() < .5), u = [], j = [0, 1].map(i => { const e = ejP(i); return { nom: P.j[i], ej: P.e[i], fac: e.faccion, dest: e.dest || [], casa: !!e.casa, cmd: cmdP(i), pv: 0, pm: 1 + (cmdP(i) ? 1 : 0), est: [], vu: [] }; });
+  const P = S.pre, pri = P.emp === '0' ? 0 : P.emp === '1' ? 1 : +(RND() < .5), u = [], j = [0, 1].map(i => { const e = ejP(i); return { nom: nomJ(P.j[i]) || ['Quien ataca', 'Quien defiende'][i], uid: U.has(P.j[i]) ? P.j[i] : '', ej: P.e[i], fac: e.faccion, dest: e.dest || [], casa: !!e.casa, cmd: cmdP(i), pv: 0, pm: 1 + (cmdP(i) ? 1 : 0), est: [], vu: [] }; });
   for (const i of [0, 1]) { const l = ejP(i).unidades.filter(x => F.get(x.f)), d = u.length; for (const x of l) u.push(nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, con: x.con ? d + l.findIndex(y => y.k === x.con) : -1, sg: ejP(i).sg === x.k })); }
   u.forEach(x => { if (!u[x.con] || u[x.con].j !== x.j) x.con = -1; });
-  S.bat = { j, tam: +P.tam, ronda: 1, turno: pri, pri, fase: 0, fin: false, obj: '', log: [], t: 0, u }; S.atJ = pri; S.sb = null; limpia(); anotaLog(`Empieza ${j[pri].nom}`); subirBat(); ir();
+  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = { id: S.bid, ini: Date.now(), tir: null, j, tam: +P.tam, ronda: 1, turno: pri, pri, fase: 0, fin: false, obj: '', log: [], t: 0, u }; S.atJ = pri; S.sb = null; S.apunto = S.bid; limpia(); anotaLog(`Empieza ${j[pri].nom}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
 }
 const opU = (j, sel) => S.bat.u.map((u, i) => i).filter(i => S.bat.u[i].j === j && cabeza(S.bat.u, i)).map(i => { const u = S.bat.u[i], ok = lista(F.get(u.f)); return `<option value="${i}" ${i === sel ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(nomEsc(S.bat.u, i))}, ${uno(queda(u), u.n === 1 ? 'herida' : 'en pie', u.n === 1 ? 'heridas' : 'en pie')}${!ok ? ' (falta la ficha)' : u.hecho === marca() ? ' (ya ha atacado)' : ''}</option>`; }).join('');
 const turnoDe = () => `${S.bat.ronda}.${S.bat.turno}`, haCargado = i => S.bat.u[i]?.carg === turnoDe();
@@ -108,27 +128,42 @@ const filaB = i => {
   const b = S.bat, u = b.u[i], f = F.get(u.f), ld = u.con >= 0, h = u.n > 1 && u.g.find(g => g.h)?.h, nota = [u.sg && 'Señor de la Guerra', u.n === 1 ? `de ${uno(Hde(u), 'herida', 'heridas')}` : `de ${u.n}`, ld && vivas(b.u[u.con]) && `con ${nomF(b.u[u.con].f)}`, h && `una con ${h} H`, haCargado(i) && 'ha cargado', u.hecho === marca() && 'ya ha atacado'].filter(Boolean).join(', ');
   return `<div class="arma ${vivas(u) ? '' : 'caida'}"><div><b>${lista(f) ? `<a href="#ficha-${esc(u.f)}">${esc(f.nombre)}</a>` : esc(f?.nombre || u.f)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}${lista(f) ? '' : `<a href="#editar-${esc(u.f)}">Falta la ficha</a>`}${u.acob && cabeza(b.u, i) ? `<button class="mini" data-ac="${i}">Acobardada: quitar</button>` : ''}</div>${paso(`data-u="${i}" data-d`, queda(u), 'Quitar una', 'Devolver una')}</div>`;
 };
+// Quién la está siguiendo ahora mismo
+const siguen = b => (alm?.gente?.() || []).filter(x => x.b === b.id && x.u !== S.yo).map(x => U.get(x.u)?.nombre).filter(Boolean);
+const barraB = () => `<div class="barb"><button class="modo" id="salirB">Todas las batallas</button><span id="siguen">${siguenT()}</span></div>`;
+const siguenT = () => { const l = siguen(S.bat); return l.length ? `La ${l.length > 1 ? 'siguen' : 'sigue'} ahora ${esc([...new Set(l)].join(', '))}` : ''; };
+const soyJ = b => b.j.findIndex(j => j.uid && j.uid === S.yo), miro = () => !!S.bat && soyJ(S.bat) < 0 && S.apunto !== S.bat.id;
+// Quien no juega la ve sin poder tocar nada sin querer
+function mirando() {
+  const b = S.bat, f = FASES[b.fase];
+  main.innerHTML = `${barraB()}<section class="turno"><div><h2>Ronda ${b.ronda}, turno de ${esc(b.j[b.turno].nom)}</h2><h3>Fase de ${f.n.toLowerCase()}</h3></div></section>
+  <div class="marc">${b.j.map(j => `<div class="solo"><b>${ins(j)}${esc(j.nom)}</b><span><small>Victoria</small>${j.pv}</span><span><small>Mando</small>${j.pm}</span></div>`).join('')}</div><section id="vivo"></section><div id="res" hidden></div>
+  <div class="dos lim">${b.j.map((j, i) => `<section class="fase" style="margin:0"><h3>${esc(j.nom)}</h3>${b.u.filter(u => u.j === i).map(u => `<div class="arma ${vivas(u) ? '' : 'caida'}"><div><b><a href="#ficha-${esc(u.f)}">${esc(nomF(u.f))}</a></b></div><span class="qd">${queda(u)}<small> de ${u.n === 1 ? uno(Hde(u), 'herida', 'heridas') : u.n}</small></span></div>`).join('')}</section>`).join('')}</div>
+  <details class="regla" style="margin-top:16px" open><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('') || '<p>Todavía nada.</p>'}</details><p class="nota">Estás mirando la batalla de otros.</p><button id="apunto">Ayudar a apuntar</button>`; pintarRes();
+}
 function enJuego() {
+  if (miro()) return mirando();
   const b = S.bat, ok = cuadrar(), f = FASES[b.fase], ata = b.fase === 2 || b.fase === 4, otro = b.j[1 - b.turno].nom, sigue = b.fase < 4 ? `Pasar a ${FASES[b.fase + 1].n.toLowerCase()}` : b.turno !== b.pri && b.ronda >= 5 ? 'Acabar la batalla' : `Turno de ${otro}`;
   const lado = ok ? `<div class="fila" style="margin:14px 0"><span>Ataca:</span>${b.j.map((j, i) => `<button data-aj="${i}" aria-pressed="${S.atJ === i}" class="${S.atJ === i ? 'pri' : ''}">${esc(j.nom)}</button>`).join('')}</div>${duelo()}` : '<p class="tir">A uno de los dos no le quedan unidades con la ficha completa.</p>';
-  main.innerHTML = `<section class="turno"><div><h2>Ronda ${b.ronda}, turno de ${esc(b.j[b.turno].nom)}</h2><h3>Fase de ${f.n.toLowerCase()}</h3><p>${f.t}${b.fase === 1 && b.ronda > 1 ? ' Las reservas ya pueden entrar, a 6" del borde y a más de 8" de los enemigos.' : ''}</p>${b.fase === 0 ? mandoHTML() : b.fase === 3 ? cargaHTML() : ''}</div><div class="fila">${f.d ? `<button id="dadof">${f.d[0]}</button>` : ''}<button class="pri" id="sigfase">${esc(sigue)}</button></div><div id="dadores" aria-live="polite">${S.dfase?.m === marca() ? `${caras(S.dfase.l)}<p>${esc(S.dfase.t)}</p>` : ''}</div></section>
-  <div class="marc">${b.j.map((j, i) => `<div><b>${esc(j.nom)}</b>${[['pv', 'Victoria'], ['pm', 'Mando']].map(([k, t]) => `<span class="paso"><small>${t}</small><button data-m="${i}.${k}" data-d="-1" aria-label="Quitar ${t}">−</button><output>${j[k]}</output><button data-m="${i}.${k}" data-d="1" aria-label="Añadir ${t}">+</button></span>`).join('')}</div>`).join('')}</div>
+  main.innerHTML = `${barraB()}<section id="vivo"></section><section class="turno"><div><h2>Ronda ${b.ronda}, turno de ${esc(b.j[b.turno].nom)}</h2><h3>Fase de ${f.n.toLowerCase()}</h3><p>${f.t}${b.fase === 1 && b.ronda > 1 ? ' Las reservas ya pueden entrar, a 6" del borde y a más de 8" de los enemigos.' : ''}</p>${b.fase === 0 ? mandoHTML() : b.fase === 3 ? cargaHTML() : ''}</div><div class="fila">${f.d ? `<button id="dadof">${f.d[0]}</button>` : ''}<button class="pri" id="sigfase">${esc(sigue)}</button></div><div id="dadores" aria-live="polite">${S.dfase?.m === marca() ? `${caras(S.dfase.l)}<p>${esc(S.dfase.t)}</p>` : ''}</div></section>
+  <div class="marc">${b.j.map((j, i) => `<div><b>${ins(j)}${esc(j.nom)}</b>${[['pv', 'Victoria'], ['pm', 'Mando']].map(([k, t]) => `<span class="paso"><small>${t}</small><button data-m="${i}.${k}" data-d="-1" aria-label="Quitar ${t}">−</button><output>${j[k]}</output><button data-m="${i}.${k}" data-d="1" aria-label="Añadir ${t}">+</button></span>`).join('')}</div>`).join('')}</div>
   ${estrHTML(b.turno)}${estrHTML(1 - b.turno)}
   ${ata ? lado : `<details class="regla" id="fuera" ${S.abF || S.tir?.bat || S.mres ? 'open' : ''}><summary>Atacar ahora<small>Para habilidades y estratagemas fuera de disparo y combate</small></summary>${lado}</details>`}
   <div class="dos lim">${b.j.map((j, i) => `<section class="fase" style="margin:0"><h3>${esc(j.nom)}</h3>${b.u.map((u, k) => k).filter(k => b.u[k].j === i && b.u[k].con < 0).flatMap(k => [k, ...b.u.map((x, z) => z).filter(z => b.u[z].con === k)]).map(filaB).join('')}<label style="margin-top:8px">Marcar como acobardada<select data-aco><option value="">Elige unidad</option>${b.u.map((u, k) => k).filter(k => b.u[k].j === i && cabeza(b.u, k) && !b.u[k].acob).map(k => `<option value="${k}">${esc(nomEsc(b.u, k))}</option>`).join('')}</select></label></section>`).join('')}</div>
   <details class="regla" style="margin-top:16px"><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('') || '<p>Todavía nada.</p>'}</details>
   <div class="fila" style="margin-top:16px"><button id="ayuda" ${sample ? '' : 'hidden'}>¿Qué me conviene hacer? (Claude)</button><button id="finbat">Terminar la batalla</button></div><div id="ia"></div>`;
-  if (ok) { prev(); pintarRes(); }
+  if (ok) prev(); pintarRes();
 }
 function sigFase() {
-  const b = S.bat; limpia(); S.dfase = null; b.j.forEach(j => j.est = []);
+  const b = S.bat; limpia(); b.tir = null; S.dfase = null; b.j.forEach(j => j.est = []);
   if (b.fase < 4) b.fase++; else if (b.turno !== b.pri && b.ronda >= 5) { b.fin = true; subirBat(); return ir(); }
   else { b.fase = 0; if (b.turno !== b.pri) { b.ronda++; b.j.forEach(j => { if (j.cmd) j.pm++; }); } b.turno = 1 - b.turno; b.j.forEach(j => j.pm++); S.sb = null; }
   S.atJ = b.turno; if (b.fase === 2 || b.fase === 4) S.sb = null; subirBat(); ir();
 }
 // Fin: puntos de la misión de la guía
+const extrasB = (b, j) => { const sg = i => b.u.findIndex(u => u.j === i && u.sg), vive = i => sg(i) >= 0 && vivas(b.u[sg(i)]) > 0; return [vive(j) && ['Su Señor de la Guerra sigue vivo', 5], sg(1 - j) >= 0 && !vive(1 - j) && ['Ha eliminado al Señor de la Guerra rival', 5]].filter(Boolean); }, totalB = (b, j) => b.j[j].pv + extrasB(b, j).reduce((s, x) => s + x[1], 0);
 function final() {
-  const b = S.bat, sg = j => b.u.findIndex(u => u.j === j && u.sg), vive = j => sg(j) >= 0 && vivas(b.u[sg(j)]) > 0, ex = [0, 1].map(j => [vive(j) && ['Su Señor de la Guerra sigue vivo', 5], sg(1 - j) >= 0 && !vive(1 - j) && ['Ha eliminado al Señor de la Guerra rival', 5]].filter(Boolean)), t = [0, 1].map(j => b.j[j].pv + ex[j].reduce((s, x) => s + x[1], 0));
-  main.innerHTML = `<p class="vere">${t[0] === t[1] ? 'Empate' : `Gana ${esc(b.j[t[0] > t[1] ? 0 : 1].nom)}`}</p><div class="dos" style="margin-top:12px">${b.j.map((j, i) => `<section class="fase" style="margin:0"><h3><span>${esc(j.nom)}</span><span>${t[i]} puntos</span></h3><p>${j.pv} apuntados en la batalla.</p>${ex[i].map(([n, p]) => `<p>${n}: ${p} más.</p>`).join('')}<p class="nota">Le quedan ${uno(b.u.filter(u => u.j === i && vivas(u)).length, 'unidad', 'unidades')} de ${b.u.filter(u => u.j === i).length}.</p></section>`).join('')}</div>
-  <div class="fila" style="margin-top:16px"><button class="pri" id="nuevabat">Preparar otra batalla</button><button id="seguir">Seguir con esta</button></div><details class="regla" style="margin-top:16px"><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('')}</details>`;
+  const b = S.bat, ex = [0, 1].map(j => extrasB(b, j)), t = [0, 1].map(j => totalB(b, j));
+  main.innerHTML = `${barraB()}<p class="vere">${t[0] === t[1] ? 'Empate' : `Gana ${esc(b.j[t[0] > t[1] ? 0 : 1].nom)}`}</p><div class="dos" style="margin-top:12px">${b.j.map((j, i) => `<section class="fase" style="margin:0"><h3><span>${esc(j.nom)}</span><span>${t[i]} puntos</span></h3><p>${j.pv} apuntados en la batalla.</p>${ex[i].map(([n, p]) => `<p>${n}: ${p} más.</p>`).join('')}<p class="nota">Le quedan ${uno(b.u.filter(u => u.j === i && vivas(u)).length, 'unidad', 'unidades')} de ${b.u.filter(u => u.j === i).length}.</p></section>`).join('')}</div>
+  <div class="fila" style="margin-top:16px"><button class="pri" id="nuevabat">Preparar otra batalla</button><button id="seguir">Seguir con esta</button><button id="borraB">Borrarla</button></div><details class="regla" style="margin-top:16px"><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('')}</details>`;
 }

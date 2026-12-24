@@ -13,10 +13,17 @@ Cuando hay una versión nueva, la app se actualiza sola al abrirla.
 
 ## Qué hace
 
+- Cada uno entra con su nombre, sin correo ni contraseña. Los móviles del mismo grupo ven los mismos ejércitos y siguen la misma partida a la vez.
 - Lleva la batalla por rondas, turnos y fases.
 - Guía cada ataque: cuántos dados tirar, con cuánto se impacta, se hiere y se salva, y qué bajas causa. Los dados pueden ser reales o de la app.
 - Suma los puntos de cada ejército y avisa de lo que no se puede juntar.
 - Trae fichas para consultar, y un Códex con sus páginas.
+
+## El grupo
+
+Al grupo se entra con un enlace que lleva su código. No está escrito aquí: lo pasa cualquiera del grupo desde Inicio, «Pasar el enlace a un colega».
+
+Los móviles se hablan a través de servidores de mensajes públicos y gratuitos. Lo que se envía va cifrado con el código del grupo, y además cada móvil guarda su copia de todo. Si un servidor falla, se usa otro; si no hay conexión, se sigue jugando y se envía al volver.
 
 ## Qué hay en esta carpeta
 

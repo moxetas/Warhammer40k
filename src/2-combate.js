@@ -82,7 +82,9 @@ function plan(sc) {
   const ps = W.filter(w => w.n > 0).map(w => { const c = { cob, mitad, quieto, carga, lejos, ind, over, apunta, sigilo: bl.sigilo }; if (sc.ctx.trab && sc.modo === 'd' && !Motor.claves(w.arma.kw).pistol) c.hn = 1; if (sc.pac) mezcla(c, sc.pac === 'letal' ? { letal: 1 } : { sost: '1' }); mezcla(c, sc.man || {}); for (const e of act) if (e.ap(w)) mezcla(c, e.x); return { ...Motor.preparar({ n: w.n, arma: w.arma }, bl, c), w: w.id }; });
   return { W, bl, per, efs, act, ps };
 }
-const enBat = () => (location.hash.slice(1) || 'batalla') === 'batalla' && !!S.bat && !S.bat.fin;
+// La página en la que se está. Sin elegir ninguna: la batalla en marcha y, si no hay, el inicio
+const aqui = () => location.hash.slice(1) || (S.bat && !S.bat.fin ? 'batalla' : 'inicio');
+const enBat = () => aqui() === 'batalla' && !!S.bat && !S.bat.fin;
 const ejDe = id => { const e = E.get(id); return e ? { fac: e.faccion, dest: e.dest || [], casa: e.casa } : null; };
 function escena() {
   const b = enBat(), us = b ? S.bat.u : S.lib, a = us[S.atU]?.j || 0, l = [a, 1 - a];
@@ -124,6 +126,6 @@ function duelo() {
   <div class="accion"><p id="prev"></p><button class="pri" id="guiado">Atacar paso a paso</button><button id="tirar">Que la app tire todo</button></div><div id="res" class="res"></div>${mortalesHTML(sc)}`;
 }
 function prev() {
-  const sc = escena(), P = plan(sc), v = P.bl.g.reduce((s, g) => s + g.n, 0), no = !P.ps.length || !v; $('#tirar').disabled = $('#guiado').disabled = no; if (no) return $('#prev').textContent = v ? 'Añade al menos un arma.' : 'El objetivo está destruido.';
+  const sc = escena(), P = plan(sc), v = P.bl.g.reduce((s, g) => s + g.n, 0), no = !P.ps.length || !v; otro = ajeno(); if (!$('#prev')) return; $('#tirar').disabled = $('#guiado').disabled = no || !!otro; if (no || otro) return $('#prev').textContent = otro ? 'Hay un ataque a medias en otro móvil. Lo tenéis arriba.' : v ? 'Añade al menos un arma.' : 'El objetivo está destruido.';
   const s = Motor.simular(P.ps, P.bl, 2000), una = v === 1; $('#prev').innerHTML = `Lo normal: ${una ? '' : `<b>${num(s.bajas)}</b> de ${v} bajas y `}<b>${num(s.dano)}</b> de daño. ${una ? 'Lo destruye' : 'Destruye la unidad'} el <b>${pct(s.destruye)}</b> de las veces.`;
 }

@@ -36,12 +36,18 @@ const limpiaF = f => ({
   esp: f.esp && typeof f.esp === 'object' ? { n: txt(f.esp.n), cu: txt(f.esp.cu), d: txt(f.esp.d), max: ent(f.esp.max), nec: ent(f.esp.nec), m: dadoTxt(f.esp.m), t: arr(f.esp.t).filter(Array.isArray).map(x => [ent(x[0]), ent(x[1]), dadoTxt(x[2])]), nota: txt(f.esp.nota) } : null
 });
 const limpiaA = a => { const r = {}; for (const [k, v] of Object.entries(obj(a))) if (/^\d+$/.test(k)) r[k] = llevan(v); return Object.keys(r).length ? r : null; };
-const limpiaE = e => ({ ...e, nombre: txt(e.nombre), jugador: txt(e.jugador), faccion: txt(e.faccion), tam: ent(e.tam) || 2000, casa: !!e.casa, dest: arr(e.dest).map(txt), sg: txt(e.sg), notas: arr(e.notas).map(txt), unidades: arr(e.unidades).filter(Boolean).map((u, i) => ({ k: txt(u.k) || 'u' + i, f: txt(u.f), n: ent(u.n) || 1, pts: ent(u.pts), fase: txt(u.fase), nota: txt(u.nota), con: txt(u.con), arm: limpiaA(u.arm), ext: limpiaA(u.ext), mejora: u.mejora?.n ? { n: txt(u.mejora.n), p: ent(u.mejora.p) } : null })) });
-const limpiaB = b => ({ j: [0, 1].map(i => { const j = obj(b.j?.[i]); return { nom: txt(j.nom), ej: txt(j.ej), fac: txt(j.fac), dest: arr(j.dest).map(txt), casa: !!j.casa, cmd: !!j.cmd, pv: ent(j.pv), pm: ent(j.pm), est: arr(j.est).map(txt), vu: arr(j.vu).map(txt) }; }), tam: ent(b.tam), ronda: ent(b.ronda) || 1, turno: b.turno ? 1 : 0, pri: b.pri ? 1 : 0, obj: txt(b.obj), fase: Math.min(4, Math.max(0, ent(b.fase))), fin: !!b.fin, log: arr(b.log).map(txt), t: Number(b.t) || 0, u: arr(b.u).filter(Boolean).map(u => ({ j: u.j ? 1 : 0, k: txt(u.k), f: txt(u.f), n: ent(u.n), g: arr(u.g).map(g => ({ v: Math.max(0, ent(g?.v)), h: Math.max(0, ent(g?.h)) })), con: Number.isInteger(u.con) ? u.con : -1, hecho: txt(u.hecho), chq: txt(u.chq), carg: txt(u.carg), usado: arr(u.usado).map(txt), acob: !!u.acob, sg: !!u.sg, arm: limpiaA(u.arm) })) });
+const limpiaE = e => ({ ...e, nombre: txt(e.nombre), jugador: txt(e.jugador), uid: txt(e.uid), faccion: txt(e.faccion), tam: ent(e.tam) || 2000, casa: !!e.casa, dest: arr(e.dest).map(txt), sg: txt(e.sg), notas: arr(e.notas).map(txt), unidades: arr(e.unidades).filter(Boolean).map((u, i) => ({ k: txt(u.k) || 'u' + i, f: txt(u.f), n: ent(u.n) || 1, pts: ent(u.pts), fase: txt(u.fase), nota: txt(u.nota), con: txt(u.con), arm: limpiaA(u.arm), ext: limpiaA(u.ext), mejora: u.mejora?.n ? { n: txt(u.mejora.n), p: ent(u.mejora.p) } : null })) });
+// Un ataque a medias que llega de otro móvil: solo números, textos sin marcas y listas
+const limpiaT = (v, d = 0) => d > 10 || v == null ? null : typeof v === 'string' ? v.slice(0, 500).replace(/[<>]/g, '') : typeof v === 'number' ? Number.isFinite(v) ? v : 0 : typeof v === 'boolean' ? v : Array.isArray(v) ? v.slice(0, 3000).map(x => limpiaT(x, d + 1)) : typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 200).filter(([, x]) => x !== undefined).map(([k, x]) => [k.replace(/[^\w$|. -]/g, ''), limpiaT(x, d + 1)])) : null;
+const valeT = t => !!(t && Array.isArray(t.ps) && Array.isArray(t.us) && Array.isArray(t.log) && Array.isArray(t.toca) && Array.isArray(t.bl?.g) && Array.isArray(t.m?.g) && t.e && t.m.g.length === t.bl.g.length);
+const limpiaU = u => ({ nombre: txt(u.nombre).trim().slice(0, 24), c: Math.abs(ent(u.c)) % 8, alta: Number(u.alta) || 0 });
+const limpiaC = c => ({ u: Object.fromEntries(Object.entries(obj(c.u)).map(([k, n]) => [txt(k), Math.min(999, ent(n))]).filter(([, n]) => n > 0)) });
+const limpiaB = b => ({ id: txt(b.id), ini: Number(b.ini) || 0, tir: valeT(b.tir) ? limpiaT(b.tir) : null, j: [0, 1].map(i => { const j = obj(b.j?.[i]); return { nom: txt(j.nom), uid: txt(j.uid), ej: txt(j.ej), fac: txt(j.fac), dest: arr(j.dest).map(txt), casa: !!j.casa, cmd: !!j.cmd, pv: ent(j.pv), pm: ent(j.pm), est: arr(j.est).map(txt), vu: arr(j.vu).map(txt) }; }), tam: ent(b.tam), ronda: ent(b.ronda) || 1, turno: b.turno ? 1 : 0, pri: b.pri ? 1 : 0, obj: txt(b.obj), fase: Math.min(4, Math.max(0, ent(b.fase))), fin: !!b.fin, log: arr(b.log).map(txt), t: Number(b.t) || 0, u: arr(b.u).filter(Boolean).map(u => ({ j: u.j ? 1 : 0, k: txt(u.k), f: txt(u.f), n: ent(u.n), g: arr(u.g).map(g => ({ v: Math.max(0, ent(g?.v)), h: Math.max(0, ent(g?.h)) })), con: Number.isInteger(u.con) ? u.con : -1, hecho: txt(u.hecho), chq: txt(u.chq), carg: txt(u.carg), usado: arr(u.usado).map(txt), acob: !!u.acob, sg: !!u.sg, arm: limpiaA(u.arm) })) });
 
 // ---- Datos: base publicada + lo guardado (manda lo guardado)
-const base = { fichas: [], ejercitos: [], facciones: [], reglas: {} }, nube = { fichas: {}, ejercitos: {} };
-let F = new Map(), E = new Map(), db = null, sample = null, fotosOK = null, local = false;
+// alm: dónde se guarda. En claude.ai, la base de datos de la página; en GitHub, este móvil y los del grupo (0-red.js)
+const base = { fichas: [], ejercitos: [], facciones: [], reglas: {} }, nube = { fichas: {}, ejercitos: {}, usuarios: {}, colecciones: {}, batallas: {} };
+let F = new Map(), E = new Map(), U = new Map(), alm = null, sample = null, fotosOK = null;
 const listo = {}, Col = new Intl.Collator('es'), VER = new Map(); let enOrden = [];
 // Una ficha retocada con una versión anterior de la app conserva lo que el editor no toca: su códex, su legión y su precio de agente
 const hereda = (y, o) => { if (o) for (const c of ['cod', 'reg', 'de', 'demL', 'agente', 'agenteMas']) if (o[c] && !(Array.isArray(y[c]) ? y[c].length : y[c])) y[c] = o[c]; return y; };
@@ -51,26 +57,26 @@ function mezclar() {
     for (const [id, x] of Object.entries(nube[k])) x.borrado ? m.delete(id) : x.original ? 0 : m.set(id, { ...(k === 'fichas' ? hereda(limpiaF(x), m.get(id)) : limpiaE(x)), id, propio: true });
     set(m);
   }
+  U = new Map(Object.entries(nube.usuarios).filter(([id, x]) => !x.borrado && /^[a-z0-9-]{1,40}$/.test(id)).map(([id, x]) => [id, { id, ...limpiaU(x) }]).filter(([, x]) => x.nombre).sort((a, b) => a[1].alta - b[1].alta));
   enOrden = [...F.values()].sort((a, b) => Col.compare(a.nombre, b.nombre));
   // La misma unidad con otros números en otra legión: «ficha|facción» -> la ficha de esa legión
   VER.clear(); for (const f of enOrden) if (f.de) VER.set(f.de + '|' + f.faccion, f.id);
 }
 async function guardar(col, o) {
   const { id, propio, ...r } = o, limpio = JSON.parse(JSON.stringify(r));
-  if (local) { nube[col][id] = limpio; mezclar(); try { localStorage.setItem('fm-nube', JSON.stringify(nube)); } catch {} if (!guardar.dicho) { guardar.dicho = 1; aviso('Guardado solo en este dispositivo'); } return true; }
-  if (!db || !listo[col]) { aviso('Todavía estoy cargando lo guardado. Prueba en unos segundos.'); return false; }
+  if (!alm || !listo[col]) { aviso('Todavía estoy cargando lo guardado. Prueba en unos segundos.'); return false; }
   const antes = nube[col][id]; nube[col][id] = limpio; mezclar();
-  try { await db.doc(col + '/' + id).set(limpio); return true; }
+  try { await alm.guarda(col + '/' + id, limpio); return true; }
   catch (e) { if (nube[col][id] === limpio) { if (antes) nube[col][id] = antes; else delete nube[col][id]; mezclar(); } aviso(e?.code === 'invalid_argument' ? 'No se ha guardado: tu cuenta solo puede mirar' : e?.code === 'quota_exceeded' ? 'No se ha guardado: no queda espacio' : 'No se ha guardado. Prueba otra vez'); return false; }
 }
 // Lo que venía con la app y se ha cambiado vuelve a su versión original; lo demás se borra
-const esBase = (col, id) => base[col].some(x => x.id === id) && !!nube[col][id] && !nube[col][id].original;
+const esBase = (col, id) => (base[col] || []).some(x => x.id === id) && !!nube[col][id] && !nube[col][id].original;
 const borrar = (col, id) => guardar(col, esBase(col, id) ? { id, original: true } : { id, borrado: true });
 
 // ---- Estado
-const S = { v: 3, modo: 'c', lib: [], libE: ['', ''], atU: 0, deU: 1, atJ: 0, nAt: {}, ctx: {}, man: {}, on: {}, pac: '', fil: '', fac: '', cxq: '', cxf: '', cxi: '', cxa: [], zoom: false, pos: 'ataco', est: '', tir: null, ant: null, borr: null, bat: null, abU: '', sb: null, mres: null, pre: { j: ['Alberto', 'Pedro'], e: ['', ''], sin: [[], []], cmd: [null, null], tam: 2000 } };
-try { const g = JSON.parse(localStorage.getItem('fm-estado') || '{}'); if (g.v === 3) Object.assign(S, g); } catch {}
-const persistir = () => { try { const { ant, ...x } = S; localStorage.setItem('fm-estado', JSON.stringify(x)); } catch {} };
+const S = { v: 3, modo: 'c', lib: [], libE: ['', ''], atU: 0, deU: 1, atJ: 0, nAt: {}, ctx: {}, man: {}, on: {}, pac: '', fil: '', fac: '', cxq: '', cxf: '', cxi: '', cxa: [], zoom: false, pos: 'ataco', est: '', tir: null, ant: null, borr: null, bat: null, bid: '', pend: false, yo: '', abU: '', sb: null, mres: null, pre: { j: ['', ''], e: ['', ''], sin: [[], []], cmd: [null, null], tam: 2000 } };
+try { const g = JSON.parse(localStorage.getItem('fm-estado') || '{}'); if (g.v === 3) Object.assign(S, g); if (S.bat?.id) { S.bat = limpiaB(S.bat); S.tir = S.bat.tir && S.bat.tir.id !== S.visto ? S.bat.tir : S.tir?.bat ? null : S.tir; } } catch {}
+const persistir = () => { try { const { ant, tir, ...x } = S; if (tir && !tir.bat) x.tir = tir; localStorage.setItem('fm-estado', JSON.stringify(x)); } catch {} };
 
 // ---- Vocabulario: los términos oficiales en español de la 11ª
 const KW = { 'rapid fire': 'Fuego rápido', 'sustained hits': 'Golpes sostenidos', 'lethal hits': 'Impactos letales', 'devastating wounds': 'Heridas devastadoras', 'twin-linked': 'Acoplada', 'ignores cover': 'Ignora cobertura', 'indirect fire': 'Indirecta', 'extra attacks': 'Ataques adicionales', 'one shot': 'Disparo único', torrent: 'Ráfaga', blast: 'Área', melta: 'Fusión', heavy: 'Pesada', assault: 'Asalto', pistol: 'Pistola', precision: 'Precisión', hazardous: 'De riesgo', lance: 'Lanza', psychic: 'Psíquica', cleave: 'Tajar', conversion: 'Conversión' };
