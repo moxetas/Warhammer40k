@@ -19,8 +19,8 @@ function mejorModo() {
   if (y > 1.5 * x) S.modo = otro;
 }
 function elegirL(l, id) {
-  const f = F.get(id); if (!lista(f)) return; const q = deEj(S.libE[l], id), n = q?.n || minis(f); S.lib[l] = nueva(l, id, n, { arm: q?.arm || null });
-  S.lib = S.lib.filter((u, i) => i < 2 || u.con !== l); if (q) for (const x of E.get(S.libE[l]).unidades) if (x.con === q.k && lista(F.get(x.f))) S.lib.push(nueva(l, x.f, x.n, { arm: x.arm, con: l }));
+  const f = F.get(id); if (!lista(f)) return; const q = deEj(S.libE[l], id), n = q?.n || minis(f); S.lib[l] = nueva(l, id, n, { arm: q?.arm || null, ops: q?.ops || null, mej: q?.mejora?.n || '' });
+  S.lib = S.lib.filter((u, i) => i < 2 || u.con !== l); if (q) for (const x of E.get(S.libE[l]).unidades) if (x.con === q.k && lista(F.get(x.f))) S.lib.push(nueva(l, x.f, x.n, { arm: x.arm, ops: x.ops || null, mej: x.mejora?.n || '', con: l }));
   limpia(); if (!l) mejorModo();
 }
 function asegurar() {
@@ -93,8 +93,8 @@ function prepararHTML() {
   <div class="accion"><p>Los avisos no bloquean la partida: en casa mandáis vosotros.</p><button class="pri" id="empieza" ${ejP(0)?.unidades.length && ejP(1)?.unidades.length ? '' : 'disabled'}>Empezar la batalla</button></div>`;
 }
 function empieza() {
-  const P = S.pre, pri = P.emp === '0' ? 0 : P.emp === '1' ? 1 : +(RND() < .5), u = [], j = [0, 1].map(i => { const e = ejP(i); return { nom: nomJ(P.j[i]) || ['Quien ataca', 'Quien defiende'][i], uid: U.has(P.j[i]) ? P.j[i] : '', ej: P.e[i], fac: e.faccion, dest: e.dest || [], casa: !!e.casa, cmd: cmdP(i), pv: 0, pm: 1 + (cmdP(i) ? 1 : 0), est: [], vu: [] }; });
-  for (const i of [0, 1]) { const l = ejP(i).unidades.filter(x => F.get(x.f)), d = u.length; for (const x of l) u.push(nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, con: x.con ? d + l.findIndex(y => y.k === x.con) : -1, sg: ejP(i).sg === x.k })); }
+  const P = S.pre, pri = P.emp === '0' ? 0 : P.emp === '1' ? 1 : +(RND() < .5), u = [], j = [0, 1].map(i => { const e = ejP(i); return { nom: nomJ(P.j[i]) || ['Quien ataca', 'Quien defiende'][i], uid: U.has(P.j[i]) ? P.j[i] : '', ej: P.e[i], fac: e.faccion, dest: e.dest || [], casa: !!e.casa, cmd: cmdP(i), pv: 0, pm: 1 + (cmdP(i) ? 1 : 0), est: [], vu: [], waa: 0, waaU: false, doc: null, docU: [], usos: [] }; });
+  for (const i of [0, 1]) { const l = ejP(i).unidades.filter(x => F.get(x.f)), d = u.length; for (const x of l) u.push(nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, ops: x.ops || null, mej: x.mejora?.n || '', con: x.con ? d + l.findIndex(y => y.k === x.con) : -1, sg: ejP(i).sg === x.k })); }
   u.forEach(x => { if (!u[x.con] || u[x.con].j !== x.j) x.con = -1; });
   enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = { id: S.bid, ini: Date.now(), tir: null, j, tam: +P.tam, ronda: 1, turno: pri, pri, fase: 0, fin: false, obj: '', log: [], t: 0, u }; S.atJ = pri; S.sb = null; S.apunto = S.bid; limpia(); anotaLog(`Empieza ${j[pri].nom}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
 }
@@ -109,12 +109,6 @@ function cuadrar() {
   }
   S.sb = [S.atU, S.deU]; return true;
 }
-// Estratagemas que un jugador puede usar en este momento. f: fase propia, rN: turno del rival, xN: turno de cualquiera
-const estrs = j => { const b = S.bat, q = b.turno === j ? String(b.fase) : 'r' + b.fase; return [...(base.reglas.basicas || []), ...destDe(b.j[j]).flatMap(d => (d.estr || []).map(e => ({ ...e, de: d.n })))].filter(e => { const f = String(e.f || '').split(' '); return f.includes(q) || f.includes('x' + b.fase); }); };
-function estrHTML(j) {
-  const J = S.bat.j[j], l = estrs(j); if (!l.length) return '';
-  return `<details class="regla" id="es${j}" ${S.abS?.[j] ? 'open' : ''}><summary>Estratagemas de ${esc(J.nom)} para esta fase: ${l.length}</summary><p class="nota">Tiene ${J.pm} PM. Cada una, una vez por fase, y nunca sobre unidades acobardadas.</p>${l.map(e => { const ya = J.est.includes(e.n), n = e.n === 'Valor insensato' && J.vu.includes(e.n); return `<div class="arma"><div><b>${esc(e.n)}, ${e.c} PM</b><small>${esc([e.de, e.cu].filter(Boolean).join('. '))}. ${esc(e.t)}</small></div>${e.fx ? '<small class="marca">Márcala al atacar</small>' : `<button data-es="${j}" data-n="${esc(e.n)}" data-c="${e.c}" ${ya || n || J.pm < e.c ? 'disabled' : ''}>${ya || n ? 'Usada' : 'Usar'}</button>`}</div>`; }).join('')}</details>`;
-}
 function mandoHTML() {
   const b = S.bat, q = b.u.map((u, i) => i).filter(i => b.u[i].j === b.turno && cabeza(b.u, i) && lista(F.get(b.u[i].f)) && (b.u[i].acob || merma(b.u, i).mitad)), p = q.filter(i => b.u[i].chq !== marca()), yo = b.j[b.turno].nom;
   return `${p.length ? `<p><b>Acobardamiento.</b> Estas unidades están a la mitad o menos: 2D6, y tienen que sumar su L o más. Si fallan no controlan objetivos ni reciben estratagemas.</p>${p.map(i => `<div class="arma"><div><b>${esc(nomEsc(b.u, i))}</b><small>Necesita ${ldDe(b.u, i)} o más: ${pct(p2d6(ldDe(b.u, i)))}</small></div><div class="fila"><button data-ch="${i}" data-r="t">Tirar</button><button data-ch="${i}" data-r="s">Pasa</button><button data-ch="${i}" data-r="n">Falla</button></div></div>`).join('')}` : `<p>${q.length ? 'Tiradas de acobardamiento hechas.' : `Ninguna unidad de ${esc(yo)} tiene que tirar por acobardamiento.`}</p>`}
@@ -125,8 +119,8 @@ function cargaHTML() {
   return q.length ? `<div class="fila"><label class="crece">Quién carga<select id="cq">${q.map(i => `<option value="${i}" ${S.cq === i ? 'selected' : ''}>${esc(nomEsc(b.u, i))}</option>`).join('')}</select></label><button id="ctira" style="align-self:flex-end">Tirar 2D6</button><button id="cllega" style="align-self:flex-end">Ha llegado</button></div>` : '';
 }
 const filaB = i => {
-  const b = S.bat, u = b.u[i], f = F.get(u.f), ld = u.con >= 0, h = u.n > 1 && u.g.find(g => g.h)?.h, nota = [u.sg && 'Señor de la Guerra', u.n === 1 ? `de ${uno(Hde(u), 'herida', 'heridas')}` : `de ${u.n}`, ld && vivas(b.u[u.con]) && `con ${nomF(b.u[u.con].f)}`, h && `una con ${h} H`, haCargado(i) && 'ha cargado', u.hecho === marca() && 'ya ha atacado'].filter(Boolean).join(', ');
-  return `<div class="arma ${vivas(u) ? '' : 'caida'}"><div><b>${lista(f) ? `<a href="#ficha-${esc(u.f)}">${esc(f.nombre)}</a>` : esc(f?.nombre || u.f)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}${lista(f) ? '' : `<a href="#editar-${esc(u.f)}">Falta la ficha</a>`}${u.acob && cabeza(b.u, i) ? `<button class="mini" data-ac="${i}">Acobardada: quitar</button>` : ''}</div>${paso(`data-u="${i}" data-d`, queda(u), 'Quitar una', 'Devolver una')}</div>`;
+  const b = S.bat, u = b.u[i], f = F.get(u.f), ld = u.con >= 0, h = u.n > 1 && u.g.find(g => g.h)?.h, nota = [u.sg && 'Señor de la Guerra', u.mej && `mejora ${u.mej}`, u.n === 1 ? `de ${uno(Hde(u), 'herida', 'heridas')}` : `de ${u.n}`, ld && vivas(b.u[u.con]) && `con ${nomF(b.u[u.con].f)}`, h && `una con ${h} H`, haCargado(i) && 'ha cargado', u.hecho === marca() && 'ya ha atacado'].filter(Boolean).join(', ');
+  return `<div class="arma ${vivas(u) ? '' : 'caida'}"><div><b>${lista(f) ? `<a href="#ficha-${esc(u.f)}">${esc(f.nombre)}</a>` : esc(f?.nombre || u.f)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}${lista(f) ? '' : `<a href="#editar-${esc(u.f)}">Falta la ficha</a>`}${u.acob && cabeza(b.u, i) ? `<button class="mini" data-ac="${i}">Acobardada: quitar</button>` : ''}${cabeza(b.u, i) ? marcasU(i) : ''}</div>${paso(`data-u="${i}" data-d`, queda(u), 'Quitar una', 'Devolver una')}</div>`;
 };
 // Quién la está siguiendo ahora mismo
 const siguen = b => (alm?.gente?.() || []).filter(x => x.b === b.id && x.u !== S.yo).map(x => U.get(x.u)?.nombre).filter(Boolean);
@@ -145,9 +139,9 @@ function enJuego() {
   if (miro()) return mirando();
   const b = S.bat, ok = cuadrar(), f = FASES[b.fase], ata = b.fase === 2 || b.fase === 4, otro = b.j[1 - b.turno].nom, sigue = b.fase < 4 ? `Pasar a ${FASES[b.fase + 1].n.toLowerCase()}` : b.turno !== b.pri && b.ronda >= 5 ? 'Acabar la batalla' : `Turno de ${otro}`;
   const lado = ok ? `<div class="fila" style="margin:14px 0"><span>Ataca:</span>${b.j.map((j, i) => `<button data-aj="${i}" aria-pressed="${S.atJ === i}" class="${S.atJ === i ? 'pri' : ''}">${esc(j.nom)}</button>`).join('')}</div>${duelo()}` : '<p class="tir">A uno de los dos no le quedan unidades con la ficha completa.</p>';
-  main.innerHTML = `${barraB()}<section id="vivo"></section><section class="turno"><div><h2>Ronda ${b.ronda}, turno de ${esc(b.j[b.turno].nom)}</h2><h3>Fase de ${f.n.toLowerCase()}</h3><p>${f.t}${b.fase === 1 && b.ronda > 1 ? ' Las reservas ya pueden entrar, a 6" del borde y a más de 8" de los enemigos.' : ''}</p>${b.fase === 0 ? mandoHTML() : b.fase === 3 ? cargaHTML() : ''}</div><div class="fila">${f.d ? `<button id="dadof">${f.d[0]}</button>` : ''}<button class="pri" id="sigfase">${esc(sigue)}</button></div><div id="dadores" aria-live="polite">${S.dfase?.m === marca() ? `${caras(S.dfase.l)}<p>${esc(S.dfase.t)}</p>` : ''}</div></section>
+  main.innerHTML = `${barraB()}<section id="vivo"></section><section class="turno"><div><h2>Ronda ${b.ronda}, turno de ${esc(b.j[b.turno].nom)}</h2><h3>Fase de ${f.n.toLowerCase()}</h3><p>${f.t}${b.fase === 1 && b.ronda > 1 ? ' Las reservas ya pueden entrar, a 6" del borde y a más de 8" de los enemigos.' : ''}</p>${b.fase === 0 ? mandoHTML() : b.fase === 3 ? cargaHTML() : ''}${reglaHTML(b.turno)}</div><div class="fila">${f.d ? `<button id="dadof">${f.d[0]}</button>` : ''}<button class="pri" id="sigfase">${esc(sigue)}</button></div><div id="dadores" aria-live="polite">${S.dfase?.m === marca() ? `${caras(S.dfase.l)}<p>${esc(S.dfase.t)}</p>` : ''}</div></section>
   <div class="marc">${b.j.map((j, i) => `<div><b>${ins(j)}${esc(j.nom)}</b>${[['pv', 'Victoria'], ['pm', 'Mando']].map(([k, t]) => `<span class="paso"><small>${t}</small><button data-m="${i}.${k}" data-d="-1" aria-label="Quitar ${t}">−</button><output>${j[k]}</output><button data-m="${i}.${k}" data-d="1" aria-label="Añadir ${t}">+</button></span>`).join('')}</div>`).join('')}</div>
-  ${estrHTML(b.turno)}${estrHTML(1 - b.turno)}
+  ${panelHTML(b.turno)}${panelHTML(1 - b.turno)}
   ${ata ? lado : `<details class="regla" id="fuera" ${S.abF || S.tir?.bat || S.mres ? 'open' : ''}><summary>Atacar ahora<small>Para habilidades y estratagemas fuera de disparo y combate</small></summary>${lado}</details>`}
   <div class="dos lim">${b.j.map((j, i) => `<section class="fase" style="margin:0"><h3>${esc(j.nom)}</h3>${b.u.map((u, k) => k).filter(k => b.u[k].j === i && b.u[k].con < 0).flatMap(k => [k, ...b.u.map((x, z) => z).filter(z => b.u[z].con === k)]).map(filaB).join('')}<label style="margin-top:8px">Marcar como acobardada<select data-aco><option value="">Elige unidad</option>${b.u.map((u, k) => k).filter(k => b.u[k].j === i && cabeza(b.u, k) && !b.u[k].acob).map(k => `<option value="${k}">${esc(nomEsc(b.u, k))}</option>`).join('')}</select></label></section>`).join('')}</div>
   <details class="regla" style="margin-top:16px"><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('') || '<p>Todavía nada.</p>'}</details>
@@ -158,7 +152,7 @@ function sigFase() {
   const b = S.bat; limpia(); b.tir = null; S.dfase = null; b.j.forEach(j => j.est = []);
   if (b.fase < 4) b.fase++; else if (b.turno !== b.pri && b.ronda >= 5) { b.fin = true; subirBat(); return ir(); }
   else { b.fase = 0; if (b.turno !== b.pri) { b.ronda++; b.j.forEach(j => { if (j.cmd) j.pm++; }); } b.turno = 1 - b.turno; b.j.forEach(j => j.pm++); S.sb = null; }
-  S.atJ = b.turno; if (b.fase === 2 || b.fase === 4) S.sb = null; subirBat(); ir();
+  acabaF(); S.atJ = b.turno; if (b.fase === 2 || b.fase === 4) S.sb = null; subirBat(); ir();
 }
 // Fin: puntos de la misión de la guía
 const extrasB = (b, j) => { const sg = i => b.u.findIndex(u => u.j === i && u.sg), vive = i => sg(i) >= 0 && vivas(b.u[sg(i)]) > 0; return [vive(j) && ['Su Señor de la Guerra sigue vivo', 5], sg(1 - j) >= 0 && !vive(1 - j) && ['Ha eliminado al Señor de la Guerra rival', 5]].filter(Boolean); }, totalB = (b, j) => b.j[j].pv + extrasB(b, j).reduce((s, x) => s + x[1], 0);
