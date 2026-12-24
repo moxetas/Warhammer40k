@@ -118,5 +118,5 @@ const Red = (() => {
       yo: o => { yo = o; late(); }, gente: () => [...gente.values()].filter(x => Date.now() - x.l < 95000), cierra: () => L.forEach(b => b.para())
     };
   }
-  return { abre, tres, hace: t => Date.now() - (t > 1e15 ? t / 4096 : t), codigo: () => 'grupo-40k-' + azar(12), azar };
+  return { abre, tres, hace: t => Date.now() - (t > 1e15 ? t / 4096 : t), codigo: () => 'waaagh-' + azar(12).replace(/(.{4})(?=.)/g, '$1-'), azar };
 })();

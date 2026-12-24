@@ -1,4 +1,4 @@
-# Batallas 40k
+# Waaagh!!
 
 App para las partidas de Warhammer 40,000. Se abre en el móvil, se instala como una app y funciona también sin conexión.
 

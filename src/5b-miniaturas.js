@@ -98,19 +98,19 @@ function contra(mias) {
 }
 
 // ---- La página
-const MT = [['tengo', 'Lo que tengo'], ['anadir', 'Añadir'], ['consejos', 'Consejos']];
+const MT = [['tengo', 'Tengo'], ['anadir', 'Añadir'], ['consejos', 'Comprar'], ['potenciar', 'Potenciar']];
 const pasoN = (f, n) => `<div class="paso"><button data-mi="${esc(f.id)}" data-d="-1" ${n ? '' : 'disabled'} aria-label="Quitar ${esc(f.nombre)}">−</button><input class="nmin" type="number" inputmode="numeric" min="0" max="999" data-mn="${esc(f.id)}" value="${n}" aria-label="Cuántas miniaturas de ${esc(f.nombre)} tienes"><button data-mi="${esc(f.id)}" data-d="1" aria-label="Añadir ${esc(f.nombre)}">+</button></div>`;
 const precioT = f => f.pts?.length ? f.pts.map(([n, p]) => `${n > 1 ? n + ' por ' : ''}${mil(p)}`).join(', ') + ' puntos' : 'sin puntos';
 function miniaturas() {
   const c = suyas(S.yo), t = S.mt ||= c.length ? 'tengo' : 'anadir', n = c.reduce((s, o) => s + o.n, 0), p = c.reduce((s, o) => s + ptsCol(o.x, o.n), 0);
-  main.innerHTML = `<h2>Mis miniaturas</h2>${n ? `<p><b class="gr">${mil(p)}</b> puntos en ${uno(n, 'miniatura', 'miniaturas')}</p>` : '<p>Apunta lo que tienes en casa, de la facción que sea. La app va sumando los puntos, te dice qué te falta y te hace ejércitos.</p>'}
-  <div class="seg" role="group" aria-label="Qué quieres ver">${MT.map(([k, x]) => `<button data-mt="${k}" aria-pressed="${t === k}">${x}</button>`).join('')}</div><div id="mt">${t === 'tengo' ? tengoHTML(c) : t === 'anadir' ? anadirHTML() : consejosHTML()}</div>`;
+  main.innerHTML = `<h2>Mi ejército</h2>${facMia() ? `<p class="nota" style="margin-top:-6px">${esc(facMia())}</p>` : ''}${n ? `<p><b class="gr">${mil(p)}</b> puntos en ${uno(n, 'miniatura', 'miniaturas')}</p>` : '<p>Apunta las unidades que ya tienes. La app va sumando los puntos, te dice qué te falta y te hace ejércitos.</p>'}
+  <div class="seg" role="group" aria-label="Qué quieres ver">${MT.map(([k, x]) => `<button data-mt="${k}" aria-pressed="${t === k}">${x}</button>`).join('')}</div><div id="mt">${t === 'tengo' ? tengoHTML(c) : t === 'anadir' ? anadirHTML() : t === 'potenciar' ? potenciarHTML() : consejosHTML()}</div>`;
   if (t === 'anadir') listaM(); if (t === 'consejos') setTimeout(pintaCons, 30);
 }
 function tengoHTML(c) {
   const g = new Map(); for (const o of c) g.set(o.x.faccion, [...(g.get(o.x.faccion) || []), o]); const sum = l => l.reduce((s, o) => s + ptsCol(o.x, o.n), 0), ej = suyosDe(S.yo).filter(e => e.unidades.length);
   return `${[...g].sort((a, b) => sum(b[1]) - sum(a[1])).map(([fac, l]) => `<section class="fase"><h3><span>${esc(fac)}</span><span>${mil(sum(l))}</span></h3>${l.sort((a, b) => ORDEN(a.x) - ORDEN(b.x) || Col.compare(a.x.nombre, b.x.nombre)).map(o => { const q = ptsCol(o.x, o.n); return `<div class="arma"><div><b><a href="#ficha-${esc(o.x.id)}">${esc(o.x.nombre)}</a></b><small>${esc([q && `${mil(q)} puntos`, unid(o.x, o.n)].filter(Boolean).join(', '))}</small></div>${pasoN(o.x, o.n)}</div>`; }).join('')}<div class="fila" style="margin-top:10px"><button data-todo="${esc(fac)}">Hacer un ejército con todo esto</button></div></section>`).join('') || '<p class="tir">Todavía no has apuntado nada.</p>'}
-  <div class="fila" style="margin-top:14px"><button class="pri" data-mt="anadir">Añadir miniaturas</button>${c.length ? '<button data-mt="consejos">Qué me falta y qué comprar</button>' : ''}</div>
+  <div class="fila" style="margin-top:14px"><button class="pri" data-mt="anadir">Añadir miniaturas</button>${c.length ? '<button data-mt="consejos">Qué me falta y qué comprar</button><button data-mt="potenciar">Estratagemas y cómo potenciarlo</button>' : ''}</div>
   ${ej.length ? `<section class="ed" style="margin-top:18px"><h3>Traerlas de un ejército</h3><p class="nota">Apunta como tuyas las unidades de una de tus listas. No quita nada de lo que ya hay.</p><div class="fila"><label class="crece">Ejército<select id="tr-e">${ej.sort((a, b) => /tengo/i.test(b.nombre) - /tengo/i.test(a.nombre)).map(e => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join('')}</select></label><button id="traeE" style="align-self:flex-end">Traer</button></div></section>` : ''}`;
 }
 const SECC = ['Personajes', 'Línea de batalla', 'Infantería', 'Montados, bestias y monstruos', 'Vehículos y fortificaciones', 'Transportes asignados'], ORDEN = f => { const i = SECC.indexOf(f.sec); return i < 0 ? 2 : i; };
@@ -124,7 +124,7 @@ function listaM() {
 }
 
 // ---- Consejos
-const tamsC = () => (base.reglas.tamanos || []).map(t => t.p), facC = () => { const l = facsC(); return S.cf && (l.includes(S.cf) || facsF().includes(S.cf)) ? S.cf : l[0] || ''; };
+const tamsC = () => (base.reglas.tamanos || []).map(t => t.p), facC = () => { const l = facsC(); return S.cf && (l.includes(S.cf) || facsF().includes(S.cf)) ? S.cf : l.includes(facMia()) ? facMia() : l[0] || ''; };
 function consejosHTML() {
   const l = facsC(), fac = facC(), tam = S.ct || 1000; if (!l.length) return '<p class="tir">Primero apunta lo que tienes en «Añadir». Con eso te digo qué te falta.</p>';
   return `<div class="fila" style="margin-top:12px"><label class="crece">Ejército de<select id="cf"><optgroup label="De lo que tienes">${l.map(x => `<option value="${esc(x)}" ${x === fac ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup>${porFam(facsF().filter(x => !l.includes(x)), x => `<option value="${esc(x)}" ${x === fac ? 'selected' : ''}>${esc(x)}</option>`)}</select></label><label class="crece">Para partidas de<select id="ct">${tamsC().map(t => `<option value="${t}" ${t === tam ? 'selected' : ''}>${mil(t)} puntos</option>`).join('')}</select></label></div>
@@ -152,3 +152,33 @@ function pintaCons() {
 async function guardaL(e, nombre, nota) { const id = idE(nombre), x = { ...e, id, nombre, uid: S.yo, jugador: soyYo().nombre, notas: nota ? [nota] : [], unidades: e.unidades.map(u => ({ ...u, fase: 'Unidades' })) }; for (const u of x.unidades) { const k = libreK({ unidades: x.unidades.filter(q => q !== u) }, u.f); for (const q of x.unidades) if (q.con === u.k) q.con = k; if (x.sg === u.k) x.sg = k; u.k = k; } if (await guardar('ejercitos', x)) { location.hash = 'ejercito-' + id; aviso('Ejército guardado: cámbialo a tu gusto'); } }
 function todoDe(fac) { const l = suyas(S.yo).filter(o => o.x.faccion === fac).flatMap(o => reparte(o.x, o.n).l.map(n => ({ x: o.x, n }))), e = comoE(l, fac, 2000), p = total(limpiaE(e)); e.tam = tamsC().find(t => t >= p) || tamsC().at(-1); if (!l.length) return aviso('Todavía no tienes ninguna unidad completa'); return guardaL(e, `Todo lo de ${nomFac(fac)}`, 'Hecho por la app con todas tus miniaturas de esta facción.'); }
 function mando(f, d) { const n = colDe(S.yo)[f] || 0, t = tams(F.get(f))[0]; return ponCol({ [f]: Math.max(0, n + d * t) }); }
+
+// ---- Potenciar: qué estratagemas puede usar con lo que tiene y qué destacamentos le sacan más partido
+// En algunas guías quién puede usarla solo viene escrito («Nobz o Meganobz», «Caminante Orko»): se cruza con los nombres y las claves de las unidades. null: vale para cualquiera
+const CLAVE_T = [[/infanter/i, 'INFANTRY'], [/veh[ií]culo/i, 'VEHICLE'], [/caminante|bípode/i, 'WALKER'], [/montad/i, 'MOUNTED'], [/aeronave/i, 'AIRCRAFT'], [/transporte/i, 'TRANSPORT'], [/personaje/i, 'CHARACTER'], [/oficial/i, 'OFFICER'], [/escuadr[oó]n/i, 'SQUADRON'], [/regimiento/i, 'REGIMENT'], [/monstruo/i, 'MONSTER'], [/bestia/i, 'BEAST']];
+function quienOb(ob, us, fac) {
+  const t = txt(ob).replace(/\b(dentro de|entera? a|enteros a|a \d+" o menos de|que no|que acaba|que se|salvo|excepto|a menos|sin|ni|trabad[oa]s?|recién|visible|elegid[oa]|en reserva|al alcance|con (?=.*unido))\b[^,;]*?(?=,|;| [ou] (?!menos)|$)/gi, ' '), todas = ordenF().filter(f => f.faccion === fac), claves = [...new Set(todas.flatMap(f => f.claves || []))].filter(k => k.length > 3 && norm(k) !== norm(fac)), nom = f => [f.nombre, f.en].filter(Boolean).map(norm).filter(x => x.length > 3);
+  // Trozos separados por «o», «u», «y» o comas: vale cualquiera; dentro de un trozo hacen falta todas sus claves
+  const tr = t.split(/\s+[ouy]\s+|,/).map(p => { const n = ' ' + norm(p) + ' ', sale = f => nom(f).some(x => n.includes(' ' + x + ' ')); return { sale, hay: todas.some(sale), k: [...claves.filter(k => n.includes(' ' + norm(k) + ' ')), ...CLAVE_T.filter(([r]) => r.test(p)).map(x => x[1])] }; }).filter(p => p.hay || p.k.length);
+  return tr.length ? us.filter(f => tr.some(p => p.hay && p.sale(f) || !p.hay && p.k.every(k => tieneC(f, k)))) : null;
+}
+function mejoresD(fac) {
+  const us = dentroDe(suyas(S.yo), fac, false).map(o => o.x), F0 = facDe(fac); if (!F0 || !us.length) return null;
+  const quien = p => us.filter(f => pasaU([f], p, fac)), nb = l => [...new Set(l.map(f => f.nombre))];
+  // Cada estratagema con las unidades propias que cumplen lo que pide; sin condición apuntada, no se sabe a quién deja fuera
+  const l = F0.dest.map(d => {
+    const e = (d.estr || []).map(x => ({ x, q: x.par ? nb(quien(x.par)) : (z => z && nb(z))(quienOb(x.ob, us, fac)) })), sirven = e.filter(o => !o.q || o.q.length), r = [...new Set((d.fx || []).filter(x => x.par).flatMap(x => nb(quien(x.par))))], hay = (d.fx || []).some(x => x.par), e0 = { faccion: fac, dest: [d.n] };
+    const m = (d.mejoras || []).map(x => ({ x, q: nb(us.filter(f => puedeMej(x, f, e0))) })).filter(o => o.q.length);
+    return { d, e: sirven, de: e.length, r, m, nota: e.reduce((s, o) => s + (!o.q ? .6 : o.q.length ? .7 + .3 * o.q.length / us.length : 0), 0) + (hay ? 3 * r.length / us.length : r.length ? 1 : .8) + .25 * Math.min(3, m.length) };
+  }).filter(o => o.de || o.m.length).sort((a, b) => b.nota - a.nota);
+  return { us, l };
+}
+function potenciarHTML() {
+  const l = facsC(), fac = facC(); if (!l.length) return '<p class="tir">Primero apunta lo que tienes en «Añadir». Con eso te digo qué estratagemas puedes usar.</p>'; const o = mejoresD(fac), F0 = facDe(fac), corta = q => q.length > 5 ? `${listaT(q.slice(0, 5)).replace(/ y ([^,]*)$/, ', $1')} y ${q.length - 5} más` : listaT(q);
+  const es = ({ x, q }) => `<p><b>${esc(conES(x))}, ${pmT(x.c)}.</b> ${x.cu ? `<i class="cuando">${esc(x.cu)}.</i> ` : ''}${esc(x.t)}<br><small style="color:var(--sua)">${x.ob ? `Para: ${esc(x.ob)}. ` : ''}${q ? `De lo tuyo: ${esc(corta(q))}` : x.ob ? '' : 'Mira en su texto quién puede usarla'}${q || !x.ob ? '.' : ''}</small></p>`;
+  const ficha = (d, i) => `<details class="regla" ${i ? '' : 'open'}><summary>${esc(d.d.n)}<small>${esc([d.d.es, pdT(d.d), d.de && `te pueden servir ${d.e.length} de ${uno(d.de, 'estratagema', 'estratagemas')}`].filter(Boolean).join(' · '))}</small></summary>${String(d.d.t || '').split('\n').filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}${d.r.length ? `<p class="nota">Su regla ayuda a: ${esc(corta(d.r))}.</p>` : ''}${d.e.length ? `<h3>Estratagemas que puedes usar</h3>${d.e.map(es).join('')}` : ''}${d.m.length ? `<h3>Mejoras</h3>${d.m.map(({ x, q }) => `<p><b>${esc(conES(x))}, ${ptsT(x.p)}.</b> ${esc(x.t)}<br><small style="color:var(--sua)">La puede llevar: ${esc(corta(q))}.</small></p>`).join('')}` : ''}${d.d.cons ? `<p class="consejo"><b>Consejo.</b> ${esc(d.d.cons)}</p>` : ''}</details>`;
+  return `<div class="fila" style="margin-top:12px"><label class="crece">Ejército de<select id="pf"><optgroup label="De lo que tienes">${l.map(x => `<option value="${esc(x)}" ${x === fac ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup></select></label></div>
+  ${o?.l.length ? `<h3 style="margin-top:20px">Destacamentos que mejor te van</h3><p class="nota">Ordenados por lo que aprovecha lo que ya tienes: a cuántas de tus unidades ayuda su regla y cuántas estratagemas y mejoras puedes usar. Es un consejo de la app, no una regla.</p>${o.l.slice(0, 3).map(ficha).join('')}${o.l.length > 3 ? `<details class="ed"><summary>Ver los otros ${o.l.length - 3}</summary>${o.l.slice(3).map((d, i) => ficha(d, i + 1)).join('')}</details>` : ''}` : `<p class="tir">De ${esc(fac)} todavía no hay estratagemas propias en la app. Mientras tanto tienes las de todos.</p>`}
+  ${F0?.regla?.length ? `<h3 style="margin-top:22px">La regla de tu ejército</h3>${F0.regla.map(x => `<details class="regla"><summary>${esc(x.n)}</summary>${String(x.t || '').split('\n').filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}</details>`).join('')}` : ''}
+  <h3 style="margin-top:22px">Estratagemas de todos</h3>${(base.reglas.basicas || []).map(x => `<details class="regla"><summary>${esc(x.n)}, ${x.c} PM<small>${esc(x.cu)}</small></summary><p>${esc(x.t)}</p></details>`).join('')}`;
+}

@@ -11,7 +11,7 @@ function estrategia() {
 }
 
 // ---- Navegación
-const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
+const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, 'mi-faccion': miFaccion, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
 // Al volver a una lista o a la batalla se queda donde estaba. espera: el sitio al que ir cuando lleguen los datos que faltan
 const sitio = {}, VUELVE = /^(inicio|miniaturas|batalla|combate|fichas|codex|ejercito|reglas)/; let ult = null, espera = null;
 try { history.scrollRestoration = 'manual'; } catch {}
@@ -30,7 +30,7 @@ addEventListener('hashchange', ir); addEventListener('fm-instalar', () => { if (
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value, num = x => x === '' || isNaN(+x) ? x : +x;
   if (eligeF(t, d, v)) return;
-  if (d.cs) { S.cs = arr(S.cs).filter(x => x !== d.cs); if (v) S.cs.push(d.cs); red(); } else if (d.mn) ponCol({ [d.mn]: Math.max(0, ent(v)) }); else if (t.id === 'mf') { S.mf = v; persistir(); listaM(); } else if (t.id === 'cf') { S.cf = v; red(); } else if (t.id === 'ct') { S.ct = +v; red(); } else if (t.id === 'cc') { S.cc = v; red(); }
+  if (d.cs) { S.cs = arr(S.cs).filter(x => x !== d.cs); if (v) S.cs.push(d.cs); red(); } else if (d.mn) ponCol({ [d.mn]: Math.max(0, ent(v)) }); else if (t.id === 'mf') { S.mf = v; persistir(); listaM(); } else if (t.id === 'cf' || t.id === 'pf') { S.cf = v; red(); } else if (t.id === 'ct') { S.ct = +v; red(); } else if (t.id === 'cc') { S.cc = v; red(); }
   else if (d.x) { S.ctx[d.x] = v; if (enBat() && ['llego', 'desemb'].includes(d.x)) { for (const k of escuadra(S.bat.u, S.atU)) S.bat.u[k][d.x === 'llego' ? 'lleg' : 'des'] = v ? turnoDe() : ''; subirBat(); } suelta(); red(); } else if (d.nu) { (S.nu ||= {})[d.nu] = Math.max(0, ent(v)); suelta(); red(); } else if (d.man) { S.man[d.man] = num(v); suelta(); red(); } else if (d.on) { S.on[d.on] = v; if (v && d.g) for (const y of document.querySelectorAll('[data-on]')) if (y !== t && y.dataset.g === d.g) S.on[y.dataset.on] = false; suelta(); red(); }
   else if (t.id === 'mi-nom') { const u = yo(), n = v.trim(); if (u && n) guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, nombre: n.slice(0, 24) }).then(red); }
   else if (t.id === 'atU' || t.id === 'deU') { ponU(t.id === 'deU' ? 1 : 0, +v); red(); }
@@ -54,7 +54,7 @@ function cambiaLado(j) { const a = S.atU, d = S.deU, us = S.bat.u; if (j === S.a
 const seguro = (t, txt) => { if (t.dataset.ok) return true; t.dataset.ok = 1; t.textContent = txt; t.classList.add('pri'); return false; };
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset, h = location.hash.slice(1), b = S.bat, dd = +d.d; if (pulsaF(t, d)) return;
-  if (d.mi) mando(d.mi, dd); else if (d.ct) { S.ct = +d.ct; red(); scrollTo(0, 0); } else if (d.mt) { S.mt = d.mt; red(); if (t.closest('#mt')) scrollTo(0, 0); } else if (d.mfa != null) { S.mf = d.mfa; red(); } else if (d.todo) todoDe(d.todo); else if (d.comp) { await ponCol({ [d.comp]: (colDe(S.yo)[d.comp] || 0) + +d.n }); aviso('Apuntada en tus miniaturas'); }
+  if (d.mia) ponFac(d.mia); else if (d.mi) mando(d.mi, dd); else if (d.ct) { S.ct = +d.ct; red(); scrollTo(0, 0); } else if (d.mt) { S.mt = d.mt; red(); if (t.closest('#mt')) scrollTo(0, 0); } else if (d.mfa != null) { S.mf = d.mfa; red(); } else if (d.todo) todoDe(d.todo); else if (d.comp) { await ponCol({ [d.comp]: (colDe(S.yo)[d.comp] || 0) + +d.n }); aviso('Apuntada en tus miniaturas'); }
   else if (d.modo) { S.modo = d.modo; S.nAt = {}; suelta(); red(); }
   else if (d.mo) { S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; suelta(); red(); }
   else if (d.fa) { S.fac = d.fa; red(); scrollTo(0, 0); }

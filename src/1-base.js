@@ -9,8 +9,8 @@ const May = s => s && s[0].toUpperCase() + s.slice(1);
 const uno = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const aviso = t => { const a = $('#aviso'); a.textContent = t; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.textContent = '', 3800); };
 
-// Emblema: un dado de seis
-const emblema = '<g stroke="#e3b765" stroke-width="2.4" stroke-linejoin="round"><path d="M0-44 38-22 0 0-38-22z" fill="#3f7fb8"/><path d="M-38-22 0 0V44L-38 22z" fill="#1d4467"/><path d="M38-22 0 0V44L38 22z" fill="#2b608f"/></g><g fill="#f1efe8"><ellipse cy="-22" rx="7" ry="4.2"/><ellipse rx="4" ry="6.2" cx="-28" cy="-3"/><ellipse rx="4" ry="6.2" cx="-10" cy="25"/><ellipse rx="4" ry="6.2" cx="-19" cy="11"/><ellipse rx="4" ry="6.2" cx="10" cy="5"/><ellipse rx="4" ry="6.2" cx="28" cy="-5"/><ellipse rx="4" ry="6.2" cx="10" cy="27"/><ellipse rx="4" ry="6.2" cx="28" cy="17"/></g>';
+// Emblema: el orko del grupo
+const emblema = '<image href="orko.webp" x="-48" y="-48" width="96" height="96" style="clip-path:circle(50%)"/>';
 $('#emblema').innerHTML = emblema;
 const medio = `<div class="medio"><svg viewBox="-50 -50 100 100" aria-hidden="true">${emblema}</svg></div>`;
 
@@ -46,7 +46,7 @@ const limpiaE = e => ({ ...e, nombre: txt(e.nombre), jugador: txt(e.jugador), ui
 // Un ataque a medias que llega de otro móvil: solo números, textos sin marcas y listas
 const limpiaT = (v, d = 0) => d > 10 || v == null ? null : typeof v === 'string' ? v.slice(0, 500).replace(/[<>]/g, '') : typeof v === 'number' ? Number.isFinite(v) ? v : 0 : typeof v === 'boolean' ? v : Array.isArray(v) ? v.slice(0, 3000).map(x => limpiaT(x, d + 1)) : typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 200).filter(([, x]) => x !== undefined).map(([k, x]) => [k.replace(/[^\w$|. -]/g, ''), limpiaT(x, d + 1)])) : null;
 const valeT = t => !!(t && Array.isArray(t.ps) && Array.isArray(t.us) && Array.isArray(t.log) && Array.isArray(t.toca) && Array.isArray(t.bl?.g) && Array.isArray(t.m?.g) && t.e && t.m.g.length === t.bl.g.length);
-const limpiaU = u => ({ nombre: txt(u.nombre).trim().slice(0, 24), c: Math.abs(ent(u.c)) % 8, alta: Number(u.alta) || 0 });
+const limpiaU = u => ({ nombre: txt(u.nombre).trim().slice(0, 24), c: Math.abs(ent(u.c)) % 8, alta: Number(u.alta) || 0, fac: txt(u.fac).slice(0, 60) });
 const limpiaC = c => ({ u: Object.fromEntries(Object.entries(obj(c.u)).map(([k, n]) => [txt(k), Math.min(999, ent(n))]).filter(([, n]) => n > 0)) });
 const limpiaB = b => ({ id: txt(b.id), ini: Number(b.ini) || 0, tir: valeT(b.tir) ? limpiaT(b.tir) : null, j: [0, 1].map(i => { const j = obj(b.j?.[i]); return { nom: txt(j.nom), uid: txt(j.uid), ej: txt(j.ej), fac: txt(j.fac), dest: arr(j.dest).map(txt), casa: !!j.casa, cmd: !!j.cmd, pv: ent(j.pv), pm: ent(j.pm), est: arr(j.est).map(txt), vu: arr(j.vu).map(txt), waa: ent(j.waa), waaU: !!j.waaU, doc: limpiaH(j.doc, 'k'), docU: arr(j.docU).map(txt), usos: arr(j.usos).map(txt) }; }), tam: ent(b.tam), ronda: ent(b.ronda) || 1, turno: b.turno ? 1 : 0, pri: b.pri ? 1 : 0, obj: txt(b.obj), fase: Math.min(4, Math.max(0, ent(b.fase))), fin: !!b.fin, log: arr(b.log).map(txt), t: Number(b.t) || 0, u: arr(b.u).filter(Boolean).map(u => ({ j: u.j ? 1 : 0, k: txt(u.k), f: txt(u.f), n: ent(u.n), g: arr(u.g).map(g => ({ v: Math.max(0, ent(g?.v)), h: Math.max(0, ent(g?.h)) })), con: Number.isInteger(u.con) ? u.con : -1, hecho: txt(u.hecho), chq: txt(u.chq), carg: txt(u.carg), usado: arr(u.usado).map(txt), acob: !!u.acob, sg: !!u.sg, arm: limpiaA(u.arm), ops: limpiaO(u.ops), mej: txt(u.mej), fur: ent(u.fur), ord: limpiaH(u.ord, 'n'), doc: limpiaH(u.doc, 'k'), mk: arr(u.mk).map(txt), lleg: txt(u.lleg), des: txt(u.des) })) });
 
