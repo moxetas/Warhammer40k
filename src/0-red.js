@@ -56,7 +56,7 @@ const Red = (() => {
     // Cada versión lleva la hora y el móvil que la hizo: dos cambios en el mismo instante no se confunden
     const SUF = [...APA].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 4096, 7), ahora = () => reloj = Math.max(Date.now(), Math.floor(reloj / 4096) + 1) * 4096 + SUF;
     if (cod) {
-      const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('filii-mortis/1'), iterations: 60000 }, await crypto.subtle.importKey('raw', enc.encode(cod), 'PBKDF2', false, ['deriveBits']), 640);
+      const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(cod.split('-').slice(0, 2).join('-') + '/1'), iterations: 60000 }, await crypto.subtle.importKey('raw', enc.encode(cod), 'PBKDF2', false, ['deriveBits']), 640);
       clave = await crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); macs = await crypto.subtle.importKey('raw', b.slice(32, 64), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); gid = hex(b.slice(64, 80)).slice(0, 24);
     }
     const PRE = `fm-g:${gid}:`, HI = `fm-h:${gid}:`, arr0 = x => Array.isArray(x) ? x : [], docs = new Map(), oyen = [], hist = new Map(), temas = new Map(), gente = new Map(); let reloj = 0;
@@ -118,5 +118,5 @@ const Red = (() => {
       yo: o => { yo = o; late(); }, gente: () => [...gente.values()].filter(x => Date.now() - x.l < 95000), cierra: () => L.forEach(b => b.para())
     };
   }
-  return { abre, tres, hace: t => Date.now() - (t > 1e15 ? t / 4096 : t), codigo: () => 'filii-mortis-' + azar(12), azar };
+  return { abre, tres, hace: t => Date.now() - (t > 1e15 ? t / 4096 : t), codigo: () => 'grupo-40k-' + azar(12), azar };
 })();

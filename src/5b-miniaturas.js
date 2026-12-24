@@ -128,7 +128,7 @@ const tamsC = () => (base.reglas.tamanos || []).map(t => t.p), facC = () => { co
 function consejosHTML() {
   const l = facsC(), fac = facC(), tam = S.ct || 1000; if (!l.length) return '<p class="tir">Primero apunta lo que tienes en «Añadir». Con eso te digo qué te falta.</p>';
   return `<div class="fila" style="margin-top:12px"><label class="crece">Ejército de<select id="cf"><optgroup label="De lo que tienes">${l.map(x => `<option value="${esc(x)}" ${x === fac ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup>${porFam(facsF().filter(x => !l.includes(x)), x => `<option value="${esc(x)}" ${x === fac ? 'selected' : ''}>${esc(x)}</option>`)}</select></label><label class="crece">Para partidas de<select id="ct">${tamsC().map(t => `<option value="${t}" ${t === tam ? 'selected' : ''}>${mil(t)} puntos</option>`).join('')}</select></label></div>
-  ${CAOS.includes(fac) ? `<label class="ch"><input type="checkbox" id="cc" ${S.cc ? 'checked' : ''}><span>Con la regla de la casa<small>Se mezcla cualquier unidad del Caos, como en Filii Mortis</small></span></label>` : ''}<div id="cons"><p class="nota">Calculando…</p></div>`;
+  ${CAOS.includes(fac) ? `<label class="ch"><input type="checkbox" id="cc" ${S.cc ? 'checked' : ''}><span>Con la regla de la casa<small>Se mezcla cualquier unidad del Caos</small></span></label>` : ''}<div id="cons"><p class="nota">Calculando…</p></div>`;
 }
 let consM = { k: '' };
 function aconseja(fac, tam, casa) { const col = colDe(S.yo), fij = arr(S.cs).filter(i => col[i]), k = JSON.stringify([col, fac, tam, casa, fij]); if (consM.k !== k) { const h = haz(col, fac, tam, casa, fij) || { l: [], pts: 0, v: cubre([], tam) }; consM = { k, h, c: compras(h, fac, tam, casa, col) }; } return consM; }

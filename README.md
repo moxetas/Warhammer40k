@@ -1,6 +1,6 @@
-# Batallas Filii Mortis
+# Batallas 40k
 
-App para las partidas de Warhammer 40,000 de nuestra peña. Se abre en el móvil, se instala como una app y funciona también sin conexión.
+App para las partidas de Warhammer 40,000. Se abre en el móvil, se instala como una app y funciona también sin conexión.
 
 **Abrirla:** https://moxetas.github.io/Warhammer40k/
 
@@ -32,6 +32,7 @@ Los móviles se hablan a través de servidores de mensajes públicos y gratuitos
 | `index.html`, `estilo.css`, `engine.js`, `src/` | La app |
 | `data/` | Las fichas, los ejércitos y las reglas |
 | `codex/` | Las páginas del Códex |
+| `personal/` | Ejércitos y fichas de una sola persona, cifrados: solo se abren con su código |
 | `pwa.js`, `sw.js`, `manifest*.webmanifest`, `iconos/` | Lo que permite instalarla y abrirla sin conexión |
 
 Es una app casera y sin ánimo de lucro. No es oficial ni tiene relación con Games Workshop. Warhammer 40,000 y sus nombres son de Games Workshop Limited.

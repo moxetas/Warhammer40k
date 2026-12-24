@@ -1,4 +1,4 @@
-// ---- Reglas: la guía de tus PDF por capítulos (data/guia.json) y un buscador que entiende preguntas. Mira también los ejércitos y las habilidades de las fichas
+// ---- Reglas: la guía por capítulos (data/guia.json) y un buscador que entiende preguntas. Mira también los ejércitos y las habilidades de las fichas
 const neg = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<i>$1</i>').replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>'), liso = t => String(t).replace(/\*\*|__/g, '');
 const listaB = ([k, a]) => `<${k} class="lis">${a.map(([t, s]) => `<li>${neg(t)}${s ? `<ul class="lis">${s.map(y => `<li>${neg(y[0])}</li>`).join('')}</ul>` : ''}</li>`).join('')}</${k}>`;
 const tablaB = ([, c, l]) => `<table class="stack"><thead><tr>${c.map(x => `<th>${neg(x)}</th>`).join('')}</tr></thead><tbody>${l.map(r => `<tr>${r.map((x, i) => `<td${i ? ` data-l="${esc(liso(c[i] || ''))}"` : ''}>${neg(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -7,7 +7,7 @@ const nomCap = c => (c.n ? c.n + '. ' : '') + c.t, bloques = c => c.b.map((b, i)
 function capitulo(id) {
   conDatos(['guia'], G => {
     const i = G.caps.findIndex(c => c.id === id), c = G.caps[i]; if (!c) return main.innerHTML = '<p>Ese capítulo no existe.</p><a href="#reglas">Ver las reglas</a>'; const a = G.caps[i - 1], z = G.caps[i + 1], f = c.f && facDe(c.f);
-    main.innerHTML = `${vuelta()}<a class="btn volver" href="#reglas">Todas las reglas</a><article class="ficha guia"><h2>${esc(nomCap(c))}</h2><p class="nota">De tu documento ${esc(G.partes[c.p].d)}, página ${c.pg}.</p>${f?.regla.length ? `<button data-est="${esc(f.id)}">Su regla, destacamentos y estratagemas</button>` : ''}${bloques(c)}</article><div class="fila" style="margin-top:14px">${a ? `<a class="btn" href="#regla-${a.id}">Anterior: ${esc(a.t)}</a>` : ''}${z ? `<a class="btn" href="#regla-${z.id}">Siguiente: ${esc(z.t)}</a>` : ''}</div>`;
+    main.innerHTML = `${vuelta()}<a class="btn volver" href="#reglas">Todas las reglas</a><article class="ficha guia"><h2>${esc(nomCap(c))}</h2><p class="nota">Del documento ${esc(G.partes[c.p].d)}, página ${c.pg}.</p>${f?.regla.length ? `<button data-est="${esc(f.id)}">Su regla, destacamentos y estratagemas</button>` : ''}${bloques(c)}</article><div class="fila" style="margin-top:14px">${a ? `<a class="btn" href="#regla-${a.id}">Anterior: ${esc(a.t)}</a>` : ''}${z ? `<a class="btn" href="#regla-${z.id}">Siguiente: ${esc(z.t)}</a>` : ''}</div>`;
     if (S.rgb != null) { const n = S.rgb; S.rgb = null; requestAnimationFrame(() => { const el = $(`#b-${id}-${n}`); if (!el) return; el.classList.add('luce'); el.scrollIntoView({ block: 'center' }); }); }
   });
 }
@@ -73,7 +73,7 @@ function listaR() {
   const G = cx.guia, q = S.rgq || '', el = $('#rgl'), b = S.bat && !S.bat.fin && S.bat, u = $('#duda'); if (u) u.hidden = !sample || !q;
   if (!norm(q)) {
     el.innerHTML = `${b ? `<h3 style="margin-top:20px">Ahora, fase de ${FASES[b.fase].n.toLowerCase()}</h3><div class="rej cor">${FASER[b.fase].map(i => G.caps.find(c => c.id === i)).map(c => `<a href="#regla-${c.id}"><b>${esc(c.t)}</b></a>`).join('')}</div>` : ''}
-    ${G.partes.map((p, i) => { const l = G.caps.filter(c => c.p === i); return `<h3 style="margin-top:22px">${esc(p.n)}</h3><div class="rej cor">${l.map(c => `<a href="#regla-${c.id}"><b>${esc(c.t)}</b>${c.n ? `<small>Capítulo ${c.n}</small>` : ['hoja-3', 'hoja-4', 'quien-1', 'quien-4'].includes(c.id) ? '<small>Para Filii Mortis</small>' : ''}</a>`).join('')}</div>`; }).join('')}
+    ${G.partes.map((p, i) => { const l = G.caps.filter(c => c.p === i); return `<h3 style="margin-top:22px">${esc(p.n)}</h3><div class="rej cor">${l.map(c => `<a href="#regla-${c.id}"><b>${esc(c.t)}</b>${c.n ? `<small>Capítulo ${c.n}</small>` : ''}</a>`).join('')}</div>`; }).join('')}
     <h3 style="margin-top:22px">Regla, destacamentos y estratagemas</h3><div class="rej cor">${base.facciones.filter(f => f.regla.length).map(f => `<button data-est="${esc(f.id)}"><b>${esc(f.nombre)}</b><small>${uno(f.dest.length, 'destacamento', 'destacamentos')}</small></button>`).join('')}</div>`; return;
   }
   const r = mejoresR(q), m = t => neg(marcaR(t, r.usadas)), casa = l => l.map(([, e]) => `<div class="hall"><h4>${m(e.n)}</h4><p class="nota">${e.g === 'e' ? esc(e.s) : `Habilidad de ${e.de.slice(0, 4).map(f => `<a href="#ficha-${esc(f.id)}">${esc(f.nombre)}</a>`).join(', ')}${e.de.length > 4 ? ` y ${e.de.length - 4} más` : ''}`}</p>${m(e.x).split('\n').map(x => `<p>${x}</p>`).join('')}</div>`).join('');

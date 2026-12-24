@@ -28,7 +28,8 @@ function asegurar() {
   if ([0, 1].some(i => !lista(F.get(S.lib[i]?.f)))) {
     // De partida, tu ejército contra el de tu rival
     S.lib = []; const q = ordenF().filter(lista).map(f => f.id); if (q.length < 2) return false;
-    const [a, b] = [['filii-mortis', 'berserkeres-de-khorne'], ['pedro-salamandras', 'infernus-squad']].map(([ej, u], l) => { S.libE[l] ||= ej; const x = (E.get(S.libE[l])?.unidades || []).map(y => y.f).filter(i => lista(F.get(i))); if (!x.length) S.libE[l] = ''; const y = x.length ? x : q; return y.includes(u) ? u : y[l] || y[0]; });
+    const l0 = [...E.values()], m0 = suyosDe(S.yo)[0] || l0[0], eA = m0?.id, eB = l0.find(e => e.faccion !== m0?.faccion)?.id;
+    const [a, b] = [[eA, 'berserkeres-de-khorne'], [eB, 'infernus-squad']].map(([ej, u], l) => { S.libE[l] ||= ej || ''; const x = (E.get(S.libE[l])?.unidades || []).map(y => y.f).filter(i => lista(F.get(i))); if (!x.length) S.libE[l] = ''; const y = x.length ? x : q; return y.includes(u) ? u : y[l] || y[0]; });
     S.lib = [nueva(0, a, minis(F.get(a))), nueva(1, b, minis(F.get(b)))]; S.modo = 'c'; elegirL(1, b); elegirL(0, a);
   }
   S.lib = S.lib.filter((u, i) => i < 2 || lista(F.get(u.f))); return true;

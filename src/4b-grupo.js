@@ -43,6 +43,24 @@ async function nuevoUsuario() {
 }
 function soy(id) { S.yo = id; S.pre.j = [id, '']; persistir(); dondeYo(); pintaCab(); if (location.hash === '#inicio' || !location.hash) ir(); else location.hash = 'inicio'; }
 
+// ---- Lo de una sola persona (sus ejércitos y sus fichas caseras) no viene con la app: está cifrado y se abre con el código de su enlace (?mio=…)
+function traeMio() {
+  let cod = ''; try { cod = web && localStorage.getItem('fm-mio') || ''; } catch {} if (!cod) return;
+  const mira = setInterval(async () => {
+    if (!S.yo || !U.has(S.yo) || !listo.fichas || !listo.ejercitos || escribe()) return; clearInterval(mira);
+    try {
+      const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), r = await fetch(`personal/${hex(await crypto.subtle.digest('SHA-256', enc.encode(cod + '/archivo'))).slice(0, 16)}.bin`);
+      if (r.status === 404) { localStorage.removeItem('fm-mio'); return aviso('Ese código personal no existe'); } if (!r.ok) return;
+      const b = new Uint8Array(await r.arrayBuffer()), k = await crypto.subtle.importKey('raw', enc.encode(cod), 'PBKDF2', false, ['deriveKey']), c = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('personal/1'), iterations: 200000 }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, c, b.slice(12))));
+      // Lo que ya esté en el grupo no se toca: puede llevar cambios
+      for (const f of arr(o.fichas)) if (!nube.fichas[f.id] && !await guardar('fichas', f)) return;
+      for (const e of arr(o.ejercitos)) if (!nube.ejercitos[e.id] && !await guardar('ejercitos', { ...e, uid: S.yo, jugador: soyYo().nombre })) return;
+      localStorage.removeItem('fm-mio'); repinta(); aviso(`${txt(o.n)}: ya tienes aquí tus ejércitos`);
+    } catch { aviso('No he podido traer tus ejércitos. Vuelve a abrir tu enlace'); }
+  }, 500);
+}
+
 // ---- Inicio
 const facsDe = uid => { const m = new Map(); for (const [f, n] of Object.entries(colDe(uid))) { const x = F.get(f); if (x) m.set(x.faccion, (m.get(x.faccion) || 0) + ptsCol(x, n)); } return [...m].sort((a, b) => b[1] - a[1]); };
 const resumenU = uid => { const f = facsDe(uid), e = suyosDe(uid).length, p = f.reduce((s, x) => s + x[1], 0); return [p && `${mil(p)} puntos en miniaturas (${f.slice(0, 2).map(x => x[0]).join(', ')}${f.length > 2 ? ` y ${f.length - 2} más` : ''})`, e && uno(e, 'ejército', 'ejércitos')].filter(Boolean).join(' · ') || 'Todavía no ha apuntado nada'; };
@@ -66,7 +84,7 @@ function jugador(id) {
   ${id === S.yo ? '' : '<button id="quitaU" style="margin-top:24px">Quitar del grupo</button>'}`;
 }
 const ejCard = e => `<a href="#ejercito-${esc(e.id)}"><b>${esc(e.nombre)}</b><small>${esc([e.faccion, `${mil(total(e))} de ${mil(e.tam || 2000)} puntos`].filter(Boolean).join(' · '))}</small></a>`;
-async function invitar() { const url = enlaceG(), d = { title: 'Batallas Filii Mortis', text: 'Entra en nuestro grupo de Warhammer 40,000:', url }; try { if (navigator.share) return await navigator.share(d); } catch (e) { if (e?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); aviso('Enlace copiado: pégalo en WhatsApp'); } catch { prompt('Copia este enlace y pásalo:', url); } }
+async function invitar() { const url = enlaceG(), d = { title: 'Batallas 40k', text: 'Entra en nuestro grupo de Warhammer 40,000:', url }; try { if (navigator.share) return await navigator.share(d); } catch (e) { if (e?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); aviso('Enlace copiado: pégalo en WhatsApp'); } catch { prompt('Copia este enlace y pásalo:', url); } }
 
 // ---- Repintar cuando llega algo de otro móvil, sin estorbar a quien está escribiendo
 let selT = 0, luego = false; for (const t of ['pointerdown', 'focusin']) document.addEventListener(t, e => { if (e.target.tagName === 'SELECT') selT = Date.now(); }); for (const t of ['change', 'focusout']) document.addEventListener(t, e => { if (e.target.tagName === 'SELECT') selT = 0; });

@@ -9,10 +9,10 @@ const May = s => s && s[0].toUpperCase() + s.slice(1);
 const uno = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const aviso = t => { const a = $('#aviso'); a.textContent = t; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.textContent = '', 3800); };
 
-// Emblema: 7 puntas, las laterales siempre horizontales
-const eclipse = [-90, -45, -135, 0, 180, 62, 118].map(a => `<path d="M17-7 48 0 17 7z" fill="#c4202f" stroke="#c9a052" stroke-width="1.6" transform="rotate(${a})"/>`).join('') + '<circle r="21" fill="#0b0506" stroke="#c4202f" stroke-width="7"/><circle r="25" fill="none" stroke="#c9a052" stroke-width="1.4"/>';
-$('#eclipse').innerHTML = eclipse;
-const medio = `<div class="medio"><svg viewBox="-50 -50 100 100" aria-hidden="true">${eclipse}</svg></div>`;
+// Emblema: un dado de seis
+const emblema = '<g stroke="#e3b765" stroke-width="2.4" stroke-linejoin="round"><path d="M0-44 38-22 0 0-38-22z" fill="#3f7fb8"/><path d="M-38-22 0 0V44L-38 22z" fill="#1d4467"/><path d="M38-22 0 0V44L38 22z" fill="#2b608f"/></g><g fill="#f1efe8"><ellipse cy="-22" rx="7" ry="4.2"/><ellipse rx="4" ry="6.2" cx="-28" cy="-3"/><ellipse rx="4" ry="6.2" cx="-10" cy="25"/><ellipse rx="4" ry="6.2" cx="-19" cy="11"/><ellipse rx="4" ry="6.2" cx="10" cy="5"/><ellipse rx="4" ry="6.2" cx="28" cy="-5"/><ellipse rx="4" ry="6.2" cx="10" cy="27"/><ellipse rx="4" ry="6.2" cx="28" cy="17"/></g>';
+$('#emblema').innerHTML = emblema;
+const medio = `<div class="medio"><svg viewBox="-50 -50 100 100" aria-hidden="true">${emblema}</svg></div>`;
 
 // ---- Lo guardado puede venir de otra persona o de una foto: se deja en números y textos antes de usarlo
 const ent = v => parseInt(v) || 0, txt = v => String(v ?? '').slice(0, 4000), arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};

@@ -2,7 +2,7 @@
 (() => {
   // El código del grupo viaja en el enlace (?g=…) y se queda guardado en este móvil
   const q = new URLSearchParams(location.search), g = q.get('g');
-  try { if (g && /^[a-z0-9-]{8,60}$/i.test(g)) localStorage.setItem('fm-grupo', g.toLowerCase()); } catch {}
+  try { if (g && /^[a-z0-9-]{8,60}$/i.test(g)) localStorage.setItem('fm-grupo', g.toLowerCase()); const mio = q.get('mio'); if (/^[a-z0-9]{12,40}$/.test(mio || '')) { localStorage.setItem('fm-mio', mio); q.delete('mio'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); } } catch {}
   const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
   const puesta = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   // En iPhone la app instalada no comparte lo guardado con Safari: su icono abre la misma dirección que se estaba viendo, con el código del grupo
