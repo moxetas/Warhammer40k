@@ -88,9 +88,14 @@ function inicio() {
 }
 function jugador(id) {
   const u = U.get(id); if (!u) return main.innerHTML = '<p>Esa persona no está en el grupo.</p><a href="#inicio">Volver al inicio</a>'; const e = suyosDe(id), c = Object.entries(colDe(id)).filter(([f]) => F.has(f)), g = new Map(); for (const [f, n] of c) { const x = F.get(f); g.set(x.faccion, [...(g.get(x.faccion) || []), [x, n]]); }
-  main.innerHTML = `<a class="btn volver" href="#inicio">Inicio</a><h2>${ins(u)}${esc(u.nombre)}</h2><p class="nota">${esc(resumenU(id))}</p><h3>Sus ejércitos</h3>${e.length ? `<div class="rej">${e.map(ejCard).join('')}</div>` : '<p class="nota">Todavía no tiene ninguno.</p>'}
+  main.innerHTML = `<a class="btn volver" href="#inicio">Inicio</a><h2>${ins(u)}${esc(u.nombre)}</h2><p class="nota">${esc(resumenU(id))}</p>${ense(id)}<h3 style="margin-top:22px">Sus listas</h3>${e.length ? `<div class="rej">${e.map(ejCard).join('')}</div>` : '<p class="nota">Todavía no tiene ninguno.</p>'}
   <h3 style="margin-top:22px">Sus miniaturas</h3>${g.size ? [...g].map(([k, l]) => `<section class="fase"><h3><span>${esc(k)}</span><span>${mil(l.reduce((s, [x, n]) => s + ptsCol(x, n), 0))}</span></h3>${l.sort((a, b) => Col.compare(a[0].nombre, b[0].nombre)).map(([x, n]) => `<div class="arma"><div><b><a href="#ficha-${esc(x.id)}">${esc(x.nombre)}</a></b></div><span class="qd">${n}<small>${mil(ptsCol(x, n))} puntos</small></span></div>`).join('')}</section>`).join('') : '<p class="nota">Todavía no ha apuntado ninguna.</p>'}
   ${id === S.yo ? '' : '<button id="quitaU" style="margin-top:24px">Quitar del grupo</button>'}`;
+}
+// Lo primero que se ve de alguien: el ejército que ha elegido enseñar y cómo lo tiene repartido
+function ense(id) {
+  const e = suEj(id), t = e ? null : todoJ(id); if (!e && !t) return ''; const sg = e?.unidades.find(u => u.k === e.sg);
+  return e ? `<h3>${id === S.yo ? 'Mi ejército' : 'Su ejército'}: ${esc(e.nombre)}</h3><p class="nota">${esc([e.faccion, e.dest?.length && `Destacamento: ${e.dest.join(' y ')}`, sg && `Señor de la Guerra: ${nomF(sg.f)}`].filter(Boolean).join(' · '))}</p>${repartoHTML(e)}<a class="btn" style="margin-top:10px" href="#ejercito-${esc(e.id)}">Ver la lista entera</a>` : `<h3>Todo lo que tiene, junto</h3><p class="nota">Todavía no ha hecho una lista.</p>${repartoHTML(t, t.tam, 1)}`;
 }
 const ejCard = e => `<a href="#ejercito-${esc(e.id)}"><b>${esc(e.nombre)}</b><small>${esc([e.faccion, `${mil(total(e))} de ${mil(e.tam || 2000)} puntos`].filter(Boolean).join(' · '))}</small></a>`;
 async function invitar() { const url = enlaceG(), d = { title: 'Waaagh!!', text: 'Entra en nuestro grupo de Warhammer 40,000:', url }; try { if (navigator.share) return await navigator.share(d); } catch (e) { if (e?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); aviso('Enlace copiado: pégalo en WhatsApp'); } catch { prompt('Copia este enlace y pásalo:', url); } }

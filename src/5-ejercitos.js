@@ -36,7 +36,7 @@ const lideraA = (f, fac) => [...new Set([...(f?.lidera || []), ...(f?.ptsEn?.[fa
 const podria = (x, f) => !!x.lidp && !!(x.lidera?.length || x.apoya?.length) && !esPers(f) && !esMV(f) && (x.faccion === f.faccion || x.vale?.includes(f.faccion) || f.vale?.includes(x.faccion) || familia(x.faccion) === MAR && familia(f.faccion) === MAR && [x.faccion, f.faccion].includes(MAR));
 const tamDe = t => { const l = base.reglas.tamanos || []; return l.filter(x => x.p <= t).at(-1) || l[0] || { p: t, pd: 3, mej: 4, rep: 3, ali: 500 }; };
 function revisar(e, tam) {
-  const r = [], i = [], T = tamDe(tam), pr = precios(e), fac = e.faccion, us = e.unidades.map((u, q) => ({ ...u, x: F.get(u.f), p: pr[q] })).filter(u => u.x), t = pr.reduce((a, b) => a + b, 0), ds = destDe({ fac, dest: e.dest }), con = n => ds.some(d => d.n === n), [MEC, CAB, DEM] = CAOS;
+  const r = [], i = [], gs = [], T = tamDe(tam), pr = precios(e), fac = e.faccion, us = e.unidades.map((u, q) => ({ ...u, x: F.get(u.f), p: pr[q] })).filter(u => u.x), t = pr.reduce((a, b) => a + b, 0), ds = destDe({ fac, dest: e.dest }), con = n => ds.some(d => d.n === n), [MEC, CAB, DEM] = CAOS;
   const nm = l => [...new Set(l.map(u => u.x.nombre))].join(', '), sum = l => l.reduce((s, u) => s + u.p, 0), por = k => { const m = new Map(); for (const u of us) { const q = k(u); if (q) m.set(q, [...(m.get(q) || []), u]); } return m; };
   if (t > tam) r.push(`Se pasa ${uno(t - tam, 'punto', 'puntos')}.`);
   const sin = us.filter(u => !u.p); if (sin.length) r.push(`Faltan los puntos de: ${nm(sin)}.`);
@@ -64,9 +64,9 @@ function revisar(e, tam) {
   const sg = us.find(u => u.k === e.sg), ob = us.filter(u => u.x.sg && u.k !== e.sg && facR(u.x) === fac); if (ob.length) r.push(`${nm(ob)} tiene que ser el Señor de la Guerra.`); else if (!sg) i.push('Falta elegir el Señor de la Guerra.'); else if (!esPers(sg.x) && !comoPers(sg.x, e)) r.push('El Señor de la Guerra tiene que ser un personaje.');
   // De otras facciones
   let resto = us.filter(u => facR(u.x) !== fac && (!u.x.vale?.includes(fac) || aliDe(fac).some(a => pasa(u.x, a.par)))); const fuera = [], saca = (fn, libre) => { const l = resto.filter(fn); resto = resto.filter(u => !l.includes(u)); if (!libre) fuera.push(...l); return l; };
-  const tope = (n, l, max) => { if (sum(l) > max) r.push(`${n}: ${mil(sum(l))} puntos de un máximo de ${mil(max)} (${nm(l)}).`); else if (l.length) i.push(`${n}: ${mil(sum(l))} de ${mil(max)} puntos (${nm(l)}).`); };
+  const tope = (n, l, max) => { if (l.length) gs.push({ n, l, s: sum(l), max }); if (sum(l) > max) r.push(`${n}: ${mil(sum(l))} puntos de un máximo de ${mil(max)} (${nm(l)}).`); else if (l.length) i.push(`${n}: ${mil(sum(l))} de ${mil(max)} puntos (${nm(l)}).`); };
   const ve = saca(u => VER.has(u.f + '|' + fac), 1); if (ve.length) r.push(`En ${fac} estas unidades tienen otros números: cambia ${nm(ve)} por ${ve.length > 1 ? 'sus fichas' : 'su ficha'} de esa legión.`);
-  const ag = saca(u => agente(u.x, fac)); if (ag.length) i.push(`Agentes asignados, a su precio de aliado: ${nm(ag)}, ${mil(sum(ag))} puntos. Tu archivo no dice cuántos caben: miradlo antes de jugar.`);
+  const ag = saca(u => agente(u.x, fac)); if (ag.length) gs.push({ n: 'Agentes asignados', l: ag, s: sum(ag), cab: 'Los datos no dicen cuántos caben: miradlo antes de jugar' }); if (ag.length) i.push(`Agentes asignados, a su precio de aliado: ${nm(ag)}, ${mil(sum(ag))} puntos. Tu archivo no dice cuántos caben: miradlo antes de jugar.`);
   // Aliados de un destacamento, que puede dejar sin efecto los de la facción; si no, los de la facción, sin mejoras ni Señor de la Guerra
   const da = ds.filter(d => d.ali), fa = facDe(fac); for (const d of da) { const l = saca(u => pasa(u.x, d.ali.par), 1), s = l.find(u => u.k === e.sg); tope(d.n, l, d.ali.max || d.ali.x * T.ali); if (s && !d.ali.sg) r.push(`${s.x.nombre} es un aliado: no puede ser el Señor de la Guerra.`); }
   if (fa?.ali && !da.some(d => d.ali.solo)) tope(fa.ali.n, saca(u => pasa(u.x, fa.ali.par)), fa.ali.x * T.ali);
@@ -76,7 +76,7 @@ function revisar(e, tam) {
   if (con('Shadow Legion')) { tope('Shadow Legion', saca(u => u.x.faccion === MEC && u.x.sombra, 1), 2 * T.ali); const n = us.filter(u => u.x.epico && !/^Be.lakor/.test(u.x.en) || /Daemon Prince/.test(u.x.en)); if (n.length) r.push(`Shadow Legion no permite Príncipes Demonio ni otros héroes épicos: ${nm(n)}.`); }
   if (con('Iconoclast Fiefdom')) tope('Iconoclast Fiefdom', saca(u => u.x.malditos, 1), 500);
   if (LEGION[fac] && con(LEGION[fac])) tope(LEGION[fac], saca(u => u.x.legion?.includes(fac), 1), 2 * T.ali);
-  if (CAOS.includes(fac) && fac !== CAB) { const l = saca(u => u.x.faccion === CAB), g = l.filter(u => u.x.grande).length; if (g > 1 || g && l.length > 1 || l.length > 3) r.push(`Dreadblades: 1 caballero titánico o hasta 3 Perros de Guerra, y llevas ${nm(l)}.`); else if (l.length) i.push(`Entran por Dreadblades: ${nm(l)}.`); }
+  if (CAOS.includes(fac) && fac !== CAB) { const l = saca(u => u.x.faccion === CAB), g = l.filter(u => u.x.grande).length; if (g > 1 || g && l.length > 1 || l.length > 3) r.push(`Dreadblades: 1 caballero titánico o hasta 3 Perros de Guerra, y llevas ${nm(l)}.`); else if (l.length) i.push(`Entran por Dreadblades: ${nm(l)}.`); if (l.length) gs.push({ n: 'Dreadblades', l, s: sum(l), cab: '1 caballero titánico o hasta 3 Perros de Guerra' }); }
   if (fac === MEC) tope('Culto de los Dioses Oscuros', saca(u => u.x.culto), T.ali);
   if (fac === MEC || fac === CAB) { const l = saca(u => u.x.faccion === DEM); tope('Pacto demoníaco', l, T.ali); for (const d of new Set(l.map(u => u.x.dios).filter(Boolean))) { const g = l.filter(u => u.x.dios === d), n = g.filter(u => !u.x.linea); if (n.length > g.length - n.length) r.push(`Pacto demoníaco: por cada unidad de ${d} como ${nm(n)} hace falta una de Línea (${ordenF().find(f => f.linea && f.dios === d && lista(f))?.nombre || 'Línea de batalla'}).`); } }
   const p = fuera.filter(u => u.mejora || u.k === e.sg); if (p.length) r.push(`Los aliados no llevan mejoras ni son Señor de la Guerra: ${nm(p)}.`);
@@ -85,10 +85,33 @@ function revisar(e, tam) {
     r.push(!fac ? 'Elige la facción del ejército para saber si se pueden juntar.' : leg || so || ic || al ? `${nm(resto)} solo ${resto.length > 1 ? 'entran' : 'entra'} con el destacamento ${leg ? LEGION[fac] : so ? 'Shadow Legion' : al ? al.n : 'Iconoclast Fiefdom'}.` : `No se ${resto.length > 1 ? 'pueden' : 'puede'} juntar con ${fac}: ${nm(resto)}.${['Imperio', 'Xenos'].includes(familia(fac)) ? ' Los datos no traen reglas de aliados para esta facción.' : ''}${CAOS.includes(fac) && resto.every(u => CAOS.includes(u.x.faccion)) ? ' Con la regla de la casa, sí.' : ''}`);
   }
   const cs = us.filter(u => u.x.casa); if (cs.length) i.push(`Ficha de la casa, acordadla antes de jugar: ${nm(cs)}.`);
-  return { r, i, f: us.filter(u => !lista(u.x)).length };
+  return { r, i, g: gs, us, resto, f: us.filter(u => !lista(u.x)).length };
 }
-const avisos = (e, tam) => { if (!e.unidades.length) return '<p class="nota">Todavía no tiene unidades.</p>'; const { r, i, f } = revisar(e, tam); return (r.length ? `<ul class="mal">${r.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="bien">Se pueden juntar y los puntos caben.</p>') + i.map(x => `<p class="nota">${esc(x)}</p>`).join('') + (f ? `<p class="nota">${uno(f, 'unidad espera', 'unidades esperan')} su ficha completa para poder combatir.</p>` : ''); };
+const avisos = (e, tam) => { if (!e.unidades.length) return '<p class="nota">Todavía no tiene unidades.</p>'; const { r, i: i0, g, f } = revisar(e, tam), i = i0.filter(x => !g.some(q => q.max && x.startsWith(q.n + ':'))); return (r.length ? `<ul class="mal">${r.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="bien">Se pueden juntar y los puntos caben.</p>') + i.map(x => `<p class="nota">${esc(x)}</p>`).join('') + (f ? `<p class="nota">${uno(f, 'unidad espera', 'unidades esperan')} su ficha completa para poder combatir.</p>` : ''); };
 
+const avisosI = (e, tam) => { if (!e.unidades.length || !e.faccion) return avisos(e, tam); return avisos(e, tam).replace(/<ul class="mal">.*?<\/ul>|<p class="bien">.*?<\/p>/s, ''); };
+// ---- Cómo está repartido un ejército: lo propio, lo que entra como aliado con su tope y lo que queda libre. Lo ven todos los del grupo.
+// Los topes son siempre los de las reglas: si la lista usa la regla de la casa se avisa de que ahí no cuentan
+const cuentaU = l => { const m = new Map(); for (const u of l) { const q = m.get(u.x.nombre) || { n: 0, p: 0 }; q.n += u.n; q.p += u.p; m.set(u.x.nombre, q); } return [...m].sort((a, b) => b[1].p - a[1].p).map(([k, q]) => `${k}${q.n > 1 ? ` × ${q.n}` : ''} (${mil(q.p)})`).join(', '); };
+const barra = (v, max, mal) => `<i class="tope${mal ? ' pasa' : ''}"><u style="width:${Math.min(100, max ? v / max * 100 : 0)}%"></u></i>`;
+function repartoHTML(e, tam = e.tam || 2000, sol) {
+  const { g, us, resto } = revisar({ ...e, casa: false }, tam), t = us.reduce((s, u) => s + u.p, 0), al = [...g.flatMap(x => x.l), ...resto], pro = us.filter(u => !al.includes(u)), sp = pro.reduce((s, u) => s + u.p, 0), papel = SECC.map(k => [k, pro.filter(u => (u.x.sec || SECC[2]) === k).length]).filter(x => x[1]);
+  if (!us.length) return '';
+  const fila = (n, s, max, l, no, mal) => `<div class="rep"><h4><span>${n}</span><b>${mil(s)}${max ? `<small> de ${mil(max)}</small>` : ''}</b></h4>${max ? barra(s, max, mal) : ''}<p>${esc(cuentaU(l))}</p>${no ? `<p class="nota">${no}</p>` : ''}</div>`;
+  const { r } = sol ? { r: [] } : revisar(e, tam), falta = tam - t;
+  return `<section class="fase repa"><h3><span>Cómo está repartido</span><span>${mil(t)}<small> de ${mil(tam)}</small></span></h3>${barra(t, tam, t > tam)}
+  ${fila(`${esc(e.faccion)}<small>Lo propio</small>`, sp, 0, pro, papel.map(([k, n]) => `${esc(k)}: ${n}`).join(' · '))}
+  ${g.map(x => fila(`${esc(x.n)}<small>Aliados${[...new Set(x.l.map(u => u.x.faccion))].filter(f => f !== e.faccion).map(f => ` de ${esc(f)}`).join(' y')}</small>`, x.s, x.max, x.l, x.max ? `${x.s > x.max ? `Se pasa ${uno(x.s - x.max, 'punto', 'puntos')}: el máximo` : `Quedan ${mil(x.max - x.s)} puntos para aliados de este tipo: el máximo`} en partidas de ${mil(tam)} es ${mil(x.max)}.${e.casa ? ' Con vuestra regla de la casa este tope no cuenta.' : ''}` : esc(x.cab) + '.', x.max && x.s > x.max)).join('')}
+  ${resto.length ? fila(e.casa ? 'Otras unidades<small>Entran por vuestra regla de la casa</small>' : `No ${resto.length > 1 ? 'entran' : 'entra'} con ${esc(e.faccion)}<small>Van en otro ejército o piden un destacamento</small>`, resto.reduce((s, u) => s + u.p, 0), 0, resto, '') : ''}
+  ${sol ? '' : r.length ? `<p class="est no">Hay que arreglarlo antes de jugar</p><ul class="mal">${r.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="est">Ejército estable: todo se puede juntar y los puntos caben${falta > 0 ? `. Quedan ${mil(falta)} libres` : ''}</p>`}</section>`;
+}
+// El ejército que cada uno enseña a los demás: el que ha elegido o, si no, el de más puntos
+const suEj = uid => { const l = suyosDe(uid).filter(e => e.unidades.length && e.faccion); return l.find(e => e.id === U.get(uid)?.ej) || l.sort((a, b) => total(b) - total(a))[0]; };
+// Sin lista hecha, con todo lo que tiene apuntado, como si fuera un ejército de su facción
+function todoJ(uid, tam) {
+  const c = suyas(uid), fac = U.get(uid)?.fac, k = c.some(o => o.x.faccion === fac || fac && cabe(o.x, fac) && CAPITULOS.includes(fac)) ? fac : facsDe(uid)[0]?.[0]; if (!c.length || !k) return null;
+  const e = comoE(c.flatMap(o => reparte(o.x, o.n).l.map(n => ({ x: o.x, n }))), k, tam || 2000); if (!tam) { const t = total(e), T = base.reglas.tamanos.map(x => x.p); e.tam = T.find(x => x >= 1000 && x >= t) || T.at(-1); } return e.unidades.length ? e : null;
+}
 // ---- Ejércitos
 const FACS = [...CAOS, MAR, ...CAPITULOS, ...IMPERIO, ...XENOS];
 const porFam = (l, op) => FAMS.map(g => { const x = l.filter(q => familia(q) === g); return x.length ? `<optgroup label="${g}">${x.map(op).join('')}</optgroup>` : ''; }).join('');
@@ -118,7 +141,7 @@ function ejercito(id) {
   const e = E.get(id); if (!e) return main.innerHTML = '<p>Ese ejército no existe.</p><a href="#ejercitos">Ver todos</a>';
   const fs = [...new Set(e.unidades.map(u => u.fase || 'Unidades'))], pr = precios(e), D = facDe(e.faccion)?.dest || [], mej = D.filter(d => e.dest?.includes(d.n)).flatMap(d => d.mejoras || []); let ac = 0;
   main.innerHTML = `<a class="btn volver" href="#ejercitos">Todas las listas</a><h2>${esc(e.nombre)}</h2><datalist id="mejs">${mej.map(m => `<option>${esc(m.n)}</option>`).join('')}</datalist>
-  <p><b class="gr">${mil(total(e))}</b> de ${mil(e.tam || 2000)} puntos</p>${avisos(e, e.tam || 2000)}${(e.notas || []).map(n => `<p class="nota">${esc(n)}</p>`).join('')}
+  <p><b class="gr">${mil(total(e))}</b> de ${mil(e.tam || 2000)} puntos</p>${repartoHTML(e)}${avisosI(e, e.tam || 2000)}${(e.notas || []).map(n => `<p class="nota">${esc(n)}</p>`).join('')}
   <details class="ed" id="ajus" ${S.abJ || !e.faccion ? 'open' : ''}><summary>Jugador, facción, tamaño y destacamentos</summary><div class="fila"><label class="crece">Nombre<input data-ee="nombre" value="${esc(e.nombre)}" autocomplete="off"></label><label class="crece">De quién<select data-ee="uid">${opJ(dueno(e)?.id || (e.jugador ? '~' + e.jugador : ''))}</select></label><label class="crece">Facción<select data-ee="faccion">${opFac(e.faccion)}</select></label><label class="crece">Tamaño<select data-ee="tam">${opTam(e.tam || 2000)}</select></label></div>
   ${CAOS.includes(e.faccion) ? `<label class="ch"><input type="checkbox" data-ee="casa" ${e.casa ? 'checked' : ''}><span>Regla de la casa: Caos unido<small>Cualquier unidad del Caos, sin límites por familia y con un solo destacamento</small></span></label>` : ''}
   ${D.length ? `<h3 style="margin-top:10px">Destacamentos</h3>${D.map(d => `<label class="ch"><input type="checkbox" data-de="${esc(d.n)}" ${e.dest?.includes(d.n) ? 'checked' : ''}><span>${esc(d.n)}, ${pdT(d)}<small>${esc(d.t.split('\n')[0])}${d.cons ? ` <b>Consejo:</b> ${esc(d.cons)}` : ''}</small></span></label>`).join('')}` : '<p class="nota">De esta facción todavía no tengo destacamentos.</p>'}</details>

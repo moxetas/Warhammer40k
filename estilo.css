@@ -78,3 +78,9 @@ mark{background:none;color:var(--lat);font-weight:600}.hall{border-top:1px solid
 .enlb{background:none;border:0;padding:0;min-height:36px;color:var(--lat);font-size:15px;text-decoration:underline;text-underline-offset:3px}.rej.cor button{background:var(--p);border-color:var(--p)}.rej.cor button:hover{background:var(--p2)}
 .gr1{display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--cab);padding:16px;margin-top:14px;color:var(--ink);text-decoration:none}.gr1 b{font-size:20px;display:block;line-height:1.2}.gr1 small{color:#dcdfce;font-size:14.5px}.gr1 .n{font:700 40px/1 "Barlow Condensed",sans-serif;text-align:right;flex:none}.gr1 .n small{display:block;font:500 14px Barlow,sans-serif}
 .cod{font:700 21px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.04em;color:var(--lat);overflow-wrap:anywhere}.pasos{display:flex;gap:6px;margin:0 0 14px}.pasos i{height:5px;flex:1;background:var(--p2)}.pasos i.ya{background:var(--lat)}
+
+/* Cómo está repartido un ejército */
+.tope{display:block;height:8px;background:var(--p2);margin:6px 0 8px;overflow:hidden}.tope u{display:block;height:100%;background:var(--acc)}.tope.pasa u{background:#ff6f63}
+.rep{border-top:1px solid var(--lin);padding:12px 0 10px}.rep h4{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:17.5px;line-height:1.25}.rep h4 small{display:block;font-weight:500;font-size:14px;color:var(--sua)}.rep h4 b{font:700 22px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}.rep h4 b small,.repa h3 small{display:inline;font-size:15px;color:var(--sua)}.rep p{margin:4px 0 0}
+.est{border-left:4px solid var(--acc);background:var(--p2);padding:10px 12px;margin:10px 0 2px;font-weight:600}.est.no{border-color:#ff6f63}
+.ali{background:var(--p2);border-left:4px solid var(--lat);padding:10px 12px;margin:8px 0}.ali b,.ali span{display:block}.ali span{color:var(--sua);font-size:15px}.tmp{display:block;margin-top:14px}
