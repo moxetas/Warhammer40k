@@ -11,7 +11,7 @@ const docU = (b, i) => escuadra(b.u, i).map(k => b.u[k].doc).find(x => enMarcha(
 // Lo que la batalla ya sabe de un ataque: sale marcado solo y se puede cambiar a mano
 function deBat(b, at, de) {
   if (!b.u[at] || !b.u[de]) return {}; const r = {}, t = turnoDe(), o = ordenU(b, at), p = ordenU(b, de), d = docU(b, at);
-  if (enfur(b, at)) r.furia = true; if (enfur(b, de)) r.furiaD = true; if (o) r.ord = o; if (p) r.ordD = p; if (d) r.doc = d; if (b.u[at].lleg === t) r.llego = true; if (b.u[at].des === t) r.desemb = true; if (haCargado(at) || haCargado(de)) r.choque = true; return r;
+  if (enfur(b, at)) r.furia = true; if (enfur(b, de)) r.furiaD = true; if (o) r.ord = o; if (p) r.ordD = p; if (d) r.doc = d; if (b.u[at].lleg === t) r.llego = true; if (b.u[at].des === t) r.desemb = true; if (haCargado(at) || haCargado(de)) r.choque = true; if (b.u[at].acob) r.acobA = true; if (b.u[de].acob) r.acob = true; return r;
 }
 // Fases de una regla. f: fase propia, rN: turno del rival, xN: turno de cualquiera
 const tocaF = (f, j) => { const b = S.bat, l = String(f || '').split(' '); return l.includes(b.turno === j ? String(b.fase) : 'r' + b.fase) || l.includes('x' + b.fase); };
@@ -25,7 +25,7 @@ const mias = j => S.bat.u.map((u, i) => i).filter(i => S.bat.u[i].j === j && viv
 function habsF(j, vale) {
   const b = S.bat, m = new Map();
   for (const i of mias(j)) {
-    const f = F.get(b.u[i].f), mj = mejDe(b.j[j], b.u[i].mej), l = [...f.hab.map(h => ({ n: h.n, t: h.t, cu: h.cu || '', f: h.f ?? fasesT(h.t), doc: h.doc, fx: f.fx, esp: f.esp })), ...(mj ? [{ n: mj.n, t: mj.t, cu: mj.cu || '', f: mj.f ?? fasesT(mj.t), mej: 1, fx: mj.fx }] : [])];
+    const f = F.get(b.u[i].f), mj = mejDe(b.j[j], b.u[i].mej), l = [...f.hab.map(h => ({ n: h.n, t: h.t, cu: h.cu || '', f: h.f ?? fasesT(h.t), doc: h.doc, fx: f.fx, esp: f.esp })), ...(mj ? [{ n: mj.n, t: mj.t, cu: mj.cu || '', f: mj.f ?? fasesT(mj.t), mej: 1, es: mj.es, fx: mj.fx, esp: mj.esp }] : [])];
     for (const h of l) if (!/^Transporte$|^Dañado/.test(h.n) && vale(h)) { const k = h.n + '|' + h.t, y = m.get(k); if (y) y.us.push(i); else m.set(k, { ...h, us: [i] }); }
   }
   return [...m.values()].map(h => { const x = (h.fx || []).filter(x => norm(x.n).startsWith(norm(h.n))), c = cada(h.cu + ' ' + h.t); return { ...h, c, mort: h.esp?.some(e => norm(h.n).startsWith(norm(e.n)) || norm(e.n).startsWith(norm(h.n))), marca: x.some(y => y.m), sola: x.length > 0 && !x.some(y => y.m) }; }).sort((a, b) => (a.sola ? 1 : 0) - (b.sola ? 1 : 0));
@@ -37,14 +37,14 @@ function habHTML(h, j) {
   const us = ej ? h.us.slice(0, 1) : h.us, bot = h.c && !h.mort && !h.marca && !h.doc ? us.map(i => { const k = llave(i), ya = J.usos.includes(k); return `<button data-hb="${esc(k)}" data-j="${j}" ${/1 PM menos/.test(h.t) ? 'data-pm="1"' : ''} aria-pressed="${ya}">${ya ? 'Usada' : 'Usar'}${us.length > 1 ? `: ${esc(rot(i))}` : ''}</button>` ; }) : [];
   const dc = h.doc && !(h.c && J.usos.includes(llave(h.us[0]))) ? selDoc(j, DOCS, h.doc.q === 'suya' ? [h.us.map(i => b.u[i].con >= 0 && vivas(b.u[b.u[i].con]) ? b.u[i].con : i)[0]] : cabezas(j), '') : '';
   const nota = h.mort ? 'Se tira en «Heridas mortales»' : h.marca ? h.c === 'b' && h.us.every(usada) ? 'Ya usada' : 'Márcala al atacar' : h.sola ? 'La app ya la cuenta' : '';
-  return `<div class="arma ${bot.length > 1 || dc ? 'alta' : ''}"><div><b>${esc(h.n)}</b><small>${esc([h.mej ? `Mejora de ${quien}` : quien, h.cu].filter(Boolean).join('. '))}. ${esc(h.t)}${/1 PM menos/.test(h.t) && bot.length ? ' Al pulsar «Usar», la app te devuelve ese PM.' : ''}</small></div>${bot.length > 1 ? `<div class="fila">${bot.join('')}</div>` : bot[0] || dc || (nota ? `<small class="marca">${nota}</small>` : '')}</div>`;
+  return `<div class="arma ${bot.length > 1 || dc ? 'alta' : ''}"><div><b>${esc(conES(h))}</b><small>${esc([h.mej ? `Mejora de ${quien}` : quien, h.cu].filter(Boolean).join('. '))}. ${esc(h.t)}${/1 PM menos/.test(h.t) && bot.length ? ' Al pulsar «Usar», la app te devuelve ese PM.' : ''}</small></div>${bot.length > 1 ? `<div class="fila">${bot.join('')}</div>` : bot[0] || dc || (nota ? `<small class="marca">${nota}</small>` : '')}</div>`;
 }
 // Estratagemas que un jugador puede usar en este momento; si piden un tipo de unidad, solo si le queda alguna
-const estrs = j => { const b = S.bat, J = b.j[j]; return [...(base.reglas.basicas || []), ...destDe(J).flatMap(d => (d.estr || []).map(e => ({ ...e, de: d.n })))].filter(e => tocaF(e.f, j) && (!e.par || mias(j).some(i => pasa(F.get(b.u[i].f), e.par, J.fac)))); };
+const estrs = j => { const b = S.bat, J = b.j[j]; return [...(base.reglas.basicas || []), ...destDe(J).flatMap(d => (d.estr || []).map(e => ({ ...e, de: d.n })))].filter(e => tocaF(e.f, j) && (!e.par || cabezas(j).some(i => pasaU(escuadra(b.u, i).map(k => F.get(b.u[k].f)), e.par, J.fac)))); };
 function estrF(e, j) {
-  const b = S.bat, J = b.j[j], ya = J.est.includes(e.n) || e.n === 'Valor insensato' && J.vu.includes(e.n), no = ya || J.pm < e.c;
-  const dc = e.doc && !no ? selDoc(j, e.doc, cabezas(j).filter(i => !b.u[i].acob && (!e.par || pasa(F.get(b.u[i].f), e.par, J.fac))), `data-n="${esc(e.n)}" data-c="${e.c}"`) : '';
-  return `<div class="arma ${dc ? 'alta' : ''}"><div><b>${esc(e.n)}, ${e.c} PM</b><small>${esc([e.de, e.cu, e.ob].filter(Boolean).join('. '))}. ${esc(e.t)}</small></div>${dc || (e.fx && !ya ? '<small class="marca">Márcala al atacar</small>' : `<button data-es="${j}" data-n="${esc(e.n)}" data-c="${e.c}" ${no ? 'disabled' : ''}>${ya ? 'Usada' : 'Usar'}</button>`)}</div>`;
+  const b = S.bat, J = b.j[j], ya = J.est.includes(e.n) || e.n === 'Valor insensato' && J.vu.includes(e.n), no = ya || J.pm < (e.c || 0);
+  const dc = e.doc && !no ? selDoc(j, e.doc, cabezas(j).filter(i => !b.u[i].acob && (!e.par || pasaU(escuadra(b.u, i).map(k => F.get(b.u[k].f)), e.par, J.fac))), `data-n="${esc(e.n)}" data-c="${e.c || 0}"`) : '';
+  return `<div class="arma ${dc ? 'alta' : ''}"><div><b>${esc(conES(e))}, ${pmT(e.c)}</b><small>${esc([e.de, e.cu, e.ob].filter(Boolean).join('. '))}. ${esc(e.t)}${e.c == null ? ' Tu documento no trae su coste: restad los PM a mano.' : ''}</small></div>${dc || (e.esp && !ya ? '<small class="marca">Se tira en «Heridas mortales»</small>' : e.fx && !ya && e.c != null ? '<small class="marca">Márcala al atacar</small>' : `<button data-es="${j}" data-n="${esc(e.n)}" data-c="${e.c || 0}" ${no ? 'disabled' : ''}>${ya ? 'Usada' : 'Usar'}</button>`)}</div>`;
 }
 const estadoJ = j => { const J = S.bat.j[j], d = enMarcha(J.doc) && facDe(J.fac)?.doct?.find(x => x.k === J.doc.k); return [d && `${d.n}: ${d.t}`, J.waa > turnoN() && '¡Waaagh!: sus Orkos están enfurecidos.'].filter(Boolean); };
 function panelHTML(j) {

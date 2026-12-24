@@ -179,6 +179,8 @@ function pintarRes() {
 // ---- Heridas mortales: habilidades de la ficha, granadas y embestidas
 function especiales(sc) {
   const l = escuadra(sc.us, sc.at).flatMap(i => (F.get(sc.us[i].f).esp || []).map(e => ({ ...e, i, veces: e.veces || (/una vez por batalla/i.test(e.cu) ? 1 : 0), ...(e.mv && e.mvk && blanco(sc.us, sc.de).claves.some(k => e.mvk.split(',').includes(k)) ? { m: e.mv } : {}) }))), fs = escuadra(sc.us, sc.at).map(i => F.get(sc.us[i].f)), f = fs[0];
+  const ej = sc.ej?.[0]; escuadra(sc.us, sc.at).forEach(i => { for (const e of mejDe(ej, sc.us[i].mej)?.esp || []) l.push({ ...e, i, veces: e.veces || (/una vez por batalla/i.test(e.cu) ? 1 : 0) }); });
+  for (const d of destDe(ej)) for (const e of d.estr || []) if (e.esp && e.c && pasaU(fs, e.par, ej.fac)) l.push(...e.esp.map(x => ({ ...x, pm: e.c, i: sc.at })));
   if (fs.some(x => tieneC(x, 'GRENADES'))) l.push({ n: 'Explosivos', cu: 'Tu disparo, un enemigo a 8" que no esté trabado', d: '6', nec: 4, m: '1', pm: 1, i: sc.at });
   if (esMV(f)) l.push({ n: 'Impacto aplastante', cu: 'Al acabar su carga', d: String(f.modelos[0].R), nec: 5, m: '1', tope: 6, uno: 1, pm: 1, i: sc.at }); return l;
 }

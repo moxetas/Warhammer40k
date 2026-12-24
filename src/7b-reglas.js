@@ -36,7 +36,7 @@ function indiceR() {
   for (const f of base.facciones) {
     const e = (n, s, x, cu) => pon('e', { n, s, f: f.nombre, id: f.id, x: (cu ? `__${cu}.__ ` : '') + x });
     for (const r of f.regla) e(r.n, `Regla de ${f.nombre}`, r.t, r.cu); for (const o of f.ord || []) e(o.n, `Orden de ${f.nombre}`, o.t); for (const o of f.doct || []) e(o.n, `Doctrina de ${f.nombre}`, o.t);
-    for (const d of f.dest) { const s = `${d.n}, de ${f.nombre}`; e(d.n, `Destacamento de ${f.nombre}, ${d.pd} PD`, d.t); for (const o of d.ord || []) e(o.n, `Orden de ${s}`, o.t); for (const m of d.mejoras || []) e(m.n, `Mejora de ${s}: ${m.p} puntos`, m.t, [m.qn, m.cu].filter(Boolean).join('. ')); for (const y of d.estr || []) e(y.n, `Estratagema de ${s}: ${y.c} PM`, y.t, [y.cu, y.ob].filter(Boolean).join('. ')); }
+    for (const d of f.dest) { const s = `${d.n}, de ${f.nombre}`; e(d.n, `Destacamento de ${f.nombre}, ${d.pd} PD`, d.t); for (const o of d.ord || []) e(o.n, `Orden de ${s}`, o.t); for (const m of d.mejoras || []) e(conES(m), `Mejora de ${s}: ${ptsT(m.p)}`, m.t, [m.qn, m.cu].filter(Boolean).join('. ')); for (const y of d.estr || []) e(conES(y), `Estratagema de ${s}: ${pmT(y.c)}`, y.t, [y.cu, y.ob].filter(Boolean).join('. ')); }
   }
   for (const f of F.values()) for (const h of f.hab || []) { const k = norm(h.n) + '|' + h.t, y = uni.get(k); if (y) y.de.push(f); else { const o = { n: h.n, x: (h.cu ? `__${h.cu}.__ ` : '') + h.t, de: [f] }; uni.set(k, o); pon('u', o); } }
   // Dónde está cada palabra y cuánto pesa ahí
