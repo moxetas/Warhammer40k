@@ -11,9 +11,9 @@ function estrategia() {
 }
 
 // ---- Navegación
-const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex']], VIS = { inicio, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, 'nueva-ficha': () => editor('') };
+const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
 // Al volver a una lista o a la batalla se queda donde estaba. espera: el sitio al que ir cuando lleguen los datos que faltan
-const sitio = {}, VUELVE = /^(inicio|miniaturas|batalla|combate|fichas|codex|ejercito)/; let ult = null, espera = null;
+const sitio = {}, VUELVE = /^(inicio|miniaturas|batalla|combate|fichas|codex|ejercito|reglas)/; let ult = null, espera = null;
 try { history.scrollRestoration = 'manual'; } catch {}
 const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
 function ir(mant) {
@@ -42,9 +42,9 @@ document.addEventListener('change', e => {
   else if (d.aco != null) { if (v === '') return; for (const k of escuadra(S.bat.u, +v)) S.bat.u[k].acob = true; subirBat(); red(); }
   else if (t.id === 'cq') S.cq = +v; else if (t.id === 'fav') { S.fav = v; red(); } else if (t.id === 'fac') { S.fac = v; lis(); persistir(); } else if (t.id === 'est') { S.est = v; red(); } else if (t.id === 'u-f') tam(); else if (t.id === 'pgs') location.replace('#pagina-' + v);
 });
-document.addEventListener('input', e => { const t = e.target; if (t.id === 'fil') { S.fil = t.value; lis(); persistir(); } else if (t.id === 'mq') { S.mq = t.value; listaM(); persistir(); } else if (t.id === 'cxq') { S.cxq = t.value; listaCx(); persistir(); } else if (t.id === 'cxf') { S.cxf = t.value; listaLibro(); persistir(); } else if (t.dataset.e && S.borr) { campo(t.dataset.e, t.value); persistir(); } else if (t.id === 'u-n') tam(1); });
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'fil') { S.fil = t.value; lis(); persistir(); } else if (t.id === 'mq') { S.mq = t.value; listaM(); persistir(); } else if (t.id === 'cxq') { S.cxq = t.value; listaCx(); persistir(); } else if (t.id === 'cxf') { S.cxf = t.value; listaLibro(); persistir(); } else if (t.id === 'rgq') { S.rgq = t.value; S.rgm = false; listaR(); persistir(); } else if (t.dataset.e && S.borr) { campo(t.dataset.e, t.value); persistir(); } else if (t.id === 'u-n') tam(1); });
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (/^d-/.test(e.target.id)) anota(); else if (e.target.id === 'mm') $('#mmok').click(); else if (e.target.id === 'nu-nom') $('#nuevoU').click(); else if (e.target.id === 'g-cod') $('#entraG').click(); });
-document.addEventListener('toggle', e => { const t = e.target, o = t.open, k = { mas: 'abM', masarmas: 'abA', mort: 'abH', fuera: 'abF', ajus: 'abJ', fijas: 'abJF' }[t.id]; if (k) S[k] = o; else if (t.dataset?.cu) abreCx(t); else if (/^pd\d$/.test(t.id)) (S.abP ||= [])[t.id[2]] = o; else if (/^es\d$/.test(t.id)) (S.abS ||= [])[t.id[2]] = o; else if (t.classList?.contains('uni')) { const u = t.id.slice(4); if (o) S.abU = u; else if (S.abU === u) S.abU = ''; } }, true);
+document.addEventListener('toggle', e => { const t = e.target, o = t.open, k = { mas: 'abM', masarmas: 'abA', mort: 'abH', fuera: 'abF', ajus: 'abJ', fijas: 'abJF', rfase: 'abR' }[t.id]; if (k) { S[k] = o; if (k === 'abR') abreR(t); } else if (t.dataset?.cu) abreCx(t); else if (/^pd\d$/.test(t.id)) (S.abP ||= [])[t.id[2]] = o; else if (/^es\d$/.test(t.id)) (S.abS ||= [])[t.id[2]] = o; else if (t.classList?.contains('uni')) { const u = t.id.slice(4); if (o) S.abU = u; else if (S.abU === u) S.abU = ''; } }, true);
 const resumen = (f, n) => ({ unidad: f.nombre, ...n, perfiles: f.modelos.map(m => Object.fromEntries(perfil(m))), armas: f.ataques.map(a => `${a.n}: ${linea(a)}${a.kw?.length ? ' [' + a.kw.map(kwES).join(', ') + ']' : ''}`), habilidades: f.hab.map(h => `${h.n}: ${h.t}`), basicas: f.basicas });
 async function pide(t, texto) {
   const p = $('#ia'); t.disabled = true; p.innerHTML = '<p class="tir" style="white-space:pre-wrap">Pensando…</p>'; const q = p.firstChild;
@@ -58,7 +58,7 @@ document.addEventListener('click', async e => {
   else if (d.modo) { S.modo = d.modo; S.nAt = {}; suelta(); red(); }
   else if (d.mo) { S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; suelta(); red(); }
   else if (d.fa) { S.fac = d.fa; red(); scrollTo(0, 0); }
-  else if (d.pg) location.replace('#pagina-' + d.pg); else if (d.est) { S.est = d.est; location.hash = 'estrategia'; }
+  else if (d.pg) location.replace('#pagina-' + d.pg); else if (d.rgc) { S.rgb = +d.n; location.hash = 'regla-' + d.rgc; } else if (d.est) { S.est = d.est; location.hash = 'estrategia'; }
   else if (d.w) { S.nAt[d.w] = Math.max(0, +t.parentNode.querySelector('output').textContent + dd); suelta(); red(); }
   else if (d.bt) { S.apunto = ''; (S.dichas ||= []).push(d.bt); entraBat(d.bt); } else if (d.nobt) { (S.dichas ||= []).push(d.nobt); persistir(); llamada(); }
   else if (d.soy) soy(d.soy); else if (d.col) { const u = yo(); if (u) { await guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, c: +d.col }); red(); const x = $('#ajG'); if (x) x.open = true; } }
@@ -80,6 +80,8 @@ document.addEventListener('click', async e => {
   else if (d.qu) cambiaE(x => { x.unidades = x.unidades.filter(u => u.k !== d.qu); x.unidades.forEach(u => { if (u.con === d.qu) u.con = ''; }); if (x.sg === d.qu) x.sg = ''; });
   else switch (t.id) {
     case 'recx': ir(); break;
+    case 'rgmas': S.rgm = true; listaR(); break;
+    case 'duda': pide(t, dudaIA()); break;
     case 'zoom': S.zoom = !S.zoom; red(); break;
     case 'tirar': empezar(true); break;
     case 'guiado': empezar(false); break;
@@ -141,7 +143,7 @@ async function arrancar(d) {
   mezclar(); const c = window.claude;
   if (!S.yo && web) { const q = new URLSearchParams(location.search).get('yo'); if (web.puesta && /^[a-z0-9-]{1,40}$/.test(q || '')) S.yo = q; }
   if (c?.use) {
-    ir(); c.use('sample').then(async s => { sample = s; fotosOK = s && (await s.limits().catch(() => null))?.images || null; if (s && /^(editar|nueva)/.test(aqui()) && !$('#txt')?.value) red(); if (s) for (const q of ['#consejo', '#imp', '#ayuda']) if ($(q)) $(q).hidden = false; }).catch(() => {});
+    ir(); c.use('sample').then(async s => { sample = s; fotosOK = s && (await s.limits().catch(() => null))?.images || null; if (s && /^(editar|nueva)/.test(aqui()) && !$('#txt')?.value) red(); if (s) for (const q of ['#consejo', '#imp', '#ayuda', ...(S.rgq ? ['#duda'] : [])]) if ($(q)) $(q).hidden = false; }).catch(() => {});
     const db = await c.use('db').catch(() => null); if (db) alm = deClaude(db);
   }
   if (!alm) { let g = ''; try { g = web && localStorage.getItem('fm-grupo') || ''; } catch {} let pT = 0; alm = await Red.abre(g, { alCambiar: () => { clearTimeout(pT); pT = setTimeout(() => { pintaCab(); if (!$('#nav').hidden === !quienSoy() || $('#busca')) { if (!escribe()) ir(); } }, 60); } }); }
