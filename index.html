@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="App de una peña para sus partidas de Warhammer 40,000.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#6d1420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Filii Mortis">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" type="image/png" sizes="192x192" href="iconos/192.png">
+<link rel="apple-touch-icon" href="iconos/180.png">
+<script src="pwa.js"></script>
+<title>Batallas Filii Mortis</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="estilo.css"></head><body>
+<header><svg id="eclipse" viewBox="-50 -50 100 100" aria-hidden="true"></svg><h1>Filii Mortis</h1></header>
+<nav id="nav" class="scroll" aria-label="Secciones">
+<a href="#batalla">Batalla</a><a href="#codex">Códex</a><a href="#combate">Tirada</a><a href="#posibilidades">Posibilidades</a><a href="#fichas">Fichas</a><a href="#ejercitos">Ejércitos</a><a href="#estrategia">Estrategia</a></nav>
+<main id="main"><p class="nota">Cargando las fichas…</p></main>
+<div id="aviso" role="status" aria-live="polite"></div>
+<script src="engine.js"></script>
+<script src="src/1-base.js"></script>
+<script src="src/2-combate.js"></script>
+<script src="src/3-guiado.js"></script>
+<script src="src/4-batalla.js"></script>
+<script src="src/5-ejercitos.js"></script>
+<script src="src/6-fichas.js"></script>
+<script src="src/7-codex.js"></script>
+<script src="src/8-app.js"></script>
+</body></html>

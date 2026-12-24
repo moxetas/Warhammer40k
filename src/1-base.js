@@ -1,0 +1,113 @@
+const $ = (s, e = document) => e.querySelector(s), main = $('#main');
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const norm = s => slug(s).replace(/-/g, ' ');
+const num = (x, n = 1) => Number(x).toLocaleString('es-ES', { minimumFractionDigits: n, maximumFractionDigits: n });
+const pct = x => x > 0 && x < .01 ? '<1 %' : x < 1 && x > .99 ? '>99 %' : Math.round(x * 100) + ' %';
+const mil = x => Number(x).toLocaleString('es-ES', { useGrouping: 'always' });
+const May = s => s && s[0].toUpperCase() + s.slice(1);
+const uno = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const aviso = t => { const a = $('#aviso'); a.textContent = t; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.textContent = '', 3800); };
+
+// Emblema: 7 puntas, las laterales siempre horizontales
+const eclipse = [-90, -45, -135, 0, 180, 62, 118].map(a => `<path d="M17-7 48 0 17 7z" fill="#c4202f" stroke="#c9a052" stroke-width="1.6" transform="rotate(${a})"/>`).join('') + '<circle r="21" fill="#0b0506" stroke="#c4202f" stroke-width="7"/><circle r="25" fill="none" stroke="#c9a052" stroke-width="1.4"/>';
+$('#eclipse').innerHTML = eclipse;
+const medio = `<div class="medio"><svg viewBox="-50 -50 100 100" aria-hidden="true">${eclipse}</svg></div>`;
+
+// ---- Lo guardado puede venir de otra persona o de una foto: se deja en números y textos antes de usarlo
+const ent = v => parseInt(v) || 0, txt = v => String(v ?? '').slice(0, 4000), arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const parejas = v => arr(v).filter(Array.isArray).map(p => [ent(p[0]), ent(p[1])]).filter(p => p[0] > 0);
+const dadoTxt = v => /^\d*D\d+([+-]\d+)?$|^\d+$/i.test(txt(v).replace(/\s/g, '')) ? txt(v).replace(/\s/g, '').toUpperCase() : '';
+const deQ = ['yo', 'un', 'def', 'defU', 'aura', 'auraD', 'lid'], enteros = ['mHit', 'mWound', 'critHit', 'critWound', 'letal', 'dev', 'igcob', 'igmod', 'cob', 'fMas', 'fp', 'aMas', 'danoMas', 'mSave', 'mR', 'mRd', 'inv', 'sa', 'mWF', 'lanza', 'pesada', 'riesgo', 'rrD', 'hpMas', 'd1', 'dan', 'uso', 'm', 'pm', 'prec', 'gr'];
+const limpiaX = l => arr(l).filter(x => x && typeof x === 'object').slice(0, 20).map(x => {
+  const r = { n: txt(x.n), q: deQ.includes(x.q) ? x.q : 'yo' }; if (x.a === 'c' || x.a === 'd') r.a = x.a;
+  for (const k of enteros) if (ent(x[k])) r[k] = ent(x[k]); for (const k of ['rrHit', 'rrWound']) if (x[k] === 'unos' || x[k] === 'todo') r[k] = x[k];
+  if (dadoTxt(x.sost)) r.sost = dadoTxt(x.sost); if (['1', 'mitad'].includes(txt(x.red))) r.red = txt(x.red); for (const k of ['kw', 'arma']) if (x[k]) r[k] = txt(x[k]);
+  for (const k of ['con', 'no', 'si']) if (arr(x[k]).length) r[k] = arr(x[k]).map(txt); if (x.par) { r.par = {}; for (const k of ['k', 'o', 'no', 'f', 'en']) if (arr(x.par[k]).length) r.par[k] = arr(x.par[k]).map(txt); }
+  return r;
+});
+const llevan = x => x === 'n' || x === 'r' ? x : ent(x), mas = v => Array.isArray(v) && ent(v[0]) ? [ent(v[0]), parejas(v[1])] : null;
+const limpiaF = f => ({
+  ...f, nombre: txt(f.nombre), en: txt(f.en), alias: arr(f.alias).map(txt), faccion: txt(f.faccion), pts: parejas(f.pts), mas: mas(f.mas), ptsEn: Object.fromEntries(Object.entries(obj(f.ptsEn)).map(([k, o]) => [k, { pts: parejas(o?.pts), mas: mas(o?.mas), lidera: arr(o?.lidera).map(txt), apoya: arr(o?.apoya).map(txt), ...(o?.linea == null ? {} : { linea: !!o.linea }) }])),
+  agente: parejas(f.agente), agenteMas: mas(f.agenteMas), reg: txt(f.reg), de: txt(f.de), demL: !!f.demL, cod: Array.isArray(f.cod) ? [txt(f.cod[0]), ent(f.cod[1])] : null,
+  modelos: arr(f.modelos).filter(Boolean).map(m => ({ n: txt(m.n), M: txt(m.M), R: ent(m.R), SV: ent(m.SV), INV: ent(m.INV), invD: ent(m.invD), invC: ent(m.invC), H: ent(m.H), LD: txt(m.LD), OC: txt(m.OC), x: typeof m.x === 'number' ? m.x : /^\d+$/.test(m.x) ? +m.x : txt(m.x), sa: ent(m.sa), per: !!m.per })),
+  ataques: arr(f.ataques).filter(Boolean).map(a => ({ n: txt(a.n), tipo: a.tipo === 'c' ? 'c' : 'd', alc: txt(a.alc).replace(/["”]/g, ''), A: dadoTxt(a.A) || '1', HP: txt(a.HP), F: ent(a.F), FP: -Math.abs(ent(a.FP)), D: dadoTxt(a.D) || '1', kw: arr(a.kw).map(txt), x: llevan(a.x), ...(a.g == null ? {} : { g: ent(a.g) }) })),
+  hab: arr(f.hab).filter(Boolean).map(h => ({ n: txt(h.n), t: txt(h.t), en: txt(h.en) })), claves: arr(f.claves).map(c => txt(c).toUpperCase()), lidera: arr(f.lidera).map(txt), apoya: arr(f.apoya).map(txt), vale: arr(f.vale).map(txt), legion: arr(f.legion).map(txt), ext: arr(f.ext).filter(x => x?.n).map(x => ({ n: txt(x.n), p: ent(x.p) })), sa: ent(f.sa), red: ['1', 'mitad'].includes(txt(f.red)) ? txt(f.red) : '', fx: limpiaX(f.fx),
+  esp: f.esp && typeof f.esp === 'object' ? { n: txt(f.esp.n), cu: txt(f.esp.cu), d: txt(f.esp.d), max: ent(f.esp.max), nec: ent(f.esp.nec), m: dadoTxt(f.esp.m), t: arr(f.esp.t).filter(Array.isArray).map(x => [ent(x[0]), ent(x[1]), dadoTxt(x[2])]), nota: txt(f.esp.nota) } : null
+});
+const limpiaA = a => { const r = {}; for (const [k, v] of Object.entries(obj(a))) if (/^\d+$/.test(k)) r[k] = llevan(v); return Object.keys(r).length ? r : null; };
+const limpiaE = e => ({ ...e, nombre: txt(e.nombre), jugador: txt(e.jugador), faccion: txt(e.faccion), tam: ent(e.tam) || 2000, casa: !!e.casa, dest: arr(e.dest).map(txt), sg: txt(e.sg), notas: arr(e.notas).map(txt), unidades: arr(e.unidades).filter(Boolean).map((u, i) => ({ k: txt(u.k) || 'u' + i, f: txt(u.f), n: ent(u.n) || 1, pts: ent(u.pts), fase: txt(u.fase), nota: txt(u.nota), con: txt(u.con), arm: limpiaA(u.arm), ext: limpiaA(u.ext), mejora: u.mejora?.n ? { n: txt(u.mejora.n), p: ent(u.mejora.p) } : null })) });
+const limpiaB = b => ({ j: [0, 1].map(i => { const j = obj(b.j?.[i]); return { nom: txt(j.nom), ej: txt(j.ej), fac: txt(j.fac), dest: arr(j.dest).map(txt), casa: !!j.casa, cmd: !!j.cmd, pv: ent(j.pv), pm: ent(j.pm), est: arr(j.est).map(txt), vu: arr(j.vu).map(txt) }; }), tam: ent(b.tam), ronda: ent(b.ronda) || 1, turno: b.turno ? 1 : 0, pri: b.pri ? 1 : 0, obj: txt(b.obj), fase: Math.min(4, Math.max(0, ent(b.fase))), fin: !!b.fin, log: arr(b.log).map(txt), t: Number(b.t) || 0, u: arr(b.u).filter(Boolean).map(u => ({ j: u.j ? 1 : 0, k: txt(u.k), f: txt(u.f), n: ent(u.n), g: arr(u.g).map(g => ({ v: Math.max(0, ent(g?.v)), h: Math.max(0, ent(g?.h)) })), con: Number.isInteger(u.con) ? u.con : -1, hecho: txt(u.hecho), chq: txt(u.chq), carg: txt(u.carg), usado: arr(u.usado).map(txt), acob: !!u.acob, sg: !!u.sg, arm: limpiaA(u.arm) })) });
+
+// ---- Datos: base publicada + lo guardado (manda lo guardado)
+const base = { fichas: [], ejercitos: [], facciones: [], reglas: {} }, nube = { fichas: {}, ejercitos: {} };
+let F = new Map(), E = new Map(), db = null, sample = null, fotosOK = null, local = false;
+const listo = {}, Col = new Intl.Collator('es'), VER = new Map(); let enOrden = [];
+// Una ficha retocada con una versión anterior de la app conserva lo que el editor no toca: su códex, su legión y su precio de agente
+const hereda = (y, o) => { if (o) for (const c of ['cod', 'reg', 'de', 'demL', 'agente', 'agenteMas']) if (o[c] && !(Array.isArray(y[c]) ? y[c].length : y[c])) y[c] = o[c]; return y; };
+function mezclar() {
+  for (const [k, set] of [['fichas', m => F = m], ['ejercitos', m => E = m]]) {
+    const m = new Map(base[k].map(x => [x.id, x]));
+    for (const [id, x] of Object.entries(nube[k])) x.borrado ? m.delete(id) : x.original ? 0 : m.set(id, { ...(k === 'fichas' ? hereda(limpiaF(x), m.get(id)) : limpiaE(x)), id, propio: true });
+    set(m);
+  }
+  enOrden = [...F.values()].sort((a, b) => Col.compare(a.nombre, b.nombre));
+  // La misma unidad con otros números en otra legión: «ficha|facción» -> la ficha de esa legión
+  VER.clear(); for (const f of enOrden) if (f.de) VER.set(f.de + '|' + f.faccion, f.id);
+}
+async function guardar(col, o) {
+  const { id, propio, ...r } = o, limpio = JSON.parse(JSON.stringify(r));
+  if (local) { nube[col][id] = limpio; mezclar(); try { localStorage.setItem('fm-nube', JSON.stringify(nube)); } catch {} if (!guardar.dicho) { guardar.dicho = 1; aviso('Guardado solo en este dispositivo'); } return true; }
+  if (!db || !listo[col]) { aviso('Todavía estoy cargando lo guardado. Prueba en unos segundos.'); return false; }
+  const antes = nube[col][id]; nube[col][id] = limpio; mezclar();
+  try { await db.doc(col + '/' + id).set(limpio); return true; }
+  catch (e) { if (nube[col][id] === limpio) { if (antes) nube[col][id] = antes; else delete nube[col][id]; mezclar(); } aviso(e?.code === 'invalid_argument' ? 'No se ha guardado: tu cuenta solo puede mirar' : e?.code === 'quota_exceeded' ? 'No se ha guardado: no queda espacio' : 'No se ha guardado. Prueba otra vez'); return false; }
+}
+// Lo que venía con la app y se ha cambiado vuelve a su versión original; lo demás se borra
+const esBase = (col, id) => base[col].some(x => x.id === id) && !!nube[col][id] && !nube[col][id].original;
+const borrar = (col, id) => guardar(col, esBase(col, id) ? { id, original: true } : { id, borrado: true });
+
+// ---- Estado
+const S = { v: 3, modo: 'c', lib: [], libE: ['', ''], atU: 0, deU: 1, atJ: 0, nAt: {}, ctx: {}, man: {}, on: {}, pac: '', fil: '', fac: '', cxq: '', cxf: '', cxi: '', cxa: [], zoom: false, pos: 'ataco', est: '', tir: null, ant: null, borr: null, bat: null, abU: '', sb: null, mres: null, pre: { j: ['Alberto', 'Pedro'], e: ['', ''], sin: [[], []], cmd: [null, null], tam: 2000 } };
+try { const g = JSON.parse(localStorage.getItem('fm-estado') || '{}'); if (g.v === 3) Object.assign(S, g); } catch {}
+const persistir = () => { try { const { ant, ...x } = S; localStorage.setItem('fm-estado', JSON.stringify(x)); } catch {} };
+
+// ---- Vocabulario: los términos oficiales en español de la 11ª
+const KW = { 'rapid fire': 'Fuego rápido', 'sustained hits': 'Golpes sostenidos', 'lethal hits': 'Impactos letales', 'devastating wounds': 'Heridas devastadoras', 'twin-linked': 'Acoplada', 'ignores cover': 'Ignora cobertura', 'indirect fire': 'Indirecta', 'extra attacks': 'Ataques adicionales', 'one shot': 'Disparo único', torrent: 'Ráfaga', blast: 'Área', melta: 'Fusión', heavy: 'Pesada', assault: 'Asalto', pistol: 'Pistola', precision: 'Precisión', hazardous: 'De riesgo', lance: 'Lanza', psychic: 'Psíquica', cleave: 'Tajar', conversion: 'Conversión' };
+const KW2 = { 'impactos sostenidos': 'sustained hits', 'fuego indirecto': 'indirect fire', torrente: 'torrent', explosiva: 'blast', peligrosa: 'hazardous', 'a quemarropa': 'pistol' };
+const CL = { INFANTRY: 'infantería', VEHICLE: 'vehículo', MONSTER: 'monstruo', CHARACTER: 'personaje', 'EPIC HERO': 'héroe épico', PSYKER: 'psíquico', MOUNTED: 'montado', BEAST: 'bestia', SWARM: 'enjambre', WALKER: 'bípode', FLY: 'volar', CAPTAIN: 'capitán', CHAPLAIN: 'capellán', LIBRARIAN: 'bibliotecario', LIEUTENANT: 'teniente', APOTHECARY: 'apotecario', TECHMARINE: 'tecnomarine', ANCIENT: 'portaestandarte', 'CHAPTER MASTER': 'señor de capítulo', 'DEATH COMPANY': 'compañía de la muerte', AIRCRAFT: 'aeronave', FORTIFICATION: 'fortificación', ARTILLERY: 'artillería', DAEMON: 'demonio', BATTLELINE: 'línea de batalla', 'DEDICATED TRANSPORT': 'transporte asignado', TRANSPORT: 'transporte', CHAOS: 'Caos', UNDIVIDED: 'Caos indiviso', IMPERIUM: 'Imperio', TITANIC: 'titánico', TOWERING: 'imponente', TERMINATOR: 'exterminador', 'JUMP PACK': 'retrorreactor', GRENADES: 'granadas', SMOKE: 'humo', DAMNED: 'malditos', 'WAR DOG': 'perro de guerra', MUTANT: 'mutante', PRIMARCH: 'primarca', POSSESSED: 'poseído', RUBRICAE: 'rubricae', HORROR: 'horrores', FIGURE: 'figura', DREADNOUGHT: 'dreadnought', OFFICER: 'oficial', REGIMENT: 'regimiento', PLATOON: 'pelotón', SQUADRON: 'escuadrón', RETINUE: 'séquito', COMMISSAR: 'comisario', INQUISITOR: 'inquisidor', 'TECH-PRIEST': 'tecnosacerdote', PENITENT: 'penitente', SYNAPSE: 'sinapsis', BATTLESUIT: 'armadura de combate', NOBLE: 'noble', GROTS: 'grots', 'C’TAN': 'C’tan', "C'TAN": 'C’tan', KHORNE: 'Khorne', TZEENTCH: 'Tzeentch', NURGLE: 'Nurgle', SLAANESH: 'Slaanesh' };
+const claveES = c => CL[String(c).toUpperCase()] || String(c)[0] + String(c).slice(1).toLowerCase();
+const PLU = { MONSTER: 'monstruos', VEHICLE: 'vehículos', INFANTRY: 'infantería', CHARACTER: 'personajes', PSYKER: 'psíquicos', MOUNTED: 'montados' }, plu = c => c.split('/').map(x => PLU[x.toUpperCase()] || claveES(x)).join(' y '), sinPlu = t => t.split(/ y /).map(x => Object.keys(PLU).find(c => norm(PLU[c]) === norm(x)) || Object.keys(CL).find(c => norm(CL[c]) === norm(x)) || x.trim().toUpperCase()).join('/');
+const kwES = k => {
+  const [a, c] = String(k).split(/ vs /i), t = a.toLowerCase(), fin = c ? (/^non-/i.test(c) ? ' salvo contra ' : ' contra ') + plu(c.replace(/^non-/i, '')) : '';
+  if (t.startsWith('anti-')) { const m = t.match(/^anti-(non-)?(.+?)\s+(\d\+|\?)$/); return m ? `Anti-${m[1] ? 'todo salvo ' + plu(m[2]) : m[2].split('/').map(claveES).join('/')} ${m[3] === '?' ? '(falta el número)' : m[3]}` : k; }
+  for (const e in KW) if (t.startsWith(e)) return KW[e] + t.slice(e.length).toUpperCase() + fin; return k;
+};
+const kwEN = k => {
+  let or = String(k).trim(), vs = ''; const v = or.match(/^(.+?) (salvo )?contra (.+)$/i); if (v) { or = v[1]; vs = ` vs ${v[2] ? 'NON-' : ''}${sinPlu(v[3])}`; } const t = norm(or);
+  if (/^anti/i.test(or)) { const m = or.match(/^anti-?\s*(todo salvo )?(.+?)\s+(\d)\+/i); return m ? `Anti-${m[1] ? 'NON-' + sinPlu(m[2]) : m[2].split('/').map(sinPlu).join('/')} ${m[3]}+` : or; }
+  for (const [es, en] of [...Object.entries(KW).map(([a, b]) => [b, a]), ...Object.entries(KW2)]) if (t.startsWith(norm(es))) return (en + ' ' + or.slice(es.length).trim()).trim() + vs; return or + vs;
+};
+const tieneC = (f, c) => (f?.claves || []).includes(c), esMV = f => tieneC(f, 'VEHICLE') || tieneC(f, 'MONSTER');
+const hpTxt = a => parseInt(a.HP) ? parseInt(a.HP) + '+' : 'auto';
+const alcT = a => a.alc ? a.alc + '"' : '—';
+const linea = a => `${a.tipo === 'c' ? 'Combate' : `Alc\u00a0${alcT(a)}`} · A\u00a0${a.A} · ${a.tipo === 'c' ? 'HA' : 'HP'}\u00a0${hpTxt(a)} · F\u00a0${a.F} · FP\u00a0${String(a.FP).replace('-', '−')} · D\u00a0${a.D}`;
+const perfil = m => [['M', m.M], ['R', m.R], ['S', m.SV + '+'], ['H', m.H], ['L', m.LD], ['CO', m.OC], ...(m.INV || m.invD || m.invC ? [['S Inv', [m.INV && m.INV + '+', (m.invD || m.invC) && (m.invD || m.invC) + '+*'].filter(Boolean).join('/')]] : [])];
+const stats = f => f.modelos.map(m => `${f.modelos.length > 1 && m.n ? `<b>${esc(m.n)}</b>` : ''}<div class="stats">${perfil(m).map(([a, b]) => `<div><span>${a}</span>${esc(b)}</div>`).join('')}</div>`).join('') + (f.modelos.some(m => m.invD || m.invC) ? `<p class="nota">* ${f.modelos.some(m => m.INV) ? 'La segunda' : 'La'} invulnerable solo vale ${f.modelos.some(m => m.invC) ? 'en combate' : 'contra disparos'}.</p>` : '');
+const lista = f => !!f?.modelos?.length, prov = f => f.prov ? `<p class="prov">${esc(f.prov === true ? 'Ficha provisional, sin comprobar' : f.prov)}</p>` : '';
+const ordenF = () => enOrden;
+const nomF = id => F.get(id)?.nombre || id;
+
+// ---- Efectos que cambian una tirada: qué hacen, en palabras
+const SI = { carga: 'si ha cargado', quieto: 'si no se ha movido', obj: 'contra quien está en un objetivo', merm: 'contra unidades mermadas', medio: 'contra unidades bajo mitad', afl: 'contra Afligidos', pacto: 'con Pacto oscuro', dan: '', pm: 'quedan PM', fase: 'no se ha usado ya en esta fase' };
+function fxTxt(x) {
+  const p = [], s = v => (v > 0 ? '+' : '−') + Math.abs(v), df = /^def|^auraD/.test(x.q);
+  if (x.mHit) p.push(`${s(x.mHit)} a impactar${df ? 'le' : ''}`); if (x.mWound) p.push(`${s(x.mWound)} a herir${df ? 'le' : ''}`); if (x.mWF) p.push(`${s(x.mWF)} a herirle si la F supera su R`);
+  if (x.hpMas) p.push(`mejora en ${x.hpMas} la ${x.a === 'c' ? 'HA' : 'HP'}`); if (x.rrHit) p.push(x.rrHit === 'todo' ? 'repite para impactar' : 'repite los 1 al impactar'); if (x.rrWound) p.push(x.rrWound === 'todo' ? 'repite para herir' : 'repite los 1 al herir'); if (x.rrD) p.push('repite el daño');
+  if (x.critHit) p.push(`impacto crítico con ${x.critHit}+`); if (x.critWound) p.push(`herida crítica con ${x.critWound}+`); if (x.letal) p.push('impactos letales'); if (x.sost) p.push(`golpes sostenidos ${x.sost}`); if (x.dev) p.push('heridas devastadoras');
+  if (x.igmod) p.push('ignora lo que empeora su puntería'); if (x.igcob) p.push('ignora la cobertura'); if (x.cob) p.push('tiene Sigilo'); if (x.prec) p.push('Precisión'); if (x.lanza) p.push('Lanza'); if (x.pesada) p.push('Pesada'); if (x.riesgo) p.push('De riesgo');
+  if (x.aMas) p.push(`${s(x.aMas)} ${Math.abs(x.aMas) === 1 ? 'ataque' : 'ataques'}`); if (x.fMas) p.push(`${s(x.fMas)} F`); if (x.fp) p.push(df ? `el FP que recibe empeora en ${Math.abs(x.fp)}` : `${s(x.fp)} FP`); if (x.danoMas) p.push(`${s(x.danoMas)} D`);
+  if (x.mSave) p.push(`${s(x.mSave)} a la salvación${x.d1 ? ' contra Daño 1' : ''}`); if (x.mR) p.push(`${s(x.mR)} R`); if (x.mRd) p.push(`${s(x.mRd)} a la R del objetivo`); if (x.inv) p.push(`invulnerable ${x.inv}+`); if (x.sa) p.push(`No hay dolor ${x.sa}+`); if (x.red) p.push(x.red === 'mitad' ? 'recibe la mitad de daño' : 'recibe 1 menos de daño');
+  const c = [...(x.a && !x.hpMas ? [x.a === 'c' ? 'en combate' : 'al disparar'] : []), ...(x.kw === 'psychic' ? ['con armas psíquicas'] : []), ...(x.con ? ['contra ' + x.con.map(claveES).join(', ')] : []), ...(x.no ? ['no contra ' + x.no.map(claveES).join(', ')] : []), ...(x.si || []).map(k => SI[k]).filter(Boolean), ...(x.dan ? [`con ${x.dan} heridas o menos`] : [])];
+  return p.join(', ') + (c.length ? ` (${c.join('; ')})` : '');
+}
