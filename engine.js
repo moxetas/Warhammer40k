@@ -37,7 +37,7 @@ const Motor = (() => {
   /* Un arma contra un blanco en una situación -> qué hay que sacar en cada paso.
      blanco: { R, claves, g: [{ u, z, nom, n, SV, INV, invD (solo disparos), invC (solo combate), H, SA, SAM (No hay dolor contra heridas mortales), red, per, herido }] }   (per = personaje: recibe el último)
      ctx: hp/hn (+/− a impactar), wp/wn (+/− a herir), hpMas (mejora HP o HA), cob, igcob, igmod, rrHit, rrWound ('unos', 'dos' = los 1 y los 2, 'todo'), rrD, critHit, critWound, letal, sost, dev, minH (falla con menos),
-          fMas, fp, aMas, aSon (los ataques pasan a ser N), danoMas, mR, mWF, mSave, sv (salvación N+ como poco), svM (la mejora en 1 sin pasar de N+), inv, sinInv, sa, saM, red, d1, mitad, siMitad, quieto, carga, lejos, ind, over, ov (con qué impacta en Disparos preventivos),
+          fMas, fp, aMas, aSon (los ataques pasan a ser N), danoFijo (el Daño pasa a ser N), danoMas, mR, mWF (a herir si F > R), mWR (a herir si F < R), mSave, sv (salvación N+ como poco), svM (la mejora en 1 sin pasar de N+), inv, sinInv, sa, saM, red, d1, mitad, siMitad, quieto, carga, lejos, ind, over, ov (con qué impacta en Disparos preventivos),
           prec, lanza, pesada, riesgo (tiradas por arma), mRie (+1 a esas tiradas), kwMas (claves que gana), sinArea, port: [{ u, z, sa, saM, red, inv, sv }] (solo para ese grupo del blanco) */
   function preparar({ n, arma }, bl, ctx = {}) {
     const k = claves(conMas(arma.kw, ctx.kwMas)), c = arma.tipo === 'c', med = (ctx.mitad || ctx.siMitad) && !c, N = bl.g.reduce((s, g) => s + g.n, 0), cl = (bl.claves || []).map(x => x.toUpperCase()), es = q => cl.includes(q), ig = ctx.igmod || k.psychic;
@@ -46,19 +46,19 @@ const Motor = (() => {
     const indir = k.indirectfire && ctx.ind ? +ctx.ind : 0, cob = !c && !ig && (ctx.sigilo || (ctx.cob || indir) && !k.ignorescover && !ctx.igcob) ? 1 : 0;
     const rh = (+ctx.hp || 0) + ((k.heavy || ctx.pesada) && ctx.quieto && !c ? 1 : 0) - (ig ? 0 : +ctx.hn || 0), mh = lim(rh, -1, 1), hab = (parseInt(arma.HP) || 4) - (+ctx.hpMas || 0) + cob;
     const F = (parseInt(arma.F) || 0) + (+ctx.fMas || 0), R = Math.max(1, bl.R + (+ctx.mR || 0)), fp = Math.max(0, Math.abs(parseInt(arma.FP) || 0) + (+ctx.fp || 0));
-    const rw = (+ctx.wp || 0) + ((k.lance || ctx.lanza) && ctx.carga && c ? 1 : 0) - (+ctx.wn || 0) + (F > R ? +ctx.mWF || 0 : 0), mw = lim(rw, -1, 1);
+    const rw = (+ctx.wp || 0) + ((k.lance || ctx.lanza) && ctx.carga && c ? 1 : 0) - (+ctx.wn || 0) + (F > R ? +ctx.mWF || 0 : F < R ? +ctx.mWR || 0 : 0), mw = lim(rw, -1, 1);
     let critW = +ctx.critWound || 6; for (const [q, x] of k.anti) if (vale(q, es)) critW = Math.min(critW, x);
     let critH = +ctx.critHit || 6; if (k.conv && ctx.lejos && !c) critH = Math.min(critH, 4);
     let necH = Math.max(lim(hab - mh, 2, 6), +ctx.minH || 0), rrH = ctx.rrHit || '';
     if (indir) { necH = indir; rrH = ''; } if (ctx.over && !c) { necH = +ctx.ov || 6; critH = 7; rrH = ''; }
-    const sost = [k.sost, ctx.sost].filter(Boolean).sort((a, b) => media(b) - media(a))[0] || 0, D1 = parte(arma.D) ? 0 : +arma.D === 1;
+    const sost = [k.sost, ctx.sost].filter(Boolean).sort((a, b) => media(b) - media(a))[0] || 0, D = +ctx.danoFijo ? String(ctx.danoFijo) : arma.D, D1 = parte(D) ? 0 : +D === 1;
     const gs = bl.g.map(g => {
       const P = (ctx.port || []).filter(x => x.u === g.u && (x.z == null || x.z === g.z)), S0 = Math.min(...[g.SV, +ctx.sv, ...P.map(x => x.sv)].filter(Boolean)), S = +ctx.svM && S0 > +ctx.svM ? S0 - 1 : S0;
       const inv = ctx.sinInv ? 9 : Math.min(...[g.INV, c ? g.invC : g.invD, +ctx.inv, ...P.map(x => x.inv)].filter(Boolean), 9), sv = Math.max(2, S + fp - lim((+ctx.mSave || 0) + (D1 ? +ctx.mSave1 || 0 : 0), -1, 1));
       const SA = Math.min(...[g.SA, +ctx.sa, ...P.map(x => x.sa)].filter(Boolean), 9), SAM = Math.min(...[SA, g.SAM, +ctx.saM, ...P.map(x => x.saM)].filter(Boolean)), rd = [g.red, ctx.red, ...P.map(x => x.red)];
       return { S, arm: sv, sv: Math.min(sv, inv, 7), inv: inv < Math.min(sv, 7), SA: SA % 9, SAM: SAM % 9, red: rd.includes('mitad') ? 'mitad' : rd.find(Boolean) || '' };
     });
-    return { n, nombre: arma.n, A: +ctx.aSon ? String(ctx.aSon) : arma.A, D: arma.D, F, R, FP: fp, hab, mh, mw, topeH: rh !== mh, topeW: rw !== mw, auto: !!k.torrent, critH, critW, necH, necW: lim(paraHerir(F, R) - mw, 2, 6), sost, letal: !!(k.lethalhits || ctx.letal),
+    return { n, nombre: arma.n, A: +ctx.aSon ? String(ctx.aSon) : arma.A, D, F, R, FP: fp, hab, mh, mw, topeH: rh !== mh, topeW: rw !== mw, auto: !!k.torrent, critH, critW, necH, necW: lim(paraHerir(F, R) - mw, 2, 6), sost, letal: !!(k.lethalhits || ctx.letal),
       dev: !!(k.devastatingwounds || ctx.dev), rrH, rrW: k.twinlinked ? 'todo' : ctx.rrWound || '', rrD: !!ctx.rrD,
       rapid: med ? k.rapid || 0 : 0, area: (c ? k.cleave || 0 : k.blast || 0) * Math.floor(N / 5), aMas: +ctx.aMas || 0, fusion: med ? k.melta || 0 : 0, dMas: +ctx.danoMas || 0,
       riesgo: Math.max(k.hazardous ? 1 : 0, +ctx.riesgo || 0), mRie: !!ctx.mRie, prec: !!(ctx.apunta && (k.precision || ctx.prec)), cob, gs };

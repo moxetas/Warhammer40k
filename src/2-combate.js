@@ -59,7 +59,9 @@ function blanco(us, i0, apunta) {
 // ---- Efectos: los de la unidad, los de sus líderes, los de unidades amigas cercanas y los del destacamento
 // Los demonios que una legión lleva en su códex siguen siendo demonios para las reglas de la legión
 const facR = f => f.demL ? CAOS[2] : f.faccion;
-const esDe = (f, q, fac) => facR(f) === q || fac === q && (f.vale?.includes(q) || f.culto && q === CAOS[0]);
+const esDe = (f, q, fac) => facR(f) === q || fac === q && (f.vale?.includes(q) && !aliDe(q).some(a => pasa(f, a.par)) || f.culto && q === CAOS[0]);
+// Aliados que deja entrar una facción o uno de sus destacamentos: { par: quiénes, x: veces el tope de aliados, max: tope fijo, solo: en lugar de los de la facción }
+const aliMemo = new Map(), aliDe = fac => { const f = facDe(fac); if (!f) return []; let m = aliMemo.get(f); if (!m) aliMemo.set(f, m = [f, ...f.dest].filter(d => d.ali).map(d => ({ n: d.n || d.nombre, ...d.ali }))); return m; };
 // En su facción, algunas unidades ganan una clave: DEATHWING los Exterminadores, por ejemplo
 const tieneG = (f, c, fac) => tieneC(f, c) || !!facDe(fac)?.gana?.[c]?.some(l => l.every(k => tieneC(f, k))), enMemo = new WeakMap(), nomEN = f => { let n = enMemo.get(f); if (n == null) enMemo.set(f, n = norm(f.en || f.nombre)); return n; };
 // par puede ser una lista: vale con cumplir una de sus condiciones
@@ -106,8 +108,8 @@ function mezcla(c, x, e, us) {
   const f = e?.por ?? 1, mas = (k, v) => { if (v) c[k] = (c[k] || 0) + v * f; }, menor = (k, v) => { if (+v) c[k] = Math.min(c[k] || 9, +v); };
   // Lo que protege solo a quien lo lleva
   if (x.q === 'port' || x.op && x.q === 'def' && !x.saM) return (c.port ||= []).push({ u: e.i, sa: x.sa, saM: x.saM, red: x.red, inv: x.inv, sv: x.sv });
-  mas(x.mHit > 0 ? 'hp' : 'hn', Math.abs(x.mHit || 0)); mas(x.mWound > 0 ? 'wp' : 'wn', Math.abs(x.mWound || 0)); for (const k of ['fMas', 'aMas', 'danoMas', 'hpMas', 'fp', 'mR', 'mWF']) mas(k, +x[k] || 0); mas('mR', +x.mRd || 0); mas(x.d1 ? 'mSave1' : 'mSave', +x.mSave || 0);
-  c.rrHit = Motor.mejorRR(c.rrHit, x.rrHit); c.rrWound = Motor.mejorRR(c.rrWound, x.rrWound); for (const k of ['critHit', 'critWound']) if (+x[k]) c[k] = Math.min(c[k] || 6, +x[k]); if (+x.inv === 7) c.sinInv = 1; else menor('inv', x.inv); for (const k of ['sa', 'saM', 'sv', 'svM', 'ov']) menor(k, x[k]); for (const k of ['minH', 'aSon', 'riesgo']) if (+x[k]) c[k] = Math.max(c[k] || 0, +x[k]);
+  mas(x.mHit > 0 ? 'hp' : 'hn', Math.abs(x.mHit || 0)); mas(x.mWound > 0 ? 'wp' : 'wn', Math.abs(x.mWound || 0)); for (const k of ['fMas', 'aMas', 'danoMas', 'hpMas', 'fp', 'mR', 'mWF', 'mWR']) mas(k, +x[k] || 0); mas('mR', +x.mRd || 0); mas(x.d1 ? 'mSave1' : 'mSave', +x.mSave || 0);
+  c.rrHit = Motor.mejorRR(c.rrHit, x.rrHit); c.rrWound = Motor.mejorRR(c.rrWound, x.rrWound); for (const k of ['critHit', 'critWound']) if (+x[k]) c[k] = Math.min(c[k] || 6, +x[k]); if (+x.inv === 7) c.sinInv = 1; else menor('inv', x.inv); for (const k of ['sa', 'saM', 'sv', 'svM', 'ov']) menor(k, x[k]); for (const k of ['minH', 'aSon', 'riesgo', 'danoFijo']) if (+x[k]) c[k] = Math.max(c[k] || 0, +x[k]);
   if (x.sost && (!c.sost || Motor.media(x.sost) > Motor.media(c.sost))) c.sost = x.sost; for (const k of ['letal', 'dev', 'igcob', 'igmod', 'lanza', 'pesada', 'rrD', 'prec', 'mRie', 'sinArea', 'siMitad']) if (+x[k]) c[k] = 1; if (x.cob) c.sigilo = 1; if (x.red && c.red !== 'mitad') c.red = x.red; if (x.kwMas) c.kwMas = [...(c.kwMas || []), ...x.kwMas];
 }
 // Las reglas de un arma con las que le añade lo que está activo

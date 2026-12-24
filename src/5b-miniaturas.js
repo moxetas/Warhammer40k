@@ -43,9 +43,9 @@ const PESO = { tan: 1, eli: .8, tro: 1, obj: 1.1, rap: .5, per: .6 }, sat = (x, 
 const valor = (l, tam) => { const v = cubre(l, tam); return PAPELES.reduce((s, p) => s + PESO[p] * sat(v[p].r, p), 0); };
 
 // Un ejército con lo que se tiene: se empieza por lo que más aporta por punto y luego se prueba a cambiar piezas
-const topeR = (f, fac, tam) => f.epico ? 1 : tamDe(tam).rep * (esLinea(f, fac) || f.transporte ? 2 : 1);
+const topeR = (f, fac, tam, dest) => topeDe(f, { faccion: fac, dest }, tamDe(tam).rep);
 const entra = (f, fac, casa) => lista(f) && !!f.pts?.length && (cabe(f, fac) || casa && CAOS.includes(f.faccion));
-function comoE(l, fac, tam, casa, dest = []) { const us = l.map((u, i) => ({ k: 'u' + i, f: u.x.id, n: u.n, con: '', fase: '' })); const e = { nombre: '', faccion: fac, tam, casa: !!casa, dest, sg: '', notas: [], unidades: us }; juntaL(e); return e; }
+function comoE(l, fac, tam, casa, dest = []) { const us = l.map((u, i) => ({ k: 'u' + i, f: u.x.id, n: u.n, con: '', fase: '' })), e = { nombre: '', faccion: fac, tam, casa: !!casa, dest, sg: '', notas: [], unidades: us }; for (const u of us) { const m = obliga(F.get(u.f), e); if (m) u.mejora = { n: m.n, p: m.p || 0 }; } juntaL(e); return e; }
 // A quién acompaña cada personaje y quién es el Señor de la Guerra
 function juntaL(e) {
   const fac = e.faccion, X = u => F.get(u.f), nom = u => precioF(X(u), u.n, fac), ps = e.unidades.filter(u => esPers(X(u))).sort((a, b) => nom(b) - nom(a)), lib = { l: new Set(), a: new Set() };
@@ -54,9 +54,9 @@ function juntaL(e) {
 }
 // fij: fichas que tienen que ir sí o sí
 function haz(col, fac, tam, casa, fij = [], dest = []) {
-  const T = Object.entries(col).map(([id, n]) => ({ x: F.get(id), n })).filter(o => o.x && entra(o.x, fac, casa) && o.n >= tams(o.x)[0]), t0 = performance.now(); if (!T.length) return null;
-  const pz = T.flatMap(o => tams(o.x).filter(s => s <= o.n).map(s => ({ x: o.x, n: s, o }))), pts = l => { const c = {}; return l.reduce((s, u) => s + precioF(u.x, u.n, fac, c[u.x.id] = (c[u.x.id] || 0) + 1), 0); };
-  const cab = l => { const c = new Map(), m = new Map(); for (const u of l) { c.set(u.o, (c.get(u.o) || 0) + 1); m.set(u.o, (m.get(u.o) || 0) + u.n); } for (const [o, k] of c) if (k > topeR(o.x, fac, tam) || m.get(o) > o.n) return false; return pts(l) <= tam; };
+  const T = Object.entries(col).map(([id, n]) => ({ x: F.get(id), n })).filter(o => o.x && entra(o.x, fac, casa) && o.n >= tams(o.x)[0]).map(o => ({ ...o, ob: obliga(o.x, { faccion: fac, dest })?.p || 0 })), t0 = performance.now(); if (!T.length) return null;
+  const pz = T.flatMap(o => tams(o.x).filter(s => s <= o.n).map(s => ({ x: o.x, n: s, o }))), pts = l => { const c = {}; return l.reduce((s, u) => s + precioF(u.x, u.n, fac, c[u.x.id] = (c[u.x.id] || 0) + 1) + (u.o?.ob || 0), 0); };
+  const cab = l => { const c = new Map(), m = new Map(); for (const u of l) { c.set(u.o, (c.get(u.o) || 0) + 1); m.set(u.o, (m.get(u.o) || 0) + u.n); } for (const [o, k] of c) if (k > topeR(o.x, fac, tam, dest) || m.get(o) > o.n) return false; return pts(l) <= tam; };
   const memo = new Map(), lim = l => { const k = l.map(u => u.x.id + u.n).sort().join(); if (!memo.has(k)) memo.set(k, revisar(comoE(l, fac, tam, casa, dest), tam).r.filter(x => !/Señor de la Guerra/.test(x)).length); return memo.get(k); };
   const nota = l => valor(l, tam) + 1.6 * pts(l) / tam - (l.some(u => esPers(u.x)) ? 0 : .8); let l = [], v = 0;
   for (const id of fij) { const u = pz.filter(q => q.x.id === id && cab([...l, q])).at(-1); if (u && !lim([...l, u]) ) l = [...l, u]; } const nf = l.length; v = l.length ? nota(l) : 0;
