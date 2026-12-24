@@ -123,6 +123,7 @@ function duelo() {
   ${auto.length ? `<div class="ctx uno"><p class="nota">La app ya lo cuenta sola:</p>${auto.map(e => `<p>${ef(e, e.lado === 'de' ? ` <small>(defiende)</small>` : '')}</p>`).join('')}</div>` : ''}
   ${man.length ? `<div class="ctx uno"><p class="nota">Marcad lo que se cumpla:</p>${man.map(chk).join('')}</div>` : ''}${est.length ? `<div class="ctx uno"><p class="nota">Estratagemas que cambian este ataque${bt ? ' (el PM se resta solo)' : ''}:</p>${est.map(chk).join('')}</div>` : ''}
   <details class="ctx" style="display:block" id="mas" ${S.abM ? 'open' : ''}><summary>Otros modificadores a mano${nMan ? ` (${nMan})` : ''}</summary><div class="grid4 ancha">${MODI.map(([k, t, o]) => `<label>${t}<select data-man="${k}">${o.map(([v, n]) => `<option value="${v}" ${(S.man[k] ?? o[0][0]) == v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}${md === 'd' ? `<label>Disparos preventivos<select data-x="over"><option value="">no</option><option value="1" ${S.ctx.over ? 'selected' : ''}>sí: solo con 6</option></select></label>` : ''}</div></details>
+  ${calculoHTML(sc, P)}
   <div class="accion"><p id="prev"></p><button class="pri" id="guiado">Atacar paso a paso</button><button id="tirar">Que la app tire todo</button></div><div id="res" class="res"></div>${mortalesHTML(sc)}`;
 }
 function prev() {

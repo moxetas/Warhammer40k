@@ -29,7 +29,8 @@ const red = () => ir(true), tabAct = aqui;
 addEventListener('hashchange', ir); addEventListener('fm-instalar', () => { if (aqui() === 'inicio' && !escribe()) red(); });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value, num = x => x === '' || isNaN(+x) ? x : +x;
-  if (d.x) { S.ctx[d.x] = v; suelta(); red(); } else if (d.man) { S.man[d.man] = num(v); suelta(); red(); } else if (d.on) { S.on[d.on] = v; suelta(); red(); }
+  if (d.cs) { S.cs = arr(S.cs).filter(x => x !== d.cs); if (v) S.cs.push(d.cs); red(); } else if (d.mn) ponCol({ [d.mn]: Math.max(0, ent(v)) }); else if (t.id === 'mf') { S.mf = v; persistir(); listaM(); } else if (t.id === 'cf') { S.cf = v; red(); } else if (t.id === 'ct') { S.ct = +v; red(); } else if (t.id === 'cc') { S.cc = v; red(); }
+  else if (d.x) { S.ctx[d.x] = v; suelta(); red(); } else if (d.man) { S.man[d.man] = num(v); suelta(); red(); } else if (d.on) { S.on[d.on] = v; suelta(); red(); }
   else if (t.id === 'mi-nom') { const u = yo(), n = v.trim(); if (u && n) guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, nombre: n.slice(0, 24) }).then(red); }
   else if (t.id === 'atU' || t.id === 'deU') { ponU(t.id === 'deU' ? 1 : 0, +v); red(); }
   else if (d.le) { S.libE[d.le] = v; const ids = v[0] === '@' ? deFac(v.slice(1)).map(f => f.id) : v ? E.get(v).unidades.map(u => u.f).filter(i => lista(F.get(i))) : null, a = S.lib[d.le].f; if (!ids || ids.length) elegirL(+d.le, !ids || ids.includes(a) ? a : ids[0]); else { S.libE[d.le] = ''; aviso('Ese ejército no tiene unidades con la ficha completa'); } red(); }
@@ -40,9 +41,9 @@ document.addEventListener('change', e => {
   else if (d.aco != null) { if (v === '') return; for (const k of escuadra(S.bat.u, +v)) S.bat.u[k].acob = true; subirBat(); red(); }
   else if (t.id === 'cq') S.cq = +v; else if (t.id === 'fav') { S.fav = v; red(); } else if (t.id === 'fac') { S.fac = v; lis(); persistir(); } else if (t.id === 'est') { S.est = v; red(); } else if (t.id === 'u-f') tam(); else if (t.id === 'pgs') location.replace('#pagina-' + v);
 });
-document.addEventListener('input', e => { const t = e.target; if (t.id === 'fil') { S.fil = t.value; lis(); persistir(); } else if (t.id === 'cxq') { S.cxq = t.value; listaCx(); persistir(); } else if (t.id === 'cxf') { S.cxf = t.value; listaLibro(); persistir(); } else if (t.dataset.e && S.borr) { campo(t.dataset.e, t.value); persistir(); } else if (t.id === 'u-n') tam(1); });
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'fil') { S.fil = t.value; lis(); persistir(); } else if (t.id === 'mq') { S.mq = t.value; listaM(); persistir(); } else if (t.id === 'cxq') { S.cxq = t.value; listaCx(); persistir(); } else if (t.id === 'cxf') { S.cxf = t.value; listaLibro(); persistir(); } else if (t.dataset.e && S.borr) { campo(t.dataset.e, t.value); persistir(); } else if (t.id === 'u-n') tam(1); });
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (/^d-/.test(e.target.id)) anota(); else if (e.target.id === 'mm') $('#mmok').click(); else if (e.target.id === 'nu-nom') $('#nuevoU').click(); else if (e.target.id === 'g-cod') $('#entraG').click(); });
-document.addEventListener('toggle', e => { const t = e.target, o = t.open, k = { mas: 'abM', masarmas: 'abA', mort: 'abH', fuera: 'abF', ajus: 'abJ' }[t.id]; if (k) S[k] = o; else if (t.dataset?.cu) abreCx(t); else if (/^pd\d$/.test(t.id)) (S.abP ||= [])[t.id[2]] = o; else if (/^es\d$/.test(t.id)) (S.abS ||= [])[t.id[2]] = o; else if (t.classList?.contains('uni')) { const u = t.id.slice(4); if (o) S.abU = u; else if (S.abU === u) S.abU = ''; } }, true);
+document.addEventListener('toggle', e => { const t = e.target, o = t.open, k = { mas: 'abM', masarmas: 'abA', mort: 'abH', fuera: 'abF', ajus: 'abJ', fijas: 'abJF' }[t.id]; if (k) S[k] = o; else if (t.dataset?.cu) abreCx(t); else if (/^pd\d$/.test(t.id)) (S.abP ||= [])[t.id[2]] = o; else if (/^es\d$/.test(t.id)) (S.abS ||= [])[t.id[2]] = o; else if (t.classList?.contains('uni')) { const u = t.id.slice(4); if (o) S.abU = u; else if (S.abU === u) S.abU = ''; } }, true);
 const resumen = (f, n) => ({ unidad: f.nombre, ...n, perfiles: f.modelos.map(m => Object.fromEntries(perfil(m))), armas: f.ataques.map(a => `${a.n}: ${linea(a)}${a.kw?.length ? ' [' + a.kw.map(kwES).join(', ') + ']' : ''}`), habilidades: f.hab.map(h => `${h.n}: ${h.t}`), basicas: f.basicas });
 async function pide(t, texto) {
   const p = $('#ia'); t.disabled = true; p.innerHTML = '<p class="tir" style="white-space:pre-wrap">Pensando…</p>'; const q = p.firstChild;
@@ -52,7 +53,8 @@ function cambiaLado(j) { const a = S.atU, d = S.deU, us = S.bat.u; if (j === S.a
 const seguro = (t, txt) => { if (t.dataset.ok) return true; t.dataset.ok = 1; t.textContent = txt; t.classList.add('pri'); return false; };
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset, h = location.hash.slice(1), b = S.bat, dd = +d.d;
-  if (d.modo) { S.modo = d.modo; S.nAt = {}; suelta(); red(); }
+  if (d.mi) mando(d.mi, dd); else if (d.ct) { S.ct = +d.ct; red(); scrollTo(0, 0); } else if (d.mt) { S.mt = d.mt; red(); if (t.closest('#mt')) scrollTo(0, 0); } else if (d.mfa != null) { S.mf = d.mfa; red(); } else if (d.todo) todoDe(d.todo); else if (d.comp) { await ponCol({ [d.comp]: (colDe(S.yo)[d.comp] || 0) + +d.n }); aviso('Apuntada en tus miniaturas'); }
+  else if (d.modo) { S.modo = d.modo; S.nAt = {}; suelta(); red(); }
   else if (d.mo) { S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; suelta(); red(); }
   else if (d.fa) { S.fac = d.fa; red(); scrollTo(0, 0); }
   else if (d.pg) location.replace('#pagina-' + d.pg); else if (d.est) { S.est = d.est; location.hash = 'estrategia'; }
@@ -101,6 +103,8 @@ document.addEventListener('click', async e => {
     case 'nuevabat': case 'salirB': enviar(); limpia(); S.bat = null; S.bid = ''; S.sb = null; persistir(); dondeYo(); location.hash === '#batalla' ? ir() : location.hash = 'batalla'; scrollTo(0, 0); break;
     case 'borraB': if (!seguro(t, 'Pulsa otra vez para borrarla')) break; { const id = S.bid; S.pend = false; limpia(); S.bat = null; S.bid = ''; await guardar('batallas', { id, borrado: true }); dondeYo(); ir(); } break;
     case 'apunto': S.apunto = b.id; red(); break;
+    case 'haz': { const f = facC(), m = S.ct || 1000, { h: q } = aconseja(f, m, !!S.cc && CAOS.includes(f)); if (q.l.length) await guardaL(q.e, `${f} ${mil(m)}`, 'Hecho por la app con tus miniaturas. Es un consejo: cámbialo a tu gusto.'); break; }
+    case 'traeE': { const e = E.get($('#tr-e').value), c = colDe(S.yo), m = {}; for (const u of e.unidades) if (F.has(u.f)) m[u.f] = (m[u.f] || 0) + u.n; for (const k in m) m[k] = Math.max(m[k], c[k] || 0); await ponCol(m); aviso('Apuntadas en tus miniaturas'); break; }
     case 'nuevoU': nuevoUsuario(); break;
     case 'otroU': S.yo = ''; S.pre.j = ['', '']; persistir(); dondeYo(); ir(); break;
     case 'quitaU': if (!seguro(t, 'Pulsa otra vez para quitarlo')) break; if (await guardar('usuarios', { id: h.slice(8), borrado: true })) location.hash = 'inicio'; break;

@@ -106,7 +106,7 @@ const Motor = (() => {
   }
   // Heridas mortales sueltas: de una en una y pasan de miniatura en miniatura
   function mortales(m, k, r, SAs, log) { const o = orden(m); for (let j = 0; j < k; j++) { const i = toca(m, o); if (i < 0) break; const s = SAs?.[i]; if (s) { const v = d6(r), ok = v >= s; log?.push({ v, ok }); if (ok) continue; } quita(m, i, 1); } }
-  function pronostico(ps, m0, e, N = 1500) { let k = 0, b = 0; const n0 = vivas(m0); for (let i = 0; i < N; i++) { const m = copia(m0); ps.forEach((p, j) => seguir(p, m, j ? { paso: 0 } : e, Math.random)); const v = vivas(m); if (!v) k++; b += n0 - v; } return { destruye: k / N, bajas: b / N }; }
+  function pronostico(ps, m0, e, N = 1500, r = Math.random) { let k = 0, b = 0; const n0 = vivas(m0); for (let i = 0; i < N; i++) { const m = copia(m0); ps.forEach((p, j) => seguir(p, m, j ? { paso: 0 } : e, r)); const v = vivas(m); if (!v) k++; b += n0 - v; } return { destruye: k / N, bajas: b / N }; }
   function simular(ps, bl, N = 3000) {
     const m0 = mesa(bl), n = vivas(m0), h = new Array(n + 1).fill(0), t = { ataques: 0, impactos: 0, heridas: 0, sinSalvar: 0 }; let dano = 0, per = 0; const ip = m0.g.findIndex(g => g.per && g.v);
     for (let i = 0; i < N; i++) { const m = copia(m0); for (const p of ps) if (p.n) seguir(p, m, { paso: 0 }, Math.random, t); h[n - vivas(m)]++; dano += m.dano; if (ip >= 0 && !m.g[ip].v) per++; }

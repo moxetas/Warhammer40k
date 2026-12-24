@@ -5,6 +5,8 @@ const volcar = (us, bl, m) => bl.g.forEach((g, i) => { const x = m.g[i]; us[g.u]
 // El ataque de una batalla va dentro de la propia batalla: lo ven todos los móviles y cualquiera puede apuntar los dados que le tocan
 const APA = () => alm?.apa || 'este', mio = T => !T?.bat || T.ap === APA(), ajeno = () => { const T = S.bat?.tir; return enBat() && T && !T.fin && !mio(T) ? T : null; };
 const suelta = () => { const T = S.tir; if (T?.bat && !T.fin) { if (!mio(T)) return; if (S.bat?.tir?.id === T.id) { S.bat.tir = null; subirBat(); } } if (T?.bat) S.visto = T.id; S.tir = null; };
+// Azar con semilla: el pronóstico de un paso sale igual en todos los móviles y al repintar
+const semilla = s => { let h = 9; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 1597334677) + 1 | 0; return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const clave = T => T ? T.id + ':' + (T.v || 0) : ''; let pintado = '';
 const limpia = () => { suelta(); Object.assign(S, { nAt: {}, ctx: {}, man: {}, on: {}, pac: '', ant: null, mres: null }); };
 // Cómo estaban las unidades y los puntos de mando, para poder deshacer sin tocar lo demás
@@ -114,7 +116,7 @@ function umbral() {
     if (e.paso === 2) { const c = p.dev ? Math.round(k * parte(p.critW, p.necW)) : 0; return { paso: 3, her: e.solas + k - c, mort: c }; }
     return { paso: 4, her: e.her, pasan: k, mort: e.mort, ord: e.ord };
   };
-  const cae = k => Motor.pronostico(ps, T.m, con(k), 400).destruye >= .5;
+  const cae = k => Motor.pronostico(ps, T.m, con(k), 400, semilla(clave(T) + k)).destruye >= .5;
   if (!cae(n)) return null; let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; cae(m) ? b = m : a = m + 1; } return a;
 }
 function pasoHTML() {
@@ -125,7 +127,7 @@ function pasoHTML() {
   else if (T.pre === 'riesgo') { arma = 'Armas de riesgo'; X = [`${A} tira ${nd(T.rie)} por sus armas De riesgo`, `Cada <b>1 o 2</b> hace ${uno(danoRie(), 'herida mortal', 'heridas mortales')} a ${esc(T.nA)}.`, 'Cuántos 1 y 2 han salido']; }
   else {
     const g = T.m.g, i = Motor.toca(T.m, e.ord || Motor.orden(T.m, p.prec)), G = p.gs[i], nom = esc(T.bl.g[i].nom), varios = g.filter(x => x.v).length > 1, H = g[i].H, cu = Math.ceil(H / Math.max(1, Motor.media(p.D) + p.dMas - (G.red === '1' ? 1 : 0)));
-    const rr = x => x === 'todo' ? ' Repetid los fallos una vez.' : x === 'unos' ? ' Repetid los 1 una vez.' : '', um = e.paso > 0 && e.paso < 4 ? umbral() : 0, pr = Motor.pronostico(T.ps.slice(T.gi), T.m, e);
+    const rr = x => x === 'todo' ? ' Repetid los fallos una vez.' : x === 'unos' ? ' Repetid los 1 una vez.' : '', um = e.paso > 0 && e.paso < 4 ? umbral() : 0, pr = Motor.pronostico(T.ps.slice(T.gi), T.m, e, 1500, semilla(clave(T)));
     const una = Motor.vivas(T.m) === 1, obj = una ? 'destruirlo' : 'destruir la unidad entera', meta = (s, t) => um === null ? `Ni sacándolos todos es probable ${obj}: aquí se busca hacer daño.` : um === 0 ? `Con lo que queda por tirar ya es probable ${obj}.` : `<strong>Para ${obj} necesitáis ${uno(um, s, t)} o más.</strong>`;
     const cada = una && H > 1 ? `Le quedan ${g[i].r} H.` : `Cada baja pide ${cu === 1 ? '1 herida' : `unas ${cu} heridas`} sin salvar.`, dano = `<b>${esc(p.D)}</b>${p.fusion ? ` más ${esc(p.fusion)} por Fusión` : ''}${p.dMas ? ` más ${p.dMas}` : ''}`, trasD = `${p.rrD ? ' Podéis repetir la tirada de daño.' : ''}${G.red ? ` Apuntad ya ${G.red === 'mitad' ? 'la mitad, hacia arriba' : '1 menos (mínimo 1)'}.` : ''}${G.SA ? ` ${D} ignora cada punto con <b>${G.SA}+</b> (No hay dolor): apuntad lo que quede.` : ''}`;
     arma = `${p.n} × ${p.nombre}${T.ps.length > 1 ? `, arma ${T.gi + 1} de ${T.ps.length}` : ''}`; pie = `<p>De aquí al final ${una ? '' : `lo normal son <b>${num(pr.bajas)}</b> bajas y `}hay un <b>${pct(pr.destruye)}</b> de ${obj}.</p>`;
@@ -138,6 +140,7 @@ function pasoHTML() {
       () => [`${A} tira el daño de las devastadoras`, `${uno(e.mort, 'herida devastadora', 'heridas devastadoras')} sin salvación: cada una hace ${dano} de daño y mata como mucho a una miniatura.${trasD}`, e.mort === 1 ? 'Daño' : 'Daño de cada una, separado por espacios']
     ][e.paso]();
   }
+  if (T.bat && miro()) return `<div class="tir ahora"><p class="nota">${esc(arma)}</p><h3>${X[0]}</h3><p>${X[1]}</p>${pie}</div>`;
   return `<div class="tir ahora"><p class="nota">${esc(arma)}${toca ? ' <b class="tetoca">Te toca tirar</b>' : ''}</p><h3>${X[0]}</h3><p>${X[1]}</p>
   <div class="fila"><label class="crece">${X[2]}<input id="d-ok" inputmode="${!T.pre && e.paso > 3 ? 'text' : 'numeric'}" autocomplete="off"></label>${X[3] ? `<label class="crece">De ellos, ${X[3] === 6 ? 'seises' : X[3] + ' o más'}<input id="d-cr" inputmode="numeric" autocomplete="off" placeholder="0"></label>` : ''}</div>
   <div class="fila" style="margin-top:10px"><button class="pri" id="anotar">Apuntar mis dados</button><button id="tirapaso">Que tire la app</button><button id="tiraresto">Tirar todo lo que queda</button></div>${pie}${T.bat ? '<button id="cancelaT" class="modo">Cancelar este ataque</button>' : ''}</div>`;
@@ -156,12 +159,12 @@ function acaba() {
 const anotaLog = t => { S.bat.log.unshift(`Ronda ${S.bat.ronda}. ${t}`); S.bat.log.length = Math.min(S.bat.log.length, 80); };
 function pintarRes() {
   const T = S.tir, vivo = $('#vivo'), res = $('#res'), otroM = !!T?.bat && !mio(T); if (vivo) vivo.innerHTML = ''; if (res) res.innerHTML = ''; const el = otroM ? vivo : res; pintado = clave(T); if (!el || !T || T.bat !== enBat()) return;
-  const cab = otroM ? `<h2>${esc(S.bat.j[T.us[T.at].j].nom)} ataca</h2><p class="nota">${esc(T.nA)} contra ${esc(T.nD)}. Cualquiera de los dos puede apuntar los dados desde su móvil.</p>` : '';
+  const cab = otroM ? `<h2>${esc(S.bat.j[T.us[T.at].j].nom)} ataca</h2><p class="nota">${esc(T.nA)} contra ${esc(T.nD)}.${miro() ? '' : ' Cualquiera de los dos puede apuntar los dados desde su móvil.'}</p>` : '';
   const hist = [...T.log].reverse().map(g => `<div class="tir"><h3>${esc(g.arma)}</h3><div class="dl">${g.l.map(x => `<div>${esc(x.titulo)}</div><div>${x.dados?.length ? caras(x.dados, x.mal) : ''}<small>${esc(x.texto)}</small></div>`).join('')}</div></div>`).join('');
   if (!T.fin) return el.innerHTML = cab + pasoHTML() + hist;
   const b = Motor.vivas(T.m0) - Motor.vivas(T.m), q = quedan(T), otro = T.bat && S.bat.fase === 4 ? S.bat.j[1 - S.atJ].nom : '';
   el.innerHTML = cab + `<p class="vere">${!q ? Motor.vivas(T.m0) > 1 ? 'Unidad destruida' : 'Destruido' : b ? bajasT(b) : T.m.dano ? 'Herida, pero en pie' : 'Sin daño'}</p><p>${T.m.dano} de daño${q ? `. Quedan: ${esc(q)}` : ''}.${T.bat ? ' Ya está apuntado en la batalla.' : ''}${T.cae ? ' <b>Ha caído un Señor de la Guerra.</b>' : ''}</p>
-  <div class="fila">${T.bat && otroM ? '<button id="vistoT">Visto</button>' : T.bat ? `<button class="pri" id="otro">${otro ? 'Otro ataque mío' : 'Siguiente ataque'}</button>${otro ? `<button class="pri" data-aj="${1 - S.atJ}">Le toca a ${esc(otro)}</button>` : ''}` : T.aplicado ? '' : '<button id="aplicar">Dejar las bajas puestas</button><button id="repetir">Repetir desde el principio</button>'}${S.ant || T.antes ? '<button id="deshacer">Deshacer</button>' : ''}</div>${hist}<p class="nota">Hueso: éxito. Oro: crítico. Rojo: herida que entra. Borde discontinuo: dado repetido.</p>`;
+  <div class="fila">${T.bat && miro() ? '' : T.bat && otroM ? '<button id="vistoT">Visto</button>' : T.bat ? `<button class="pri" id="otro">${otro ? 'Otro ataque mío' : 'Siguiente ataque'}</button>${otro ? `<button class="pri" data-aj="${1 - S.atJ}">Le toca a ${esc(otro)}</button>` : ''}` : T.aplicado ? '' : '<button id="aplicar">Dejar las bajas puestas</button><button id="repetir">Repetir desde el principio</button>'}${(S.ant || T.antes) && !(T.bat && miro()) ? '<button id="deshacer">Deshacer</button>' : ''}</div>${hist}<p class="nota">Hueso: éxito. Oro: crítico. Rojo: herida que entra. Borde discontinuo: dado repetido.</p>`;
 }
 
 // ---- Heridas mortales: habilidades de la ficha, granadas y embestidas
