@@ -17,7 +17,7 @@ const sitio = {}, VUELVE = /^(inicio|miniaturas|batalla|combate|fichas|codex|eje
 try { history.scrollRestoration = 'manual'; } catch {}
 const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
 function ir(mant) {
-  luego = false; const dentro = quienSoy(); $('#nav').hidden = !dentro; if (!dentro) { ult = null; entraU(); return pintaCab(); }
+  luego = false; const dentro = quienSoy(); $('#nav').hidden = !dentro; if (!dentro) { ult = null; const puesto = ['nu-nom', 'g-cod'].map(i => [i, $('#' + i)?.value]); entraU(); for (const [i, v] of puesto) if (v && $('#' + i)) $('#' + i).value = v; return pintaCab(); }
   const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
   if (ult && ult !== h) sitio[ult] = scrollY; abriendo = false;
   // Desde la lista se entra siempre por arriba
@@ -146,7 +146,7 @@ async function arrancar(d) {
     ir(); c.use('sample').then(async s => { sample = s; fotosOK = s && (await s.limits().catch(() => null))?.images || null; if (s && /^(editar|nueva)/.test(aqui()) && !$('#txt')?.value) red(); if (s) for (const q of ['#consejo', '#imp', '#ayuda', ...(S.rgq ? ['#duda'] : [])]) if ($(q)) $(q).hidden = false; }).catch(() => {});
     const db = await c.use('db').catch(() => null); if (db) alm = deClaude(db);
   }
-  if (!alm) { let g = ''; try { g = web && localStorage.getItem('fm-grupo') || ''; } catch {} let pT = 0; alm = await Red.abre(g, { alCambiar: () => { clearTimeout(pT); pT = setTimeout(() => { pintaCab(); if (!$('#nav').hidden === !quienSoy() || $('#busca')) { if (!escribe()) ir(); } }, 60); } }); }
+  if (!alm) { let g = ''; try { g = web && localStorage.getItem('fm-grupo') || ''; } catch {} let pT = 0; alm = await Red.abre(g, { alCambiar: () => { clearTimeout(pT); pT = setTimeout(() => { pintaCab(); if (!$('#nav').hidden === !quienSoy() || $('#busca')) repinta(); }, 60); } }); }
   const tarda = setTimeout(() => aviso('No llego a los datos guardados; lo que ves puede no estar al día'), 10000), cols = Object.keys(nube), T = x => JSON.stringify(x);
   for (const col of cols) alm.oye(col, (l, cache) => {
     if (!cache) { listo[col] = true; if (cols.every(k => listo[k])) clearTimeout(tarda); } const a = nube[col], igual = Object.keys(l).length === Object.keys(a).length && Object.keys(l).every(k => T(l[k]) === T(a[k])); if (igual && col !== 'batallas') return; nube[col] = l;
