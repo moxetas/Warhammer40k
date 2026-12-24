@@ -1,4 +1,4 @@
-// ---- Códex: todas las unidades de los PDF, para consultarlas en la partida. data/codex.json es el índice y data/codex/*.json, tus archivos tal cual
+// ---- Códex: todas las unidades de los PDF, para consultarlas en la partida. data/codex.json es el índice y data/codex/*.json, los datos tal cual
 const cx = {};
 let abriendo = false;
 // Llama a fn cuando están esos datos. Mientras llegan, lo dice y vuelve a pintar al tenerlos
