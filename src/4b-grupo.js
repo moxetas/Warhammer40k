@@ -7,6 +7,7 @@ const quienSoy = () => !!S.yo && (U.has(S.yo) || !listo.usuarios || !!alm?.cod &
 const estadoT = () => { if (!alm?.red) return ''; if (!alm.cod) return 'Sin grupo: lo que hagas se queda en este móvil.'; const e = alm.estado(); return !e.n ? 'Sin conexión con el grupo. Puedes seguir: se enviará todo al volver.' : !e.dia ? 'Poniéndose al día con el grupo…' : 'Conectado con el grupo.'; };
 const estadoC = () => !alm?.red ? 'ok' : !alm.cod ? 'no' : alm.estado().n ? alm.estado().dia ? 'ok' : 'va' : 'no', enLinea = id => (alm?.gente?.() || []).some(x => x.u === id);
 function pintaCab() {
+  vistete(); aspectoDeAntes();
   const q = $('#quien'); if (q) { q.hidden = !quienSoy(); if (quienSoy()) q.innerHTML = `${ins(soyYo())}<span>${esc(soyYo().nombre)}</span><i class="luz ${estadoC()}"></i><span class="ov">${esc(estadoT())}</span>`; }
   const e = $('#estado'); if (e) e.textContent = estadoT(); const g = $('#gente'); if (g) g.innerHTML = genteHTML(); const s = $('#siguen'); if (s && S.bat) s.textContent = siguenT(); llamada();
 }
@@ -56,7 +57,8 @@ function traeMio() {
       // Lo que ya esté en el grupo no se toca: puede llevar cambios
       for (const f of arr(o.fichas)) if (!nube.fichas[f.id] && !await guardar('fichas', f)) return;
       for (const e of arr(o.ejercitos)) if (!nube.ejercitos[e.id] && !await guardar('ejercitos', { ...e, uid: S.yo, jugador: soyYo().nombre })) return;
-      localStorage.removeItem('fm-mio'); repinta(); aviso(`${txt(o.n)}: ya tienes aquí tus ejércitos`);
+      const ap = limpiaAp(o.ap), yoU = nube.usuarios[S.yo]; if (ap && yoU && !apDe(S.yo) && !await guardar('usuarios', { ...yoU, id: S.yo, ap })) return;
+      localStorage.removeItem('fm-mio'); vistete(); repinta(); aviso(`${txt(o.n)}: ya lo tienes aquí, con tus ejércitos y tus colores`);
     } catch { aviso('No he podido traer tus ejércitos. Vuelve a abrir tu enlace'); }
   }, 500);
 }
@@ -72,13 +74,16 @@ async function ponFac(x) { const u = yo(); if (!u) return; if (!await guardar('u
 // ---- Inicio
 const facsDe = uid => { const m = new Map(); for (const [f, n] of Object.entries(colDe(uid))) { const x = F.get(f); if (x) m.set(x.faccion, (m.get(x.faccion) || 0) + ptsCol(x, n)); } return [...m].sort((a, b) => b[1] - a[1]); };
 const resumenU = uid => { const f = facsDe(uid), e = suyosDe(uid).length, p = f.reduce((s, x) => s + x[1], 0); return [p && `${mil(p)} puntos en miniaturas (${f.slice(0, 2).map(x => x[0]).join(', ')}${f.length > 2 ? ` y ${f.length - 2} más` : ''})`, e && uno(e, 'ejército', 'ejércitos')].filter(Boolean).join(' · ') || (U.get(uid)?.fac ? `Lleva ${U.get(uid).fac}` : 'Todavía no ha apuntado nada'); };
-const genteHTML = () => miembros().map(u => `<a class="pers" href="#jugador-${esc(u.id)}">${ins(u)}<span><b>${esc(u.nombre)}${u.id === S.yo ? ' (tú)' : ''}</b><small>${esc(resumenU(u.id))}</small></span>${u.id === S.yo || enLinea(u.id) ? '<em>conectado</em>' : ''}</a>`).join('');
+// Con emblema propio se ve su emblema; si no, su letra
+const insE = u => { const ap = apDe(u.id); return ap?.e ? `<svg class="ins" viewBox="-50 -50 100 100" aria-hidden="true" style="background:${colDeAp(ap)?.cab || 'var(--cab)'}">${embSVG(ap)}</svg>` : ins(u); };
+const genteHTML = () => miembros().map(u => `<a class="pers" href="#jugador-${esc(u.id)}">${insE(u)}<span><b>${esc(u.nombre)}${u.id === S.yo ? ' (tú)' : ''}</b><small>${esc([apDe(u.id)?.n, resumenU(u.id)].filter(Boolean).join(' · '))}</small></span>${u.id === S.yo || enLinea(u.id) ? '<em>conectado</em>' : ''}</a>`).join('');
 function inicio() {
   const u = soyYo(), l = batsDe(false), mis = Object.values(colDe(u.id)).reduce((s, n) => s + n, 0), pts = facsDe(u.id).reduce((s, x) => s + x[1], 0), ej = suyosDe(u.id);
   main.innerHTML = `<h2>Hola, ${esc(u.nombre)}</h2><p class="nota" id="estado">${esc(estadoT())}</p>
   ${l.length ? `<h3 style="margin-top:14px">Batallas en marcha</h3><div class="tbs">${l.map(tarjetaB).join('')}</div>` : ''}
   <a class="gr1" href="#${mis || facMia() ? 'miniaturas' : 'mi-faccion'}"><span><b>${mis || facMia() ? `Mi ejército${facMia() || facsDe(u.id)[0] ? ': ' + esc(facMia() || facsDe(u.id)[0][0]) : ''}` : 'Monta tu ejército'}</b><small>${mis ? `${uno(mis, 'miniatura', 'miniaturas')}. Qué comprar y cómo potenciarlo` : facMia() ? 'Apunta las unidades que ya tienes' : 'Elige facción y apunta las unidades que ya tienes'}</small></span>${mis ? `<span class="n">${mil(pts)}<small>puntos</small></span>` : ''}</a>
   <div class="rej ini"><a href="#ejercitos"><b>Listas para jugar</b><small>${ej.length ? `Tienes ${ej.length}` : 'Haz una con tus unidades'}</small></a><a href="#batalla"><b>Nueva batalla</b><small>Tu ejército contra el de otro, turno a turno</small></a><a href="#combate"><b>Una unidad contra otra</b><small>Qué dados tienen que salir, sin empezar batalla</small></a></div>
+  <a class="per2" href="#aspecto"><i></i><i></i><i></i><span><b>Personaliza tu app</b><small>${apDe(u.id) ? 'Cambia el nombre, los colores o el emblema' : 'Ponle tu nombre, tus colores y tu emblema'}</small></span></a>
   <h3 style="margin-top:26px">${alm?.cod ? 'Vuestro grupo' : 'Jugadores'}</h3><div id="gente">${genteHTML()}</div>
   ${alm?.cod ? `<div class="fila" style="margin-top:12px"><button class="pri" id="invita">Pasar el enlace a un colega</button></div><p class="nota">O que abran la app y pongan este código: <span class="cod">${esc(alm.cod)}</span></p>` : ''}
   ${web && !web.puesta ? `<section class="ed" style="margin-top:18px"><h3>Tenerla como una app</h3>${web.iOS ? '<p>En Safari toca el botón de compartir y elige «Añadir a pantalla de inicio». El icono ya entra con tu nombre.</p>' : `<p>${web.puede() ? 'Se instala en un momento y abre también sin conexión.' : 'En Chrome toca los tres puntos y elige «Instalar aplicación».'}</p>${web.puede() ? '<button id="instala">Instalar en este móvil</button>' : ''}`}</section>` : ''}
@@ -86,9 +91,10 @@ function inicio() {
   <div class="fila" style="margin-top:12px"><a class="btn" href="#mi-faccion">Cambiar mi facción</a><button id="otroU">No soy ${esc(u.nombre)}: cambiar</button>${web?.codex ? '<button id="bajacx">Guardar el Códex para usarlo sin conexión</button>' : ''}</div><p class="nota" id="cxprog" aria-live="polite"></p>
   ${web ? `${alm?.cod ? `<p class="nota">Código del grupo: <b>${esc(alm.cod)}</b>. Solo entra quien lo tenga: no lo pongáis en sitios públicos.</p>` : ''}<div class="fila"><label class="crece">${alm?.cod ? 'Pasar a otro grupo' : 'Entrar en un grupo'}: pega su enlace<input id="g-cod" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button id="entraG" style="align-self:flex-end">Entrar</button>${alm?.cod ? '' : '<button id="creaG" style="align-self:flex-end">Crear un grupo</button>'}</div>` : ''}</details>`;
 }
+const perfCab = u => { const ap = apDe(u.id); return ap?.e || ap?.n ? `<div class="perf"><svg viewBox="-50 -50 100 100" aria-hidden="true">${embSVG(ap)}</svg><div><h2>${esc(ap.n || u.nombre)}</h2>${ap.n ? `<b>${esc(u.nombre)}</b>` : ''}</div></div>` : `<h2>${ins(u)}${esc(u.nombre)}</h2>`; };
 function jugador(id) {
   const u = U.get(id); if (!u) return main.innerHTML = '<p>Esa persona no está en el grupo.</p><a href="#inicio">Volver al inicio</a>'; const e = suyosDe(id), c = Object.entries(colDe(id)).filter(([f]) => F.has(f)), g = new Map(); for (const [f, n] of c) { const x = F.get(f); g.set(x.faccion, [...(g.get(x.faccion) || []), [x, n]]); }
-  main.innerHTML = `<a class="btn volver" href="#inicio">Inicio</a><h2>${ins(u)}${esc(u.nombre)}</h2><p class="nota">${esc(resumenU(id))}</p>${ense(id)}<h3 style="margin-top:22px">Sus listas</h3>${e.length ? `<div class="rej">${e.map(ejCard).join('')}</div>` : '<p class="nota">Todavía no tiene ninguno.</p>'}
+  main.innerHTML = `<a class="btn volver" href="#inicio">Inicio</a>${perfCab(u)}<p class="nota">${esc(resumenU(id))}</p>${ense(id)}<h3 style="margin-top:22px">Sus listas</h3>${e.length ? `<div class="rej">${e.map(ejCard).join('')}</div>` : '<p class="nota">Todavía no tiene ninguno.</p>'}
   <h3 style="margin-top:22px">Sus miniaturas</h3>${g.size ? [...g].map(([k, l]) => `<section class="fase"><h3><span>${esc(k)}</span><span>${mil(l.reduce((s, [x, n]) => s + ptsCol(x, n), 0))}</span></h3>${l.sort((a, b) => Col.compare(a[0].nombre, b[0].nombre)).map(([x, n]) => `<div class="arma"><div><b><a href="#ficha-${esc(x.id)}">${esc(x.nombre)}</a></b></div><span class="qd">${n}<small>${mil(ptsCol(x, n))} puntos</small></span></div>`).join('')}</section>`).join('') : '<p class="nota">Todavía no ha apuntado ninguna.</p>'}
   ${id === S.yo ? '' : '<button id="quitaU" style="margin-top:24px">Quitar del grupo</button>'}`;
 }

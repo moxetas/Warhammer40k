@@ -11,7 +11,7 @@ function estrategia() {
 }
 
 // ---- Navegación
-const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, 'mi-faccion': miFaccion, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
+const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, 'mi-faccion': miFaccion, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
 // Al volver a una lista o a la batalla se queda donde estaba. espera: el sitio al que ir cuando lleguen los datos que faltan
 const sitio = {}, VUELVE = /^(inicio|miniaturas|batalla|combate|fichas|codex|ejercito|reglas)/; let ult = null, espera = null;
 try { history.scrollRestoration = 'manual'; } catch {}
@@ -33,6 +33,7 @@ document.addEventListener('change', e => {
   if (d.cs) { S.cs = arr(S.cs).filter(x => x !== d.cs); if (v) S.cs.push(d.cs); red(); } else if (d.mn) ponCol({ [d.mn]: Math.max(0, ent(v)) }); else if (t.id === 'mf') { S.mf = v; persistir(); listaM(); } else if (t.id === 'cf' || t.id === 'pf') { S.cf = v; red(); } else if (t.id === 'ct') { S.ct = +v; red(); } else if (t.id === 'cc') { S.cc = v; red(); }
   else if (d.x) { S.ctx[d.x] = v; if (enBat() && ['llego', 'desemb'].includes(d.x)) { for (const k of escuadra(S.bat.u, S.atU)) S.bat.u[k][d.x === 'llego' ? 'lleg' : 'des'] = v ? turnoDe() : ''; subirBat(); } suelta(); red(); } else if (d.nu) { (S.nu ||= {})[d.nu] = Math.max(0, ent(v)); suelta(); red(); } else if (d.man) { S.man[d.man] = num(v); suelta(); red(); } else if (d.on) { S.on[d.on] = v; if (v && d.g) for (const y of document.querySelectorAll('[data-on]')) if (y !== t && y.dataset.g === d.g) S.on[y.dataset.on] = false; suelta(); red(); }
   else if (t.id === 'mi-ej') { const u = yo(); if (u) guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, ej: v }).then(red); } else if (t.id === 'mi-tt') { S.tt = +v; red(); }
+  else if (t.id === 'ap-n') ponAp({ n: v }); else if (d.apc) ponAp({ p: ESTILOS[0][1], a: ESTILOS[0][2], f: ESTILOS[0][3], ...(apDe(S.yo)?.p ? apDe(S.yo) : {}), [d.apc]: v }); else if (t.id === 'ap-foto') { if (t.files[0]) fotoAp(t.files[0]); }
   else if (t.id === 'mi-nom') { const u = yo(), n = v.trim(); if (u && n) guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, nombre: n.slice(0, 24) }).then(red); }
   else if (t.id === 'atU' || t.id === 'deU') { ponU(t.id === 'deU' ? 1 : 0, +v); red(); }
   else if (d.le) { S.libE[d.le] = v; const ids = v[0] === '@' ? deFac(v.slice(1)).map(f => f.id) : v ? E.get(v).unidades.map(u => u.f).filter(i => lista(F.get(i))) : null, a = S.lib[d.le].f; if (!ids || ids.length) elegirL(+d.le, !ids || ids.includes(a) ? a : ids[0]); else { S.libE[d.le] = ''; aviso('Ese ejército no tiene unidades con la ficha completa'); } red(); }
@@ -62,7 +63,7 @@ document.addEventListener('click', async e => {
   else if (d.pg) location.replace('#pagina-' + d.pg); else if (d.rgc) { S.rgb = +d.n; location.hash = 'regla-' + d.rgc; } else if (d.est) { S.est = d.est; location.hash = 'estrategia'; }
   else if (d.w) { S.nAt[d.w] = Math.max(0, +t.parentNode.querySelector('output').textContent + dd); suelta(); red(); }
   else if (d.bt) { S.apunto = ''; (S.dichas ||= []).push(d.bt); entraBat(d.bt); } else if (d.nobt) { (S.dichas ||= []).push(d.nobt); persistir(); llamada(); }
-  else if (d.soy) soy(d.soy); else if (d.col) { const u = yo(); if (u) { await guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, c: +d.col }); red(); const x = $('#ajG'); if (x) x.open = true; } }
+  else if (d.soy) soy(d.soy); else if (d.apt) { const e = ESTILOS[+d.apt]; ponAp({ p: e[1], a: e[2], f: e[3] }); } else if (d.ape) ponAp({ e: d.ape, img: '' }); else if (d.col) { const u = yo(); if (u) { await guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, c: +d.col }); red(); const x = $('#ajG'); if (x) x.open = true; } }
   else if (d.u) { const bt = enBat(), us = bt ? b.u : S.lib, u = us[d.u]; suma(u, dd, !bt); suelta(); S.ant = null; if (bt) subirBat(); red(); }
   else if (d.pac != null) { S.pac = d.pac; suelta(); red(); }
   else if (d.m) { const [i, k] = d.m.split('.'), j = b.j[i]; j[k] = Math.max(0, j[k] + dd); subirBat(); red(); }
@@ -108,6 +109,7 @@ document.addEventListener('click', async e => {
     case 'borraB': if (!seguro(t, 'Pulsa otra vez para borrarla')) break; { const id = S.bid; S.pend = false; limpia(); S.bat = null; S.bid = ''; await guardar('batallas', { id, borrado: true }); dondeYo(); ir(); } break;
     case 'apunto': S.apunto = b.id; red(); break;
     case 'haz': { const f = facC(), m = S.ct || 1000, { h: q } = aconseja(f, m, !!S.cc && CAOS.includes(f)); if (q.l.length) await guardaL(q.e, `${f} ${mil(m)}`, 'Hecho por la app con tus miniaturas. Es un consejo: cámbialo a tu gusto.'); break; }
+    case 'ap-no': ponAp(null); break;
     case 'traeE': { const e = E.get($('#tr-e').value), c = colDe(S.yo), m = {}; for (const u of e.unidades) if (F.has(u.f)) m[u.f] = (m[u.f] || 0) + u.n; for (const k in m) m[k] = Math.max(m[k], c[k] || 0); await ponCol(m); aviso('Apuntadas en tus miniaturas'); break; }
     case 'nuevoU': nuevoUsuario(); break;
     case 'otroU': S.yo = ''; S.pre.j = ['', '']; persistir(); dondeYo(); ir(); break;

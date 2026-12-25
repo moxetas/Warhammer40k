@@ -105,8 +105,8 @@ function repartoHTML(e, tam = e.tam || 2000, sol) {
   ${resto.length ? fila(e.casa ? 'Otras unidades<small>Entran por vuestra regla de la casa</small>' : `No ${resto.length > 1 ? 'entran' : 'entra'} con ${esc(e.faccion)}<small>Van en otro ejército o piden un destacamento</small>`, resto.reduce((s, u) => s + u.p, 0), 0, resto, '') : ''}
   ${sol ? '' : r.length ? `<p class="est no">Hay que arreglarlo antes de jugar</p><ul class="mal">${r.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="est">Ejército estable: todo se puede juntar y los puntos caben${falta > 0 ? `. Quedan ${mil(falta)} libres` : ''}</p>`}</section>`;
 }
-// El ejército que cada uno enseña a los demás: el que ha elegido o, si no, el de más puntos
-const suEj = uid => { const l = suyosDe(uid).filter(e => e.unidades.length && e.faccion); return l.find(e => e.id === U.get(uid)?.ej) || l.sort((a, b) => total(b) - total(a))[0]; };
+// El ejército que cada uno enseña a los demás: el que ha elegido o, si no, el de más puntos de los que se pueden jugar
+const suEj = uid => { const l = suyosDe(uid).filter(e => e.unidades.length && e.faccion); return l.find(e => e.id === U.get(uid)?.ej) || l.map(e => [e, revisar(e, e.tam || 2000).r.length ? 1 : 0, total(e)]).sort((a, b) => a[1] - b[1] || b[2] - a[2])[0]?.[0]; };
 // Sin lista hecha, con todo lo que tiene apuntado, como si fuera un ejército de su facción
 function todoJ(uid, tam) {
   const c = suyas(uid), fac = U.get(uid)?.fac, k = c.some(o => o.x.faccion === fac || fac && cabe(o.x, fac) && CAPITULOS.includes(fac)) ? fac : facsDe(uid)[0]?.[0]; if (!c.length || !k) return null;
