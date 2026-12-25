@@ -19,7 +19,7 @@ const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(e
 function ir(mant) {
   luego = false; const dentro = quienSoy(); $('#nav').hidden = !dentro; if (!dentro) { ult = null; const puesto = ['nu-nom', 'g-cod'].map(i => [i, $('#' + i)?.value]); entraU(); for (const [i, v] of puesto) if (v && $('#' + i)) $('#' + i).value = v; return pintaCab(); }
   const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
-  if (ult && ult !== h) sitio[ult] = scrollY; abriendo = false;
+  if (ult && ult !== h) { sitio[ult] = scrollY; renE = ''; } abriendo = false;
   // Desde la lista se entra siempre por arriba
   if (h === 'codex' || h === 'ejercitos') for (const k in sitio) if (k.startsWith(h === 'codex' ? 'codex-' : 'ejercito-')) delete sitio[k];
   for (const a of $('#nav').children) a.hash === '#' + tab ? (a.setAttribute('aria-current', 'page'), $('#nav').scrollLeft = a.offsetLeft - 70) : a.removeAttribute('aria-current');
@@ -130,6 +130,8 @@ document.addEventListener('click', async e => {
       if (!x.nombre || !x.faccion) return aviso('Faltan el nombre o la facción'); if (x.modelos.some(m => !+m.R || !+m.SV || !+m.H)) return aviso('Faltan R, S o H del perfil'); if (!x.modelos.every(m => /\d/.test(m.LD))) return aviso('Falta la L del perfil');
       for (const k of ['prov', 'propio', 'eqp', 'lidp', 'sinhab']) delete x[k]; if (!_de) for (const k of ['cod', 'de', 'demL']) delete x[k]; x.id = _de || slug(x.nombre); if (!_de && F.has(x.id)) x.id = slug(x.nombre + ' ' + x.faccion); if (!_de && (F.has(x.id) || ordenF().some(f => f.faccion === x.faccion && [f.nombre, f.en].some(n => n && norm(n) === norm(x.nombre))))) return aviso('Esa unidad ya tiene ficha en esa facción: búscala en Fichas y pulsa Editar');
       t.disabled = true; if (await guardar('fichas', x)) { S.borr = null; aviso('Ficha guardada'); location.hash = 'ficha-' + x.id; } t.disabled = false; break; }
+    case 'ren-si': renE = h.slice(9); red(); $('#e-nom')?.select(); break;
+    case 'ren-no': renE = ''; red(); break;
     case 'oficialE': if (ejAct() && esMia(ejAct()) && await oficial(ejAct().id)) { red(); aviso('Es tu lista oficial: ya la ven los demás'); } break;
     case 'esmia': { const x = ejAct(); if (x && !dueno(x) && !ejemploE(x) && await guardar('ejercitos', { ...structuredClone(x), uid: S.yo, jugador: soyYo().nombre })) { red(); aviso('Ya es tuya'); } break; }
     case 'fu-no': { if (suyaF(d.f)?.uid === S.yo && await borrar('fotos', d.f)) red(); break; }

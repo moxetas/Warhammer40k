@@ -101,3 +101,4 @@ mark{background:none;color:var(--lat);font-weight:600}.hall{border-top:1px solid
 .fmin.lle{object-fit:cover}.pf{align-items:center;margin:0 0 10px}.pf .nota{margin:0;flex:1 1 160px}
 .ofi{border:2px solid var(--lat)!important}.ofi em{display:inline-block;font:600 13px Barlow,sans-serif;background:var(--lat);color:var(--tin);padding:2px 8px;margin-bottom:6px}
 .arma>.fmin+div{flex:1 1 0;min-width:0}
+.titl{display:flex;align-items:center;gap:10px}.titl h2{min-width:0;overflow-wrap:anywhere}#ren-si{flex:none;width:44px;padding:0;display:grid;place-items:center}#ren-si svg{width:22px;height:22px}#ren{align-items:flex-end;margin:12px 0}

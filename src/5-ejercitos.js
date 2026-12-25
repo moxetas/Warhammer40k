@@ -144,6 +144,8 @@ function unidadHTML(e, u, p) {
 }
 // Cada uno toca solo lo suyo: de los demás se mira la oficial, sin cambiarla. Las de ejemplo se copian
 const esMia = e => !!S.yo && dueno(e)?.id === S.yo;
+let renE = '';
+document.addEventListener('submit', async e => { if (e.target.id !== 'ren') return; e.preventDefault(); const n = $('#e-nom').value.trim(); if (!n) return aviso('Ponle un nombre'); renE = ''; document.activeElement?.blur(); if (await cambiaE(x => { x.nombre = n; })) aviso('Nombre cambiado'); });
 function verE(e) {
   const d = dueno(e), pr = precios(e), fs = [...new Set(e.unidades.map(u => u.fase || 'Unidades'))];
   if (d && suEj(d.id) !== e) return main.innerHTML = `<a class="btn volver" href="#jugador-${esc(d.id)}">Perfil de ${esc(d.nombre)}</a><p>Esta lista no es la oficial de ${esc(d.nombre)}: mira la oficial en su perfil.</p>`;
@@ -153,7 +155,7 @@ function verE(e) {
 function ejercito(id) {
   const e = E.get(id); if (!e) return main.innerHTML = '<p>Ese ejército no existe.</p><a href="#ejercitos">Ver todos</a>'; if (!esMia(e)) return verE(e);
   const fs = [...new Set(e.unidades.map(u => u.fase || 'Unidades'))], pr = precios(e), D = facDe(e.faccion)?.dest || [], mej = D.filter(d => e.dest?.includes(d.n)).flatMap(d => d.mejoras || []); let ac = 0;
-  main.innerHTML = `<a class="btn volver" href="#ejercitos">Mis listas</a><h2>${esc(e.nombre)}</h2>${suEj(S.yo) === e ? '<p class="prov">Tu lista oficial: la que ven los demás</p>' : e.unidades.length && e.faccion ? '<button id="oficialE">Ponerla como oficial</button>' : ''}<datalist id="mejs">${mej.map(m => `<option>${esc(m.n)}</option>`).join('')}</datalist>
+  main.innerHTML = `<a class="btn volver" href="#ejercitos">Mis listas</a>${renE === id ? `<form id="ren" class="fila"><label class="crece">Nombre de la lista<input id="e-nom" value="${esc(e.nombre)}" maxlength="60" autocomplete="off" enterkeyhint="done"></label><button class="pri">Guardar</button><button type="button" id="ren-no">Cancelar</button></form>` : `<div class="titl"><h2>${esc(e.nombre)}</h2><button id="ren-si" aria-label="Cambiar el nombre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div>`}${suEj(S.yo) === e ? '<p class="prov">Tu lista oficial: la que ven los demás</p>' : e.unidades.length && e.faccion ? '<button id="oficialE">Ponerla como oficial</button>' : ''}<datalist id="mejs">${mej.map(m => `<option>${esc(m.n)}</option>`).join('')}</datalist>
   <p><b class="gr">${mil(total(e))}</b> de ${mil(e.tam || 2000)} puntos</p>${repartoHTML(e)}${avisosI(e, e.tam || 2000)}${(e.notas || []).map(n => `<p class="nota">${esc(n)}</p>`).join('')}
   <details class="ed" id="ajus" ${S.abJ || !e.faccion ? 'open' : ''}><summary>Nombre, facción, tamaño y destacamentos</summary><div class="fila"><label class="crece">Nombre<input data-ee="nombre" value="${esc(e.nombre)}" autocomplete="off"></label><label class="crece">Facción<select data-ee="faccion">${opFac(e.faccion)}</select></label><label class="crece">Tamaño<select data-ee="tam">${opTam(e.tam || 2000)}</select></label></div>
   ${CAOS.includes(e.faccion) ? `<label class="ch"><input type="checkbox" data-ee="casa" ${e.casa ? 'checked' : ''}><span>Regla de la casa: Caos unido<small>Cualquier unidad del Caos, sin límites por familia y con un solo destacamento</small></span></label>` : ''}
