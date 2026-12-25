@@ -52,7 +52,7 @@ const limpiaB = b => ({ id: txt(b.id), ini: Number(b.ini) || 0, tir: valeT(b.tir
 
 // ---- Datos: base publicada + lo guardado (manda lo guardado)
 // alm: dónde se guarda. En claude.ai, la base de datos de la página; en GitHub, este móvil y los del grupo (0-red.js)
-const base = { fichas: [], ejercitos: [], facciones: [], reglas: {} }, nube = { fichas: {}, ejercitos: {}, usuarios: {}, colecciones: {}, batallas: {} };
+const base = { fichas: [], ejercitos: [], facciones: [], reglas: {} }, nube = { fichas: {}, ejercitos: {}, usuarios: {}, colecciones: {}, fotos: {}, batallas: {} };
 let F = new Map(), E = new Map(), U = new Map(), alm = null, sample = null, fotosOK = null;
 const listo = {}, Col = new Intl.Collator('es'), VER = new Map(); let enOrden = [];
 // Una ficha retocada con una versión anterior de la app conserva lo que el editor no toca: su códex, su legión y su precio de agente
