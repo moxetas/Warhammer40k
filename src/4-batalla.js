@@ -133,7 +133,7 @@ function mirando() {
   const b = S.bat, f = FASES[b.fase];
   main.innerHTML = `${barraB()}<section class="turno"><div><h2>Ronda ${b.ronda}, turno de ${esc(b.j[b.turno].nom)}</h2><h3>Fase de ${f.n.toLowerCase()}</h3></div></section>
   <div class="marc">${b.j.map(j => `<div class="solo"><b>${ins(j)}${esc(j.nom)}</b><span><small>Victoria</small>${j.pv}</span><span><small>Mando</small>${j.pm}</span></div>`).join('')}</div><section id="vivo"></section><div id="res" hidden></div>
-  <div class="dos lim">${b.j.map((j, i) => `<section class="fase" style="margin:0"><h3>${esc(j.nom)}</h3>${b.u.filter(u => u.j === i).map(u => `<div class="arma ${vivas(u) ? '' : 'caida'}"><div><b><a href="#ficha-${esc(u.f)}">${esc(nomF(u.f))}</a></b></div><span class="qd">${queda(u)}<small> de ${u.n === 1 ? uno(Hde(u), 'herida', 'heridas') : u.n}</small></span></div>`).join('')}</section>`).join('')}</div>
+  <div class="dos lim">${b.j.map((j, i) => `<section class="fase" style="margin:0"><h3>${esc(j.nom)}</h3>${b.u.filter(u => u.j === i).map(u => `<div class="arma ${vivas(u) ? '' : 'caida'}">${miniF(F.get(u.f))}<div><b><a href="#ficha-${esc(u.f)}">${esc(nomF(u.f))}</a></b></div><span class="qd">${queda(u)}<small> de ${u.n === 1 ? uno(Hde(u), 'herida', 'heridas') : u.n}</small></span></div>`).join('')}</section>`).join('')}</div>
   <details class="regla" style="margin-top:16px" open><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('') || '<p>Todavía nada.</p>'}</details><p class="nota">Estás mirando la batalla de otros.</p><button id="apunto">Ayudar a apuntar</button>`; pintarRes();
 }
 function enJuego() {

@@ -83,7 +83,7 @@ function listaLibro() {
 }
 function unidad(id) {
   const lib = id.replace(/-\d+$/, ''); if (!['astra', 'caos', 'imperio', 'marines', 'orkos', 'xenos'].includes(lib)) return main.innerHTML = '<p>Esa unidad no existe.</p><a href="#codex">Ver los códex</a>';
-  conDatos(['codex', 'codex/' + lib], C => { const r = C.por.get(id); if (!r) return main.innerHTML = '<p>Esa unidad no existe.</p><a href="#codex">Ver los códex</a>'; const b = libCx(r), mas = C.u.filter(x => x !== r && x[5] === r[5]); main.innerHTML = `${vuelta()}<a class="btn volver" href="#codex-${esc(b.id)}">Códex: ${esc(b.fac)}</a><article class="ficha"><h2>${esc(r[3])}</h2><p class="nota">${esc([esCx(r), b.fac, r[1]].filter(Boolean).join(' · '))}</p>${tarjetaCx(r)}${mas.length ? `<p class="nota">También en el códex de: ${mas.map(x => `<a href="#unidad-${esc(idCx(x))}">${esc(libCx(x).fac)}</a>`).join(', ')}</p>` : ''}</article>`; });
+  conDatos(['codex', 'codex/' + lib], C => { const r = C.por.get(id); if (!r) return main.innerHTML = '<p>Esa unidad no existe.</p><a href="#codex">Ver los códex</a>'; const b = libCx(r), mas = C.u.filter(x => x !== r && x[5] === r[5]); main.innerHTML = `${vuelta()}<a class="btn volver" href="#codex-${esc(b.id)}">Códex: ${esc(b.fac)}</a><article class="ficha"><h2>${esc(r[3])}</h2><p class="nota">${esc([esCx(r), b.fac, r[1]].filter(Boolean).join(' · '))}</p>${fotoG(F.get(r[5]))}${tarjetaCx(r)}${mas.length ? `<p class="nota">También en el códex de: ${mas.map(x => `<a href="#unidad-${esc(idCx(x))}">${esc(libCx(x).fac)}</a>`).join(', ')}</p>` : ''}</article>`; });
 }
 // La página original. Cada imagen lleva varias páginas seguidas: se enseña la que toca
 function pagina(x) {
