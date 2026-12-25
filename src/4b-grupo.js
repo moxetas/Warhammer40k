@@ -96,7 +96,7 @@ function jugador(id) {
   const u = U.get(id); if (!u) return main.innerHTML = '<p>Esa persona no está en el grupo.</p><a href="#inicio">Volver al inicio</a>'; const e = suyosDe(id), c = Object.entries(colDe(id)).filter(([f]) => F.has(f)), g = new Map(); for (const [f, n] of c) { const x = F.get(f); g.set(x.faccion, [...(g.get(x.faccion) || []), [x, n]]); }
   main.innerHTML = `<a class="btn volver" href="#inicio">Inicio</a>${perfCab(u)}<p class="nota">${esc(resumenU(id))}</p>${ense(id)}<h3 style="margin-top:22px">Sus listas</h3>${e.length ? `<div class="rej">${e.map(ejCard).join('')}</div>` : '<p class="nota">Todavía no tiene ninguno.</p>'}
   <h3 style="margin-top:22px">Sus miniaturas</h3>${g.size ? [...g].map(([k, l]) => `<section class="fase"><h3><span>${esc(k)}</span><span>${mil(l.reduce((s, [x, n]) => s + ptsCol(x, n), 0))}</span></h3>${l.sort((a, b) => Col.compare(a[0].nombre, b[0].nombre)).map(([x, n]) => `<div class="arma"><div><b><a href="#ficha-${esc(x.id)}">${esc(x.nombre)}</a></b></div><span class="qd">${n}<small>${mil(ptsCol(x, n))} puntos</small></span></div>`).join('')}</section>`).join('') : '<p class="nota">Todavía no ha apuntado ninguna.</p>'}
-  ${id === S.yo ? '' : '<button id="quitaU" style="margin-top:24px">Quitar del grupo</button>'}`;
+  ${id === S.yo || e.length || c.length ? '' : '<button id="quitaU" style="margin-top:24px">Quitar del grupo</button>'}`;
 }
 // Lo primero que se ve de alguien: el ejército que ha elegido enseñar y cómo lo tiene repartido
 function ense(id) {

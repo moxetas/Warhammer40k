@@ -34,10 +34,10 @@ const colDeAp = ap => ap?.p ? tonos(ap) : null;
 // El emblema como SVG, con los colores de quien sea
 function embSVG(ap, t = colDeAp(ap)) { const c = t || { acc: '#567a1c', lat: '#e8a04c', neg: '#0a0b08' }; return ap?.e === 'foto' ? `<image href="${ap.img}" x="-48" y="-48" width="96" height="96" preserveAspectRatio="xMidYMid slice" style="clip-path:circle(50%)"/>` : (EMB[ap?.e] || EMB.orko)[1](ap?.p || c.acc, c.lat, c.neg); }
 const NAPP = 'Waaagh!!'; let puesto = '', vistoIc = '';
-// Pone el aspecto de quien usa el móvil. En el perfil de otro, los colores son los suyos
+// Pone el aspecto de quien usa el móvil. En el perfil y en las listas de otro, los colores son los suyos
 function vistete() {
   let mio = S.yo ? apDe(S.yo) : null; try { if (S.yo && U.has(S.yo)) localStorage.setItem('fm-aspecto', JSON.stringify(mio)); else mio = limpiaAp(JSON.parse(localStorage.getItem('fm-aspecto') || 'null')); } catch {}
-  const h = aqui(), otro = h.startsWith('jugador-') && U.has(h.slice(8)) ? apDe(h.slice(8)) : mio, k = JSON.stringify([mio, otro]); if (k === puesto) return; puesto = k;
+  const h = aqui(), le = h.startsWith('ejercito-') && E.get(h.slice(9)), de = h.startsWith('jugador-') ? h.slice(8) : le ? dueno(le)?.id : '', otro = U.has(de) && de !== S.yo ? apDe(de) : mio, k = JSON.stringify([mio, otro]); if (k === puesto) return; puesto = k;
   const t = colDeAp(otro), r = document.documentElement.style; for (const x of ['bg', 'p', 'p2', 'cab', 'acc', 'lat', 'ink', 'sua', 'lin', 'neg', 'cam', 'tin']) t ? r.setProperty('--' + x, t[x]) : r.removeProperty('--' + x);
   $('#emblema').innerHTML = embSVG(mio); const n = mio?.n || NAPP; $('header h1').textContent = n; if (web) document.title = n;
   for (const g of document.querySelectorAll('.medio svg')) g.innerHTML = embSVG(mio);
