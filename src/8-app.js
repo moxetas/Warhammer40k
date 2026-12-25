@@ -11,9 +11,9 @@ function estrategia() {
 }
 
 // ---- Navegación
-const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, 'mi-faccion': miFaccion, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
+const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, ajustes, 'mi-faccion': miFaccion, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
 // Al volver a una lista o a la batalla se queda donde estaba. espera: el sitio al que ir cuando lleguen los datos que faltan
-const sitio = {}, VUELVE = /^(inicio|miniaturas|batalla|combate|fichas|codex|ejercito|reglas)/; let ult = null, espera = null;
+const sitio = {}, VUELVE = /^(inicio|ajustes|miniaturas|batalla|combate|fichas|codex|ejercito|reglas)/; let ult = null, espera = null;
 try { history.scrollRestoration = 'manual'; } catch {}
 const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
 function ir(mant) {
@@ -26,7 +26,7 @@ function ir(mant) {
   r ? r[1](h.slice(r[0].length)) : (VIS[h] || inicio)(); espera = abriendo ? y : null; scrollTo(0, y); if (foco) $(foco, main)?.focus({ preventScroll: true }); ult = h; persistir(); pintaCab();
 }
 const red = () => ir(true), tabAct = aqui;
-addEventListener('hashchange', ir); addEventListener('fm-instalar', () => { if (aqui() === 'inicio' && !escribe()) red(); });
+addEventListener('hashchange', ir); addEventListener('fm-instalar', () => { if (['inicio', 'ajustes'].includes(aqui()) && !escribe()) red(); });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value, num = x => x === '' || isNaN(+x) ? x : +x;
   if (eligeF(t, d, v)) return;
@@ -130,13 +130,14 @@ document.addEventListener('click', async e => {
       if (!x.nombre || !x.faccion) return aviso('Faltan el nombre o la facción'); if (x.modelos.some(m => !+m.R || !+m.SV || !+m.H)) return aviso('Faltan R, S o H del perfil'); if (!x.modelos.every(m => /\d/.test(m.LD))) return aviso('Falta la L del perfil');
       for (const k of ['prov', 'propio', 'eqp', 'lidp', 'sinhab']) delete x[k]; if (!_de) for (const k of ['cod', 'de', 'demL']) delete x[k]; x.id = _de || slug(x.nombre); if (!_de && F.has(x.id)) x.id = slug(x.nombre + ' ' + x.faccion); if (!_de && (F.has(x.id) || ordenF().some(f => f.faccion === x.faccion && [f.nombre, f.en].some(n => n && norm(n) === norm(x.nombre))))) return aviso('Esa unidad ya tiene ficha en esa facción: búscala en Fichas y pulsa Editar');
       t.disabled = true; if (await guardar('fichas', x)) { S.borr = null; aviso('Ficha guardada'); location.hash = 'ficha-' + x.id; } t.disabled = false; break; }
+    case 'aj-no': S.aj = {}; persistir(); red(); aviso('Ajustes de este móvil como al principio'); break;
     case 'ren-si': renE = h.slice(9); red(); $('#e-nom')?.select(); break;
     case 'ren-no': renE = ''; red(); break;
     case 'oficialE': if (ejAct() && esMia(ejAct()) && await oficial(ejAct().id)) { red(); aviso('Es tu lista oficial: ya la ven los demás'); } break;
     case 'esmia': { const x = ejAct(); if (x && !dueno(x) && !ejemploE(x) && await guardar('ejercitos', { ...structuredClone(x), uid: S.yo, jugador: soyYo().nombre })) { red(); aviso('Ya es tuya'); } break; }
     case 'fu-no': { if (suyaF(d.f)?.uid === S.yo && await borrar('fotos', d.f)) red(); break; }
     case 'bficha': case 'bejer': { const c = t.id === 'bficha' ? 'fichas' : 'ejercitos', id = h.slice(c === 'fichas' ? 7 : 9), o = esBase(c, id); if (c === 'ejercitos' && !(E.has(id) && esMia(E.get(id)))) break; if (!seguro(t, o ? 'Pulsa otra vez para confirmar' : 'Pulsa otra vez para borrar')) break; if (await borrar(c, id)) { S.borr = null; if (o && c === 'ejercitos') red(); else location.hash = c; } break; }
-    case 'nuevoE': { const nombre = $('#n-nom').value.trim(); if (!nombre) return aviso('Ponle un nombre'); const id = idE(nombre); if (await guardar('ejercitos', { id, nombre, uid: S.yo, jugador: soyYo().nombre, faccion: $('#n-fac').value, tam: 2000, dest: [], notas: [], sg: '', unidades: [] })) location.hash = 'ejercito-' + id; break; }
+    case 'nuevoE': { const nombre = $('#n-nom').value.trim(); if (!nombre) return aviso('Ponle un nombre'); const id = idE(nombre); if (await guardar('ejercitos', { id, nombre, uid: S.yo, jugador: soyYo().nombre, faccion: $('#n-fac').value, tam: aj().tam || 2000, dest: [], notas: [], sg: '', unidades: [] })) location.hash = 'ejercito-' + id; break; }
     case 'copiaE': { const x = structuredClone(ejAct()), id = idE(x.nombre); if (await guardar('ejercitos', { ...x, id, uid: S.yo, jugador: soyYo().nombre, nombre: dueno(x)?.id === S.yo ? `${x.nombre} (copia)` : x.nombre, notas: [] })) { location.hash = 'ejercito-' + id; aviso('Copia hecha: ya es tuya'); } break; }
     case 'masU': { const f = $('#u-f').value, n = Math.max(1, ent($('#u-n').value)), g = $('#u-g').value.trim() || 'Unidades'; cambiaE(x => { x.unidades.push({ k: libreK(x, f), f, n, fase: g }); }); break; }
   }
@@ -150,6 +151,7 @@ async function arrancar(d) {
   catch { main.innerHTML = '<p>No se han podido cargar las fichas. Vuelve a abrir la página.</p>'; return; }
   mezclar(); const c = window.claude;
   if (!S.yo && web) { const q = new URLSearchParams(location.search).get('yo'); if (web.puesta && /^[a-z0-9-]{1,40}$/.test(q || '')) S.yo = q; }
+  if (!location.hash && S.yo && !(S.bat && !S.bat.fin) && MENU.some(m => m[0] === aj().ini)) history.replaceState(null, '', location.pathname + location.search + '#' + aj().ini);
   if (c?.use) {
     ir(); c.use('sample').then(async s => { sample = s; fotosOK = s && (await s.limits().catch(() => null))?.images || null; if (s && /^(editar|nueva)/.test(aqui()) && !$('#txt')?.value) red(); if (s) for (const q of ['#consejo', '#imp', '#ayuda', ...(S.rgq ? ['#duda'] : [])]) if ($(q)) $(q).hidden = false; }).catch(() => {});
     const db = await c.use('db').catch(() => null); if (db) alm = deClaude(db);

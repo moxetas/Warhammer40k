@@ -61,14 +61,14 @@ async function fotoAp(f) {
 }
 function aspecto() {
   const ap = apDe(S.yo) || {}, d = { p: ESTILOS[0][1], a: ESTILOS[0][2], f: ESTILOS[0][3] }, c = ap.p ? ap : d, igual = e => e[1] === c.p && e[2] === c.a && e[3] === c.f;
-  main.innerHTML = `<a class="btn volver" href="#inicio">Inicio</a><h2>Personaliza tu app</h2><p>Ponle nombre, colores y emblema. Los demás los ven al entrar en tu perfil; cada uno tiene los suyos.</p>
+  main.innerHTML = `<a class="btn volver" href="#ajustes">Mis ajustes</a><h2>Personaliza tu app</h2><p>Ponle nombre, colores y emblema. Los demás los ven al entrar en tu perfil; cada uno tiene los suyos.</p>
   <section class="ed"><h3>Nombre</h3><label>Cómo se llama tu app<input id="ap-n" maxlength="24" value="${esc(ap.n || '')}" placeholder="${NAPP}" autocomplete="off" enterkeyhint="done"></label><p class="nota">Por ejemplo, el nombre de tu ejército.</p></section>
   <section class="ed"><h3>Colores</h3><div class="estilos" role="group" aria-label="Colores ya hechos">${ESTILOS.map((e, i) => { const t = tonos({ p: e[1], a: e[2], f: e[3] }); return `<button data-apt="${i}" aria-pressed="${igual(e)}" style="background:${t.cab};color:${t.ink};border-bottom-color:${t.lat}"><i style="background:${e[1]}"></i><i style="background:${t.lat}"></i>${esc(e[0])}</button>`; }).join('')}</div>
   <p style="margin:16px 0 6px"><b>O elige los tuyos</b></p><div class="tres">${[['p', 'Principal'], ['a', 'Detalles'], ['f', 'Fondo']].map(([k, n]) => `<label>${n}<input type="color" data-apc="${k}" value="${c[k]}"></label>`).join('')}</div><p class="nota">Si un color no deja leer bien, la app lo aclara o lo oscurece lo justo. El fondo siempre es oscuro.</p></section>
   <section class="ed"><h3>Emblema</h3><div class="embs" role="group" aria-label="Emblemas">${Object.entries(EMB).map(([k, [n]]) => `<button data-ape="${k}" aria-pressed="${(ap.e || 'orko') === k}"><svg viewBox="-50 -50 100 100" aria-hidden="true">${embSVG({ ...c, e: k })}</svg>${n}</button>`).join('')}${ap.e === 'foto' ? `<button aria-pressed="true"><svg viewBox="-50 -50 100 100" aria-hidden="true">${embSVG(ap)}</svg>Tu foto</button>` : ''}</div>
   <label class="btn" style="margin-top:12px">Usar una foto mía<input id="ap-foto" type="file" accept="image/*" class="ov"></label></section>
   ${web ? `<p class="nota">${web.puesta ? 'Si ya tenías el icono en la pantalla de inicio, ese no cambia solo.' : ''}${web.iOS ? ' Para que el icono salga con tu nombre y tu emblema, déjalo a tu gusto en Safari y después toca Compartir › Añadir a pantalla de inicio.' : ' En Android el icono de la pantalla de inicio es el de Waaagh!! para todos; por dentro, la app es la tuya.'}</p>` : ''}
-  <div class="fila" style="margin-top:14px"><a class="btn pri" href="#inicio">Listo</a>${apDe(S.yo) ? '<button id="ap-no">Volver al aspecto de Waaagh!!</button>' : ''}</div>`;
+  <div class="fila" style="margin-top:14px"><a class="btn pri" href="#ajustes">Listo</a>${apDe(S.yo) ? '<button id="ap-no">Volver al aspecto de Waaagh!!</button>' : ''}</div>`;
 }
 // Quien ya tenía aquí su ejército personal de antes de poder personalizar la app: se le pone su aspecto una sola vez, sin pedirle nada
 const DEANTES = 'b24123e0a08233a577c0';

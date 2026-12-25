@@ -9,7 +9,7 @@ const estadoC = () => !alm?.red ? 'ok' : !alm.cod ? 'no' : alm.estado().n ? alm.
 function pintaCab() {
   vistete(); aspectoDeAntes();
   const q = $('#quien'); if (q) { q.hidden = !quienSoy(); if (quienSoy()) q.innerHTML = `${ins(soyYo())}<span>${esc(soyYo().nombre)}</span><i class="luz ${estadoC()}"></i><span class="ov">${esc(estadoT())}</span>`; }
-  const e = $('#estado'); if (e) e.textContent = estadoT(); const g = $('#gente'); if (g) g.innerHTML = genteHTML(); const s = $('#siguen'); if (s && S.bat) s.textContent = siguenT(); llamada();
+  const e = $('#estado'); if (e) e.textContent = estadoT(); const g = $('#gente'); if (g) g.innerHTML = genteHTML(); const s = $('#siguen'); if (s && S.bat) s.textContent = siguenT(); llamada(); ponAj();
 }
 // Le dice al grupo quién usa este móvil y qué batalla mira
 function dondeYo() {
@@ -83,13 +83,10 @@ function inicio() {
   ${l.length ? `<h3 style="margin-top:14px">Batallas en marcha</h3><div class="tbs">${l.map(tarjetaB).join('')}</div>` : ''}
   <a class="gr1" href="#${mis || facMia() ? 'miniaturas' : 'mi-faccion'}"><span><b>${mis || facMia() ? `Mi ejército${facMia() || facsDe(u.id)[0] ? ': ' + esc(facMia() || facsDe(u.id)[0][0]) : ''}` : 'Monta tu ejército'}</b><small>${mis ? `${uno(mis, 'miniatura', 'miniaturas')}. Qué comprar y cómo potenciarlo` : facMia() ? 'Apunta las unidades que ya tienes' : 'Elige facción y apunta las unidades que ya tienes'}</small></span>${mis ? `<span class="n">${mil(pts)}<small>puntos</small></span>` : ''}</a>
   <div class="rej ini"><a href="#ejercitos"><b>Listas para jugar</b><small>${ej.length ? `Tienes ${ej.length}` : 'Haz una con tus unidades'}</small></a><a href="#batalla"><b>Nueva batalla</b><small>Tu ejército contra el de otro, turno a turno</small></a><a href="#combate"><b>Una unidad contra otra</b><small>Qué dados tienen que salir, sin empezar batalla</small></a></div>
-  <a class="per2" href="#aspecto"><i></i><i></i><i></i><span><b>Personaliza tu app</b><small>${apDe(u.id) ? 'Cambia el nombre, los colores o el emblema' : 'Ponle tu nombre, tus colores y tu emblema'}</small></span></a>
+  <a class="per2" href="#ajustes"><i></i><i></i><i></i><span><b>Mis ajustes</b><small>Tu nombre, tus colores, tu lista oficial, la letra, el menú y el grupo</small></span></a>
   <h3 style="margin-top:26px">${alm?.cod ? 'Vuestro grupo' : 'Jugadores'}</h3><div id="gente">${genteHTML()}</div>
   ${alm?.cod ? `<div class="fila" style="margin-top:12px"><button class="pri" id="invita">Pasar el enlace a un colega</button></div><p class="nota">O que abran la app y pongan este código: <span class="cod">${esc(alm.cod)}</span></p>` : ''}
-  ${web && !web.puesta ? `<section class="ed" style="margin-top:18px"><h3>Tenerla como una app</h3>${web.iOS ? '<p>En Safari toca el botón de compartir y elige «Añadir a pantalla de inicio». El icono ya entra con tu nombre.</p>' : `<p>${web.puede() ? 'Se instala en un momento y abre también sin conexión.' : 'En Chrome toca los tres puntos y elige «Instalar aplicación».'}</p>${web.puede() ? '<button id="instala">Instalar en este móvil</button>' : ''}`}</section>` : ''}
-  <details class="ed" id="ajG" style="margin-top:10px"><summary>Ajustes</summary><label>Tu nombre<input id="mi-nom" value="${esc(u.nombre)}" maxlength="24" autocomplete="off"></label><div class="colores" role="group" aria-label="Tu color">${COLORES.map((c, i) => `<button data-col="${i}" style="background:${c}" aria-pressed="${u.c === i}" aria-label="Color ${i + 1}"></button>`).join('')}</div>
-  <div class="fila" style="margin-top:12px"><a class="btn" href="#mi-faccion">Cambiar mi facción</a><button id="otroU">No soy ${esc(u.nombre)}: cambiar</button>${web?.codex ? '<button id="bajacx">Guardar el Códex para usarlo sin conexión</button>' : ''}</div><p class="nota" id="cxprog" aria-live="polite"></p>
-  ${web ? `${alm?.cod ? `<p class="nota">Código del grupo: <b>${esc(alm.cod)}</b>. Solo entra quien lo tenga: no lo pongáis en sitios públicos.</p>` : ''}<div class="fila"><label class="crece">${alm?.cod ? 'Pasar a otro grupo' : 'Entrar en un grupo'}: pega su enlace<input id="g-cod" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button id="entraG" style="align-self:flex-end">Entrar</button>${alm?.cod ? '' : '<button id="creaG" style="align-self:flex-end">Crear un grupo</button>'}</div>` : ''}</details>`;
+${instalaHTML()}`;
 }
 const perfCab = u => { const ap = apDe(u.id); return ap?.e || ap?.n ? `<div class="perf"><svg viewBox="-50 -50 100 100" aria-hidden="true">${embSVG(ap)}</svg><div><h2>${esc(ap.n || u.nombre)}</h2>${ap.n ? `<b>${esc(u.nombre)}</b>` : ''}</div></div>` : `<h2>${ins(u)}${esc(u.nombre)}</h2>`; };
 function jugador(id) {
