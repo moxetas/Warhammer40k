@@ -3,7 +3,7 @@ function estrategia() {
   const r = base.reglas, sin = facsF().filter(x => !facDe(x) && !CAPITULOS.includes(x)).map(x => ({ id: slug(x), nombre: x, regla: [], dest: [] })), con = base.facciones.filter(f => f.regla.length), facs = [...con, ...base.facciones.filter(f => !f.regla.length), ...sin]; if (!facs.some(f => f.id === S.est)) S.est = facs[0]?.id;
   const op = x => `<option value="${esc(x.id)}" ${x.id === S.est ? 'selected' : ''}>${esc(x.nombre)}</option>`;
   const f = facs.find(x => x.id === S.est), ps = t => String(t || '').split('\n').filter(Boolean).map(x => `<p>${esc(x)}</p>`).join(''), reg = (t, s, d) => `<details class="regla"><summary>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</summary>${d}</details>`, es = x => `<p><b>${esc(conES(x))}, ${pmT(x.c)}.</b> ${x.cu ? `<i class="cuando">${esc(x.cu)}.</i> ` : ''}${x.ob ? `<i class="cuando">${esc(x.ob)}.</i> ` : ''}${esc(x.t)}</p>`, mj = x => `<p><b>${esc(conES(x))}, ${ptsT(x.p)}.</b> ${x.qn ? `<i class="cuando">${esc(x.qn)}.</i> ` : ''}${x.cu ? `<i class="cuando">${esc(x.cu)}.</i> ` : ''}${esc(x.t)}</p>`, nt = l => l?.length ? l.map(x => `<p><b>${esc(x.n)}.</b> ${esc(x.t)}</p>`).join('') : '', h = t => `<h3 style="margin-top:22px">${t}</h3>`;
-  main.innerHTML = `<h2>Estrategia</h2>${facs.length ? `<label style="max-width:380px">Facción<select id="est"><optgroup label="Con sus reglas">${con.map(op).join('')}</optgroup><optgroup label="Solo fichas, de momento">${facs.slice(con.length).map(op).join('')}</optgroup></select></label>` : ''}
+  main.innerHTML = `<h2>Estratagemas y destacamentos</h2>${facs.length ? `<label style="max-width:380px">Facción<select id="est"><optgroup label="Con sus reglas">${con.map(op).join('')}</optgroup><optgroup label="Solo fichas, de momento">${facs.slice(con.length).map(op).join('')}</optgroup></select></label>` : ''}
   ${f && !f.regla.length ? '<p class="tir">De esta facción hay perfiles, armas y puntos, pero todavía no la regla del ejército, los destacamentos ni las estratagemas. Mientras tanto juega con las estratagemas de todos.</p>' : f ? `${h('Regla del ejército')}${f.regla.map(x => reg(x.n, x.cu || '', ps(x.t) + (/doctrina|órdenes/i.test(x.n) ? nt(f.doct) + nt(f.ord) : ''))).join('')}${f.nota ? `<p class="nota">${esc(f.nota)}</p>` : ''}${f.guia ? '<p class="nota">Son resúmenes hechos con otras palabras, no el texto oficial. Cada destacamento lleva el enlace a su fuente.</p>' : ''}${h('Destacamentos')}${f.dest.map(d => reg(d.n, [d.es, pdT(d), d.disp, d.et && `etiqueta ${d.et}`, d.estr?.length && uno(d.estr.length, 'estratagema', 'estratagemas')].filter(Boolean).join(' · '), ps(d.t) + nt(d.ord) + (d.cons ? `<p class="consejo"><b>Consejo.</b> ${esc(d.cons)}</p>` : '') + (d.nota ? `<p class="nota">${esc(d.nota)}</p>` : '') + (d.mejoras?.length ? `<h3>Mejoras</h3>${d.mejoras.map(mj).join('')}` : '') + (d.estr?.length ? `<h3>Estratagemas</h3>${d.estr.map(es).join('')}` : '') + (d.of ? `<p class="nota">${esc(d.of)}</p>` : '') + (d.web ? `<p class="nota"><a href="${esc(d.web)}" target="_blank" rel="noopener noreferrer">Ver la fuente</a></p>` : ''))).join('')}` : ''}
   ${h('Estratagemas de todos')}${(r.basicas || []).map(x => reg(`${x.n}, ${x.c} PM`, x.cu, ps(x.t))).join('')}${h('Mezclar ejércitos')}${(r.alianzas || []).map(x => reg(x.n, x.s, ps(x.t))).join('')}
   ${h('Tamaños de partida')}<table class="stack"><thead><tr><th>Tamaño</th><th class="n">Puntos</th><th class="n">Destacamentos</th><th class="n">Mejoras</th><th class="n">Misma unidad</th><th class="n">Aliados</th></tr></thead><tbody>${(r.tamanos || []).map(x => `<tr><td>${esc(x.n)}</td>${[['Puntos', mil(x.p)], ['Destacamentos', x.d ? '1' : `${x.pd} PD`], ['Mejoras', x.mej], ['Misma unidad', x.rep], ['Aliados', `${x.ali} puntos`]].map(([l, v]) => `<td class="n" data-l="${l}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -11,18 +11,18 @@ function estrategia() {
 }
 
 // ---- Navegación
-const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, ajustes, 'mi-faccion': miFaccion, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
+const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, ajustes, 'mi-faccion': miFaccion, tropas, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
 // Al volver a una lista o a la batalla se queda donde estaba. espera: el sitio al que ir cuando lleguen los datos que faltan
-const sitio = {}, VUELVE = /^(inicio|ajustes|miniaturas|batalla|combate|fichas|codex|ejercito|reglas)/; let ult = null, espera = null;
+const sitio = {}, VUELVE = /^(inicio|ajustes|tropas|miniaturas|batalla|combate|fichas|codex|ejercito|reglas)/; let ult = null, espera = null;
 try { history.scrollRestoration = 'manual'; } catch {}
 const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
 function ir(mant) {
-  luego = false; const dentro = quienSoy(); $('#nav').hidden = !dentro; if (!dentro) { ult = null; const puesto = ['nu-nom', 'g-cod'].map(i => [i, $('#' + i)?.value]); entraU(); for (const [i, v] of puesto) if (v && $('#' + i)) $('#' + i).value = v; return pintaCab(); }
+  luego = false; const dentro = quienSoy(); $('#nav').hidden = !dentro; if (!dentro) { ult = null; const puesto = ['nu-nom', 'g-cod'].map(i => [i, $('#' + i)?.value]); entraU(); for (const [i, v] of puesto) if (v && $('#' + i)) $('#' + i).value = v; pintaMenu('inicio'); return pintaCab(); }
   const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
   if (ult && ult !== h) { sitio[ult] = scrollY; renE = ''; } abriendo = false;
   // Desde la lista se entra siempre por arriba
   if (h === 'codex' || h === 'ejercitos') for (const k in sitio) if (k.startsWith(h === 'codex' ? 'codex-' : 'ejercito-')) delete sitio[k];
-  for (const a of $('#nav').children) a.hash === '#' + tab ? (a.setAttribute('aria-current', 'page'), $('#nav').scrollLeft = a.offsetLeft - 70) : a.removeAttribute('aria-current');
+  pintaMenu(tab);
   r ? r[1](h.slice(r[0].length)) : (VIS[h] || inicio)(); espera = abriendo ? y : null; scrollTo(0, y); if (foco) $(foco, main)?.focus({ preventScroll: true }); ult = h; persistir(); pintaCab();
 }
 const red = () => ir(true), tabAct = aqui;
@@ -32,7 +32,7 @@ document.addEventListener('change', e => {
   if (eligeF(t, d, v)) return;
   if (d.cs) { S.cs = arr(S.cs).filter(x => x !== d.cs); if (v) S.cs.push(d.cs); red(); } else if (d.mn) ponCol({ [d.mn]: Math.max(0, ent(v)) }); else if (t.id === 'mf') { S.mf = v; persistir(); listaM(); } else if (t.id === 'cf' || t.id === 'pf') { S.cf = v; red(); } else if (t.id === 'ct') { S.ct = +v; red(); } else if (t.id === 'cc') { S.cc = v; red(); }
   else if (d.x) { S.ctx[d.x] = v; if (enBat() && ['llego', 'desemb'].includes(d.x)) { for (const k of escuadra(S.bat.u, S.atU)) S.bat.u[k][d.x === 'llego' ? 'lleg' : 'des'] = v ? turnoDe() : ''; subirBat(); } suelta(); red(); } else if (d.nu) { (S.nu ||= {})[d.nu] = Math.max(0, ent(v)); suelta(); red(); } else if (d.man) { S.man[d.man] = num(v); suelta(); red(); } else if (d.on) { S.on[d.on] = v; if (v && d.g) for (const y of document.querySelectorAll('[data-on]')) if (y !== t && y.dataset.g === d.g) S.on[y.dataset.on] = false; suelta(); red(); }
-  else if (t.id === 'mi-ej') { const u = yo(); if (u) guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, ej: v }).then(red); } else if (t.id === 'mi-tt') { S.tt = +v; red(); }
+  else if (t.id === 'mi-ej') oficial(v).then(red); else if (t.id === 'mi-tt') { S.tt = +v; red(); }
   else if (t.id === 'ap-n') ponAp({ n: v }); else if (d.apc) ponAp({ p: ESTILOS[0][1], a: ESTILOS[0][2], f: ESTILOS[0][3], ...(apDe(S.yo)?.p ? apDe(S.yo) : {}), [d.apc]: v }); else if (t.id === 'fu-foto') { if (t.files[0]) ponFoto(d.f, t.files[0]); } else if (t.id === 'ap-foto') { if (t.files[0]) fotoAp(t.files[0]); }
   else if (t.id === 'mi-nom') { const u = yo(), n = v.trim(); if (u && n) guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, nombre: n.slice(0, 24) }).then(red); }
   else if (t.id === 'atU' || t.id === 'deU') { ponU(t.id === 'deU' ? 1 : 0, +v); red(); }
@@ -57,6 +57,7 @@ const seguro = (t, txt) => { if (t.dataset.ok) return true; t.dataset.ok = 1; t.
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset, h = location.hash.slice(1), b = S.bat, dd = +d.d; if (pulsaF(t, d)) return;
   if (d.mia) ponFac(d.mia); else if (d.mi) mando(d.mi, dd); else if (d.ct) { S.ct = +d.ct; red(); scrollTo(0, 0); } else if (d.mt) { S.mt = d.mt; red(); if (t.closest('#mt')) scrollTo(0, 0); } else if (d.mfa != null) { S.mf = d.mfa; red(); } else if (d.todo) todoDe(d.todo); else if (d.comp) { await ponCol({ [d.comp]: (colDe(S.yo)[d.comp] || 0) + +d.n }); aviso('Apuntada en tus miniaturas'); }
+  else if (d.ofi) ponOfi(E.get(d.ofi));
   else if (d.modo) { S.modo = d.modo; S.nAt = {}; suelta(); red(); }
   else if (d.mo) { S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; suelta(); red(); }
   else if (d.fa) { S.fac = d.fa; red(); scrollTo(0, 0); }
@@ -133,12 +134,12 @@ document.addEventListener('click', async e => {
     case 'aj-no': S.aj = {}; persistir(); red(); aviso('Ajustes de este móvil como al principio'); break;
     case 'ren-si': renE = h.slice(9); red(); $('#e-nom')?.select(); break;
     case 'ren-no': renE = ''; red(); break;
-    case 'oficialE': if (ejAct() && esMia(ejAct()) && await oficial(ejAct().id)) { red(); aviso('Es tu lista oficial: ya la ven los demás'); } break;
+    case 'oficialE': ponOfi(ejAct()); break;
     case 'esmia': { const x = ejAct(); if (x && !dueno(x) && !ejemploE(x) && await guardar('ejercitos', { ...structuredClone(x), uid: S.yo, jugador: soyYo().nombre })) { red(); aviso('Ya es tuya'); } break; }
     case 'fu-no': { if (suyaF(d.f)?.uid === S.yo && await borrar('fotos', d.f)) red(); break; }
     case 'bficha': case 'bejer': { const c = t.id === 'bficha' ? 'fichas' : 'ejercitos', id = h.slice(c === 'fichas' ? 7 : 9), o = esBase(c, id); if (c === 'ejercitos' && !(E.has(id) && esMia(E.get(id)))) break; if (!seguro(t, o ? 'Pulsa otra vez para confirmar' : 'Pulsa otra vez para borrar')) break; if (await borrar(c, id)) { S.borr = null; if (o && c === 'ejercitos') red(); else location.hash = c; } break; }
     case 'nuevoE': { const nombre = $('#n-nom').value.trim(); if (!nombre) return aviso('Ponle un nombre'); const id = idE(nombre); if (await guardar('ejercitos', { id, nombre, uid: S.yo, jugador: soyYo().nombre, faccion: $('#n-fac').value, tam: aj().tam || 2000, dest: [], notas: [], sg: '', unidades: [] })) location.hash = 'ejercito-' + id; break; }
-    case 'copiaE': { const x = structuredClone(ejAct()), id = idE(x.nombre); if (await guardar('ejercitos', { ...x, id, uid: S.yo, jugador: soyYo().nombre, nombre: dueno(x)?.id === S.yo ? `${x.nombre} (copia)` : x.nombre, notas: [] })) { location.hash = 'ejercito-' + id; aviso('Copia hecha: ya es tuya'); } break; }
+    case 'copiaE': { const x = structuredClone(E.get(t.dataset.id) || ejAct()), id = idE(x.nombre); if (await guardar('ejercitos', { ...x, id, uid: S.yo, jugador: soyYo().nombre, nombre: dueno(x)?.id === S.yo ? `${x.nombre} (copia)` : x.nombre, notas: [] })) { location.hash = 'ejercito-' + id; aviso('Copia hecha: ya es tuya'); } break; }
     case 'masU': { const f = $('#u-f').value; if (!f) return; const n = Math.max(1, ent($('#u-n').value)), g = $('#u-g').value.trim() || 'Unidades'; cambiaE(x => { x.unidades.push({ k: libreK(x, f), f, n, fase: g }); }); break; }
   }
 });

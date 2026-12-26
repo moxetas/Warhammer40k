@@ -36,7 +36,7 @@ function asegurar() {
 }
 function combate() {
   if (!asegurar()) return main.innerHTML = '<p class="nota">Todavía no hay fichas completas.</p>'; S.atU = 0; S.deU = 1;
-  main.innerHTML = `<h2>Tirada suelta</h2><p class="nota">Cualquier unidad contra cualquier otra, sin empezar una batalla.</p>${duelo()}
+  main.innerHTML = `<h2>Unidad contra unidad</h2><p class="nota">Cualquier unidad contra cualquier otra, sin empezar una batalla.</p>${duelo()}
   <section class="fase"><h3>Dados sueltos</h3><div class="fila"><label style="width:110px">Dados<input id="ds-n" inputmode="numeric" value="${S.ds?.n || 1}"></label><label style="width:130px">Éxito con<select id="ds-x">${[2, 3, 4, 5, 6].map(x => `<option value="${x}" ${(S.ds?.x || 4) === x ? 'selected' : ''}>${x}+</option>`).join('')}</select></label><button id="dsueltos" style="align-self:flex-end">Tirar</button></div><div id="dsres" aria-live="polite"></div></section>`; prev(); pintarRes();
 }
 

@@ -4,8 +4,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-
 header{display:flex;align-items:center;gap:12px;padding:10px max(16px,calc(50vw - 600px));background:var(--cab)}
 #emblema{width:46px;height:46px;flex:none}claude-header{margin-left:auto;--claude-color:var(--ink);--claude-background:transparent}
 h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0;text-wrap:balance}h1{font-size:30px;font-weight:700;letter-spacing:.01em}h2{font-size:32px;margin-bottom:12px}h3{font-size:23px;color:var(--lat)}
-nav{display:flex;gap:2px;position:sticky;top:0;z-index:5;background:var(--neg);padding:0 max(8px,calc(50vw - 608px));border-bottom:2px solid var(--lat)}
-nav a{flex:none;padding:12px 11px;color:var(--sua);text-decoration:none;font-weight:600}nav a[aria-current]{color:var(--ink);background:var(--cab)}
+#nav{display:flex;gap:2px;position:sticky;top:0;z-index:5;background:var(--neg);padding:0 max(8px,calc(50vw - 608px));border-bottom:2px solid var(--lat)}
+#nav a{flex:1 1 auto;max-width:220px;padding:13px 6px;text-align:center;white-space:nowrap;color:var(--sua);text-decoration:none;font-weight:600}#nav a[aria-current]{color:var(--ink);background:var(--cab)}
+#sub{display:flex;flex-wrap:wrap;gap:6px;padding:10px max(12px,calc(50vw - 600px)) 0}#sub[hidden]{display:none}#sub a{flex:none;display:flex;align-items:center;min-height:44px;padding:4px 11px;border:1px solid var(--lin);border-radius:22px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap}#sub a[aria-current]{background:var(--lat);border-color:var(--lat);color:var(--tin)}
 .scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--lin) transparent}
 main{max-width:1232px;margin:auto;padding:20px 16px 80px}
 .nota{color:var(--sua);font-size:14.5px;margin:6px 0;max-width:70ch}a{color:var(--lat)}
@@ -106,3 +107,5 @@ mark{background:none;color:var(--lat);font-weight:600}.hall{border-top:1px solid
 .ajl{margin-top:14px}.ajl a{display:flex;align-items:center;min-height:52px;padding:6px 0;border-top:1px solid var(--lin);color:var(--ink);text-decoration:none;font-weight:600}.ajl a span{flex:1}.ajl small{font-weight:400}.ajl a::after{content:"›";font-size:24px;color:var(--lat)}
 .ajs>.ed{margin-top:12px}.ajs>.ed>label+label:not(.sino),.ajs>.ed>.sino{margin-top:12px}.ajs .sino{padding:4px 0}
 @media(max-width:480px){.letra .tj{zoom:.82}}
+
+.tl{display:flex;flex-direction:column}.tl>a{flex:1}.tl>button{border-top:0}
