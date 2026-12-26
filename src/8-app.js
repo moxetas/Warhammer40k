@@ -139,7 +139,7 @@ document.addEventListener('click', async e => {
     case 'bficha': case 'bejer': { const c = t.id === 'bficha' ? 'fichas' : 'ejercitos', id = h.slice(c === 'fichas' ? 7 : 9), o = esBase(c, id); if (c === 'ejercitos' && !(E.has(id) && esMia(E.get(id)))) break; if (!seguro(t, o ? 'Pulsa otra vez para confirmar' : 'Pulsa otra vez para borrar')) break; if (await borrar(c, id)) { S.borr = null; if (o && c === 'ejercitos') red(); else location.hash = c; } break; }
     case 'nuevoE': { const nombre = $('#n-nom').value.trim(); if (!nombre) return aviso('Ponle un nombre'); const id = idE(nombre); if (await guardar('ejercitos', { id, nombre, uid: S.yo, jugador: soyYo().nombre, faccion: $('#n-fac').value, tam: aj().tam || 2000, dest: [], notas: [], sg: '', unidades: [] })) location.hash = 'ejercito-' + id; break; }
     case 'copiaE': { const x = structuredClone(ejAct()), id = idE(x.nombre); if (await guardar('ejercitos', { ...x, id, uid: S.yo, jugador: soyYo().nombre, nombre: dueno(x)?.id === S.yo ? `${x.nombre} (copia)` : x.nombre, notas: [] })) { location.hash = 'ejercito-' + id; aviso('Copia hecha: ya es tuya'); } break; }
-    case 'masU': { const f = $('#u-f').value, n = Math.max(1, ent($('#u-n').value)), g = $('#u-g').value.trim() || 'Unidades'; cambiaE(x => { x.unidades.push({ k: libreK(x, f), f, n, fase: g }); }); break; }
+    case 'masU': { const f = $('#u-f').value; if (!f) return; const n = Math.max(1, ent($('#u-n').value)), g = $('#u-g').value.trim() || 'Unidades'; cambiaE(x => { x.unidades.push({ k: libreK(x, f), f, n, fase: g }); }); break; }
   }
 });
 
