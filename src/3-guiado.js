@@ -20,7 +20,7 @@ function mortalesA(us, i, k, sa, log) { const bl = blanco(us, i), m = Motor.mesa
 const saDe = (us, i) => Math.min(...blanco(us, i).g.filter(g => g.n && saMg(g)).map(saMg), 9) % 9;
 
 function calcula() {
-  const T = S.tir, P = plan({ ...escena(), us: T.us }); T.ps = P.ps; T.bl = { g: P.bl.g }; T.m = Motor.mesa(P.bl); T.m0 = Motor.copia(T.m);
+  const T = S.tir, sc = { ...escena(), us: T.us }, P = plan(sc); T.ps = P.ps; guardaPq(T, sc); T.bl = { g: P.bl.g }; T.m = Motor.mesa(P.bl); T.m0 = Motor.copia(T.m);
   // Lo que se gasta al atacar. Una estratagema que hace varias cosas se paga una vez, y quien ya la tiene esta fase no la vuelve a pagar
   const v = new Map(); for (const e of P.act) if (e.man) { const k = e.lado + '|' + e.nb, y = v.get(k), pm = e.libre ? 0 : e.x.pm || 0; if (y) y.pm = Math.max(y.pm, pm); else v.set(k, { n: e.nb, u: e.x.n, i: e.i, pm, est: !!e.x.pm, uso: !!e.x.uso, l: e.lado === 'at' ? 0 : 1 }); } T.usos = [...v.values()];
   // Tiradas de riesgo que quedan: cuántos dados y hasta qué número salen mal
@@ -34,6 +34,7 @@ function empezar(auto) {
 // Pinta el paso. Al acabar un ataque en la batalla lo repinta todo (bajas, puntos de mando) sin mover el resultado de sitio
 const dondeT = () => S.tir?.bat && !mio(S.tir) ? '#vivo' : '#res';
 function pon() {
+  if (enCb(S.tir)) { const T = S.tir; if (T.bat) { T.v = (T.v || 0) + 1; S.bat.tir = T; subirBat(); guerra(); } else { persistir(); pantallas(); } return scrollTo(0, 0); }
   const T = S.tir, q = dondeT(), y = $(q)?.getBoundingClientRect().top; if (T?.bat && S.bat) { T.v = (T.v || 0) + 1; S.bat.tir = T; subirBat(); }
   if (T?.fin && T.bat && enBat()) red(); else { pintarRes(); persistir(); }
   const z = $(q)?.getBoundingClientRect().top; if (y != null && z != null && z !== y) scrollBy({ top: z - y, behavior: 'instant' });
@@ -97,8 +98,8 @@ function tiraPaso() {
   avanza();
 }
 // Se apuntan los dados que han salido en la mesa
-function anota() {
-  const T = S.tir, p = T.ps[T.gi], e = T.e, v = $('#d-ok').value.trim(), n = +v, c = $('#d-cr') ? +$('#d-cr').value || 0 : 0, mal = v === '' || !Number.isInteger(n) || n < 0;
+function anota(v0, c0) {
+  const T = S.tir, p = T.ps[T.gi], e = T.e, v = v0 ?? $('#d-ok').value.trim(), n = +v, c = v0 != null ? c0 || 0 : $('#d-cr') ? +$('#d-cr').value || 0 : 0, mal = v === '' || !Number.isInteger(n) || n < 0;
   const no = (min, max) => { if (mal || n < min || n > max) { aviso(`Tiene que ser un número de ${min} a ${max}`); return true; } };
   if (T.pre === 'pacto') { if (no(2, 12)) return; pacta(n); }
   else if (T.pre === 'mortal') { if (no(0, 3)) return; seHiere(n); }
@@ -110,7 +111,7 @@ function anota() {
     if (no(0, [999, e.at, e.imp, e.her][e.paso])) return; if (c < 0 || c > n) return aviso('No puede haber más críticos que aciertos');
     if (e.paso === 0) { e.at = n; e.paso = 1; apunta('Número de ataques', uno(n, 'ataque', 'ataques')); } else if (e.paso === 1) impacta(n, c); else if (e.paso === 2) hiere(n, c); else salvan(e.her - n);
   }
-  avanza(); pon();
+  avanza(); if (v0 == null) pon();
 }
 const prob = (nec, rr) => unDado(Math.min(nec, 7), 7, rr).ok;
 // Mínimo de éxitos (o de fallos al salvar) con el que destruir la unidad pasa a ser lo más probable
@@ -124,8 +125,8 @@ function umbral() {
   const cae = k => Motor.pronostico(ps, T.m, con(k), 400, semilla(clave(T) + k)).destruye >= .5;
   if (!cae(n)) return null; let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; cae(m) ? b = m : a = m + 1; } return a;
 }
-function pasoHTML() {
-  const T = S.tir, p = T.ps[T.gi], e = T.e, ja = T.us[T.at].j, A = esc(T.bat ? S.bat.j[ja].nom : 'Quien ataca'), D = esc(T.bat ? S.bat.j[1 - ja].nom : 'Quien defiende'), toca = T.bat && S.bat.j[!T.pre && e.paso === 3 ? 1 - ja : ja].uid === S.yo && !!S.yo, nd = n => uno(n, 'dado', 'dados'), sa = T.pre ? saDe(T.us, T.at) : 0, saT = sa ? ` Descontad las que paréis con No hay dolor <b>${sa}+</b>.` : '';
+function pasoD() {
+  const T = S.tir, p = T.ps[T.gi], e = T.e, ja = T.us[T.at].j, jd = T.us[T.de].j, A = esc(T.bat ? S.bat.j[ja].nom : 'Quien ataca'), D = esc(T.bat ? S.bat.j[jd].nom : 'Quien defiende'), toca = T.bat && S.bat.j[!T.pre && e.paso === 3 ? jd : ja].uid === S.yo && !!S.yo, nd = n => uno(n, 'dado', 'dados'), sa = T.pre ? saDe(T.us, T.at) : 0, saT = sa ? ` Descontad las que paréis con No hay dolor <b>${sa}+</b>.` : '';
   let X, arma = '', pie = '';
   if (T.pre === 'pacto') { const l = ldDe(T.us, T.at); arma = 'Pacto oscuro'; X = [`${A} tira 2D6 por el pacto`, `Hay que sumar <b>${l}</b> o más: sale el ${pct(p2d6(l))} de las veces. Si falla, la unidad sufre D3 heridas mortales; los ${T.pac === 'letal' ? 'impactos letales' : 'golpes sostenidos'} se ganan igual.`, 'Suma de los dos dados']; }
   else if (T.pre === 'mortal') { arma = 'Pacto oscuro'; X = [`${A} tira 1D3 y pierde esas heridas`, `El pacto ha salido mal. Tirad 1D6 y dividid entre dos hacia arriba.${saT}`, 'Heridas mortales que sufrís']; }
@@ -145,6 +146,10 @@ function pasoHTML() {
       () => [`${A} tira el daño de las devastadoras`, `${uno(e.mort, 'herida devastadora', 'heridas devastadoras')} sin salvación: cada una hace ${dano} de daño y mata como mucho a una miniatura.${trasD}`, e.mort === 1 ? 'Daño' : 'Daño de cada una, separado por espacios']
     ][e.paso]();
   }
+  return { arma, X, pie, toca, def: !T.pre && e.paso === 3 };
+}
+function pasoHTML() {
+  const T = S.tir, e = T.e, { arma, X, pie, toca } = pasoD();
   if (T.bat && miro()) return `<div class="tir ahora"><p class="nota">${esc(arma)}</p><h3>${X[0]}</h3><p>${X[1]}</p>${pie}</div>`;
   return `<div class="tir ahora"><p class="nota">${esc(arma)}${toca ? ' <b class="tetoca">Te toca tirar</b>' : ''}</p><h3>${X[0]}</h3><p>${X[1]}</p>
   <div class="fila"><label class="crece">${X[2]}<input id="d-ok" inputmode="${!T.pre && e.paso > 3 ? 'text' : 'numeric'}" autocomplete="off"></label>${X[3] ? `<label class="crece">De ellos, ${X[3] === 6 ? 'seises' : X[3] + ' o más'}<input id="d-cr" inputmode="numeric" autocomplete="off" placeholder="0"></label>` : ''}</div>
@@ -156,10 +161,10 @@ const cayoSG = (us, l) => l.some(i => us[i].sg && !vivas(us[i]));
 function acaba() {
   const T = S.tir; T.fin = true; volcar(T.us, T.bl, T.m); if (!T.bat) return;
   const b = S.bat, a = T.us[T.at].j, n = Motor.vivas(T.m0) - Motor.vivas(T.m); T.antes = foto(T.toca);
-  for (const i of T.toca) b.u[i].g = T.us[i].g; for (const i of escuadra(T.us, T.at)) b.u[i].hecho = marca();
+  for (const i of T.toca) { b.u[i].g = T.us[i].g; if (!vivas(b.u[i]) && T.us[i].j !== a) b.u[i].por = a; } for (const i of escuadra(T.us, T.at)) b.u[i].hecho = marca();
   for (const p of T.ps) { const [i, w] = p.w.split('.'), x = F.get(b.u[i].f)?.ataques[w]; if (x?.kw.some(k => /^one shot/i.test(k))) b.u[i].usado.push('1:' + x.n); }
   for (const x of T.usos) {
-    const j = b.j[x.l ? 1 - a : a], c = b.u[x.l ? T.de : T.at]; if (x.pm) j.pm = Math.max(0, j.pm - x.pm); if ((x.est ?? x.pm) && !j.est.includes(x.n)) j.est.push(x.n); if (x.uso && x.i >= 0 && !b.u[x.i].usado.includes(x.u ?? x.n)) b.u[x.i].usado.push(x.u ?? x.n);
+    const j = b.j[x.l ? T.us[T.de].j : a], c = b.u[x.l ? T.de : T.at]; if (x.pm) j.pm = Math.max(0, j.pm - x.pm); if ((x.est ?? x.pm) && !j.est.includes(x.n)) j.est.push(x.n); if (x.uso && x.i >= 0 && !b.u[x.i].usado.includes(x.u ?? x.n)) b.u[x.i].usado.push(x.u ?? x.n);
     // Hasta el final de la fase, esa unidad la conserva sin volver a pagarla
     if ((x.est || x.uso) && c) c.mk = [...(c.mk || []).filter(m => m.startsWith(marca() + '|') && m !== marca() + '|' + x.n), marca() + '|' + x.n];
   }
@@ -171,9 +176,9 @@ function pintarRes() {
   const cab = otroM ? `<h2>${esc(S.bat.j[T.us[T.at].j].nom)} ataca</h2><p class="nota">${esc(T.nA)} contra ${esc(T.nD)}.${miro() ? '' : ' Cualquiera de los dos puede apuntar los dados desde su móvil.'}</p>` : '';
   const hist = (T.fin ? T.log : [...T.log].reverse()).map(g => `<div class="tir"><h3>${esc(g.arma)}</h3><div class="dl">${g.l.map(x => `<div>${esc(x.titulo)}</div><div>${x.dados?.length ? caras(x.dados, x.mal) : ''}<small>${esc(x.texto)}</small></div>`).join('')}</div></div>`).join('');
   if (!T.fin) return el.innerHTML = cab + pasoHTML() + hist;
-  const b = Motor.vivas(T.m0) - Motor.vivas(T.m), q = quedan(T), otro = T.bat && S.bat.fase === 4 ? S.bat.j[1 - S.atJ].nom : '';
+  const b = Motor.vivas(T.m0) - Motor.vivas(T.m), q = quedan(T), otro = T.bat && S.bat.fase === 4 ? S.bat.j[sigueJ(S.atJ)].nom : '';
   el.innerHTML = cab + `<p class="vere">${!q ? Motor.vivas(T.m0) > 1 ? 'Unidad destruida' : 'Destruido' : b ? bajasT(b) : T.m.dano ? 'Herida, pero en pie' : 'Sin daño'}</p><p>${T.m.dano} de daño${q ? `. Quedan: ${esc(q)}` : ''}.${T.bat ? ' Ya está apuntado en la batalla.' : ''}${T.cae ? ' <b>Ha caído un Señor de la Guerra.</b>' : ''}</p>
-  <div class="fila">${T.bat && miro() ? '' : T.bat && otroM ? '<button id="vistoT">Visto</button>' : T.bat ? `<button class="pri" id="otro">${otro ? 'Otro ataque mío' : 'Siguiente ataque'}</button>${otro ? `<button class="pri" data-aj="${1 - S.atJ}">Le toca a ${esc(otro)}</button>` : ''}` : T.aplicado ? '' : '<button id="aplicar">Dejar las bajas puestas</button><button id="repetir">Repetir desde el principio</button>'}${(S.ant || T.antes) && !(T.bat && miro()) ? '<button id="deshacer">Deshacer</button>' : ''}</div>${hist}<p class="nota">Hueso: éxito. Oro: crítico. Rojo: herida que entra. Borde discontinuo: dado repetido.</p>`;
+  <div class="fila">${T.bat && miro() ? '' : T.bat && otroM ? '<button id="vistoT">Visto</button>' : T.bat ? `<button class="pri" id="otro">${otro ? 'Otro ataque mío' : 'Siguiente ataque'}</button>${otro ? `<button class="pri" data-aj="${sigueJ(S.atJ)}">Le toca a ${esc(otro)}</button>` : ''}` : T.aplicado ? '' : '<button id="aplicar">Dejar las bajas puestas</button><button id="repetir">Repetir desde el principio</button>'}${(S.ant || T.antes) && !(T.bat && miro()) ? '<button id="deshacer">Deshacer</button>' : ''}</div>${hist}<p class="nota">Hueso: éxito. Oro: crítico. Rojo: herida que entra. Borde discontinuo: dado repetido.</p>`;
 }
 
 // ---- Heridas mortales: habilidades de la ficha, granadas y embestidas
@@ -186,10 +191,10 @@ function especiales(sc) {
 }
 const nDados = (x, us) => Math.min(x.d === 'n' ? vivas(us[x.i]) : x.d === 'H' ? queda(us[x.i]) : +x.d || 1, x.max || 99);
 const hmT = m => `${m} ${m === '1' ? 'herida mortal' : 'heridas mortales'}`;
-function mortalesHTML(sc) {
+function mortalesHTML(sc, abre) {
   const l = especiales(sc);
   const gast = x => x.veces && sc.ju && sc.us[x.i].usado.filter(n => n === x.n).length >= x.veces;
-  return `<details class="ctx" style="display:block" id="mort" ${S.abH || S.mres ? 'open' : ''}><summary>Heridas mortales${l.length ? `: ${esc(l.map(x => x.n).join(', '))}` : ''}</summary>${l.map((x, k) => { const n = nDados(x, sc.us), J = sc.ju?.[0], no = x.pm && J && (J.pm < x.pm || J.est.includes(x.n)) || gast(x);
+  return `<details class="ctx" style="display:block" id="mort" ${abre || S.abH || S.mres ? 'open' : ''}><summary>Heridas mortales${l.length ? `: ${esc(l.map(x => x.n).join(', '))}` : ''}</summary>${l.map((x, k) => { const n = nDados(x, sc.us), J = sc.ju?.[0], no = x.pm && J && (J.pm < x.pm || J.est.includes(x.n)) || gast(x);
     return `<div class="arma"><div><b>${esc(x.n)}</b><small>${esc([x.pm && `Estratagema, ${x.pm} PM`, x.cu].filter(Boolean).join('. '))}. ${x.d === 'n' && n > 1 ? 'Un dado por miniatura' : uno(n, 'dado', 'dados')}: ${x.t?.length ? x.t.map(([a, b, h]) => `${a === b ? a : `${a}-${b}`}, ${hmT(h)}`).join('; ') : `cada ${x.nec}+, ${hmT(x.m)}${x.tope ? ` (máximo ${x.tope})` : ''}${x.uno ? '; cada 1, una para quien carga' : ''}`}.${x.nota ? ' ' + esc(x.nota) : ''}${gast(x) ? ' <b>Ya se ha usado.</b>' : x.veces ? ` ${x.veces > 1 ? `${x.veces} veces` : 'Una vez'} por batalla.` : ''}</small>${x.d === 'n' && n > 1 ? `<label class="numi">Cuántas miniaturas tiran<input type="number" inputmode="numeric" id="nd${k}" min="1" max="${n}" value="${n}"></label>` : ''}</div><button data-esp="${k}" ${no ? 'disabled' : ''}>Tirar</button></div>`; }).join('')}
   <div class="fila" style="margin:10px 0 4px"><label class="crece">Heridas mortales que recibe el objetivo<input id="mm" inputmode="numeric" autocomplete="off"></label><button id="mmok" style="align-self:flex-end">Apuntar</button></div><div id="mres">${S.mres ? `${S.mres.d ? caras(S.mres.d) : ''}<p>${esc(S.mres.t)}</p>${S.ant ? '<button id="deshacer">Deshacer</button>' : ''}` : ''}</div></details>`;
 }
@@ -199,6 +204,6 @@ function mortal(k, m) {
   if (x) { for (let i = nD; i > 0; i--) { const v = D6(), q = x.t?.length ? x.t.find(([a, b]) => v >= a && v <= b)?.[2] : v >= x.nec ? x.m : 0; if (q) h += Motor.dado(q, RND); if (x.uno && v === 1) mia++; L.push({ v, ok: !!q }); } if (x.tope) h = Math.min(h, x.tope); }
   const sa = [], r = mortalesA(us, sc.de, h, !!x, sa), y = mia ? mortalesA(us, sc.at, mia, true, sa) : null, t = `${x ? x.n + ': ' : ''}${uno(h, 'herida mortal', 'heridas mortales')} a ${nomEsc(sc.us, sc.de)}${sa.length ? `, ${sa.filter(q => q.ok).length} paradas por No hay dolor` : ''}: ${r.fin ? 'destruida' : bajasT(r.bajas)}${y ? `. Quien carga sufre ${mia}` : ''}${x?.muere ? `. ${nomF(us[x.i].f)} se destruye` : ''}.`;
   if (x?.muere) us[x.i].n === 1 ? us[x.i].g[0] = { v: 0, h: 0 } : suma(us[x.i], -1); if (x?.veces && enBat()) us[x.i].usado.push(x.n);
-  if (enBat()) { const b = S.bat; if (ajeno()) return aviso('Hay otro ataque a medias: terminadlo antes'); S.ant = { foto: foto([...escuadra(us, sc.at), ...escuadra(us, sc.de)]) }; b.u = us; if (x?.pm) { const J = b.j[us[sc.at].j]; J.pm = Math.max(0, J.pm - x.pm); J.est.push(x.n); } anotaLog(t); subirBat(); } else { S.ant = { lib: S.lib }; S.lib = us; }
+  if (enBat()) { const b = S.bat; if (ajeno()) return aviso('Hay otro ataque a medias: terminadlo antes'); S.ant = { foto: foto([...escuadra(us, sc.at), ...escuadra(us, sc.de)]) }; b.u = us; for (const i of escuadra(us, sc.de)) if (!vivas(us[i])) us[i].por = us[sc.at].j; if (x?.pm) { const J = b.j[us[sc.at].j]; J.pm = Math.max(0, J.pm - x.pm); J.est.push(x.n); } anotaLog(t); subirBat(); } else { S.ant = { lib: S.lib }; S.lib = us; }
   suelta(); S.mres = { t, d: L.length ? L : null }; red();
 }

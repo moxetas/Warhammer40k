@@ -18,7 +18,7 @@ const EMB = {
   cuernos: ['Cuernos', (C, L, N) => `<path fill="${L}" d="M-16-10C-36-12-42-26-37-42-31-30-22-26-10-25zM16-10C36-12 42-26 37-42 31-30 22-26 10-25z"/><path fill="${C}" stroke="${L}" stroke-width="2.5" d="M-19-22Q0-34 19-22L21 8 10 36H-10L-21 8z"/><path fill="${N}" d="M-14-5-3 1-4 7-14 4zM14-5 3 1 4 7 14 4zM-6 18H6V30H-6z"/>`],
   corona: ['Corona', (C, L) => `<path fill="${L}" stroke-linejoin="round" d="M-36 24-40-20-18 0 0-34 18 0 40-20 36 24z"/><path fill="${C}" d="M-36 28h72v9h-72z"/><circle cy="10" r="6" fill="${C}"/>`]
 };
-const limpiaAp = x => { const a = obj(x), r = {}, n = txt(a.n).trim().slice(0, 24); if (n) r.n = n; if (['p', 'a', 'f'].every(k => HEX.test(a[k]))) for (const k of ['p', 'a', 'f']) r[k] = a[k].toLowerCase(); if (Object.hasOwn(EMB, a.e) && a.e !== 'orko') r.e = a.e; else if (a.e === 'foto' && typeof a.img === 'string' && FOTO.test(a.img)) Object.assign(r, { e: 'foto', img: a.img }); return Object.keys(r).length ? r : null; };
+const limpiaAp = x => { const a = obj(x), r = {}, n = txt(a.n).trim().slice(0, 24); if (n) r.n = n; if (['p', 'a', 'f'].every(k => HEX.test(a[k]))) for (const k of ['p', 'a', 'f']) r[k] = a[k].toLowerCase(); if (Object.hasOwn(EMB, a.e) && a.e !== 'orko') r.e = a.e; else if (a.e === 'foto' && typeof a.img === 'string' && FOTO.test(a.img)) Object.assign(r, { e: 'foto', img: a.img }); if (Object.hasOwn(TEMAS, txt(a.w))) r.w = a.w; return Object.keys(r).length ? r : null; };
 const apDe = id => limpiaAp(nube.usuarios[id]?.ap);
 // Colores
 const rgbH = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hexR = c => '#' + c.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
@@ -39,7 +39,7 @@ function vistete() {
   let mio = S.yo ? apDe(S.yo) : null; try { if (S.yo && U.has(S.yo)) localStorage.setItem('fm-aspecto', JSON.stringify(mio)); else mio = limpiaAp(JSON.parse(localStorage.getItem('fm-aspecto') || 'null')); } catch {}
   const h = aqui(), le = h.startsWith('ejercito-') && E.get(h.slice(9)), de = h.startsWith('jugador-') ? h.slice(8) : le ? dueno(le)?.id : '', otro = U.has(de) && de !== S.yo ? apDe(de) : mio, k = JSON.stringify([mio, otro]); if (k === puesto) return; puesto = k;
   const t = colDeAp(otro), r = document.documentElement.style; for (const x of ['bg', 'p', 'p2', 'cab', 'acc', 'lat', 'ink', 'sua', 'lin', 'neg', 'cam', 'tin']) t ? r.setProperty('--' + x, t[x]) : r.removeProperty('--' + x);
-  $('#emblema').innerHTML = embSVG(mio); const n = mio?.n || NAPP; $('header h1').textContent = n; if (web) document.title = n;
+  ponFondo(otro?.w); $('#emblema').innerHTML = embSVG(mio); const n = mio?.n || NAPP; $('header h1').textContent = n; if (web) document.title = n;
   for (const g of document.querySelectorAll('.medio svg')) g.innerHTML = embSVG(mio);
   const tc = $('meta[name=theme-color]'); if (tc) tc.content = t?.cab || '#3a4a1e'; if (web) iconoMovil(mio);
 }
@@ -63,6 +63,7 @@ function aspecto() {
   const ap = apDe(S.yo) || {}, d = { p: ESTILOS[0][1], a: ESTILOS[0][2], f: ESTILOS[0][3] }, c = ap.p ? ap : d, igual = e => e[1] === c.p && e[2] === c.a && e[3] === c.f;
   main.innerHTML = `<a class="btn volver" href="#ajustes">Mis ajustes</a><h2>Personaliza tu app</h2><p>Ponle nombre, colores y emblema. Los demás los ven al entrar en tu perfil; cada uno tiene los suyos.</p>
   <section class="ed"><h3>Nombre</h3><label>Cómo se llama tu app<input id="ap-n" maxlength="24" value="${esc(ap.n || '')}" placeholder="${NAPP}" autocomplete="off" enterkeyhint="done"></label><p class="nota">Por ejemplo, el nombre de tu ejército.</p></section>
+  ${temasHTML()}
   <section class="ed"><h3>Colores</h3><div class="estilos" role="group" aria-label="Colores ya hechos">${ESTILOS.map((e, i) => { const t = tonos({ p: e[1], a: e[2], f: e[3] }); return `<button data-apt="${i}" aria-pressed="${igual(e)}" style="background:${t.cab};color:${t.ink};border-bottom-color:${t.lat}"><i style="background:${e[1]}"></i><i style="background:${t.lat}"></i>${esc(e[0])}</button>`; }).join('')}</div>
   <p style="margin:16px 0 6px"><b>O elige los tuyos</b></p><div class="tres">${[['p', 'Principal'], ['a', 'Detalles'], ['f', 'Fondo']].map(([k, n]) => `<label>${n}<input type="color" data-apc="${k}" value="${c[k]}"></label>`).join('')}</div><p class="nota">Si un color no deja leer bien, la app lo aclara o lo oscurece lo justo. El fondo siempre es oscuro.</p></section>
   <section class="ed"><h3>Emblema</h3><div class="embs" role="group" aria-label="Emblemas">${Object.entries(EMB).map(([k, [n]]) => `<button data-ape="${k}" aria-pressed="${(ap.e || 'orko') === k}"><svg viewBox="-50 -50 100 100" aria-hidden="true">${embSVG({ ...c, e: k })}</svg>${n}</button>`).join('')}${ap.e === 'foto' ? `<button aria-pressed="true"><svg viewBox="-50 -50 100 100" aria-hidden="true">${embSVG(ap)}</svg>Tu foto</button>` : ''}</div>

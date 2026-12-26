@@ -1,6 +1,6 @@
 // ---- Qué puede usar cada uno en la fase en la que va la batalla: regla del ejército, habilidades, mejoras y estratagemas
 // Turnos jugados desde el principio. Lo que dura «hasta tu siguiente turno» guarda en h el turno en el que se acaba
-const turnoN = (b = S.bat) => (b.ronda - 1) * 2 + (b.turno === b.pri ? 0 : 1), enMarcha = (x, b = S.bat) => !!x && x.h > turnoN(b), vence = () => turnoN() + 2;
+const turnoN = (b = S.bat) => (b.ronda - 1) * b.j.length + b.ord.indexOf(b.turno), enMarcha = (x, b = S.bat) => !!x && x.h > turnoN(b), vence = () => turnoN() + S.bat.j.length;
 const conWaa = f => !!f && !!facDe(facR(f))?.fx?.some(x => x.si?.includes('furia')), conDoc = f => !!f && familia(facR(f)) === MAR;
 // Cómo está una unidad ahora: enfurecida, con una orden o con una doctrina (la suya manda sobre la del ejército)
 const enfur = (b, i) => escuadra(b.u, i).some(k => b.u[k].fur > turnoN(b)) || b.j[b.u[i].j].waa > turnoN(b) && conWaa(F.get(b.u[i].f));
@@ -14,7 +14,7 @@ function deBat(b, at, de) {
   if (enfur(b, at)) r.furia = true; if (enfur(b, de)) r.furiaD = true; if (o) r.ord = o; if (p) r.ordD = p; if (d) r.doc = d; if (b.u[at].lleg === t) r.llego = true; if (b.u[at].des === t) r.desemb = true; if (haCargado(at) || haCargado(de)) r.choque = true; if (b.u[at].acob) r.acobA = true; if (b.u[de].acob) r.acob = true; return r;
 }
 // Fases de una regla. f: fase propia, rN: turno del rival, xN: turno de cualquiera
-const tocaF = (f, j) => { const b = S.bat, l = String(f || '').split(' '); return l.includes(b.turno === j ? String(b.fase) : 'r' + b.fase) || l.includes('x' + b.fase); };
+const tocaF = (f, j) => { const b = S.bat, l = String(f || '').split(' '); return l.includes(b.turno === j ? String(b.fase) : esRival(j, b.turno) ? 'r' + b.fase : '-') || l.includes('x' + b.fase); };
 // Las fichas antiguas no traen la fase aparte: se saca de lo que dice el texto
 const FASET = [[/(en|inicio de|final de) tu fase de mando|inicio de tu turno/, '0'], [/(en|inicio de|final de) tu (fase de )?movimiento|tras moverse/, '1'], [/cuando un enemigo acaba un movimiento/, 'r1'], [/(en|inicio de|final de) tu (fase de )?disparo|sus disparos|al disparar|armas a distancia|para disparar/, '2'], [/disparo (del )?rival|cuando le disparan/, 'r2'], [/declarar (la|una) carga|tiradas? de carga|(acaba|acaban) (un movimiento de|su|una) carga|puede[n]? cargar/, '3'], [/en combate|fase de combate|al combatir|(armas|ataques) de combate/, 'x4'], [/pacto oscuro/, '2 x4']];
 const fasesT = t => { const s = t.toLowerCase(); return FASET.filter(([r]) => r.test(s)).map(x => x[1]).join(' '); };

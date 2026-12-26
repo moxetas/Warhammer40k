@@ -20,7 +20,7 @@ function dondeYo() {
 // Alguien ha empezado una batalla contigo
 function llamada() {
   const q = $('#llama'); if (!q) return; const b = quienSoy() && batsDe(false).find(b => b.id !== S.bid && soyJ(b) >= 0 && Red.hace(b.t) < 6 * 3600e3 && !(S.dichas || []).includes(b.id)); q.hidden = !b;
-  if (b) q.innerHTML = `<span>${esc(b.j[1 - soyJ(b)].nom)} tiene una batalla en marcha contigo.</span><button class="pri" data-bt="${esc(b.id)}">Entrar</button><button data-nobt="${esc(b.id)}">Ahora no</button>`;
+  if (b) q.innerHTML = `<span>${esc(b.j.filter((_, i) => i !== soyJ(b)).map(j => j.nom).join(' y '))}${b.du ? ' te reta a un combate' : ': tenéis una guerra en marcha'}.</span><button class="pri" data-bt="${esc(b.id)}">Entrar</button><button data-nobt="${esc(b.id)}">Ahora no</button>`;
 }
 
 // ---- Entrar
@@ -82,7 +82,7 @@ function inicio() {
   main.innerHTML = `<h2>Hola, ${esc(u.nombre)}</h2><p class="nota" id="estado">${esc(estadoT())}</p>
   ${l.length ? `<h3 style="margin-top:14px">Batallas en marcha</h3><div class="tbs">${l.map(tarjetaB).join('')}</div>` : ''}
   <a class="gr1" href="#${ej.length || mis || facMia() ? 'tropas' : 'mi-faccion'}"><span><b>${ve || mis || facMia() ? `Mi ejército${ve || facMia() || facsDe(u.id)[0] ? ': ' + esc(ve?.nombre || facMia() || facsDe(u.id)[0][0]) : ''}` : 'Monta tu ejército'}</b><small>${ve ? 'Tus tropas, tus otras listas y tus miniaturas' : mis ? `${uno(mis, 'miniatura', 'miniaturas')}. Qué comprar y cómo potenciarlo` : facMia() ? 'Apunta las unidades que ya tienes' : 'Elige facción y apunta las unidades que ya tienes'}</small></span>${ve || mis ? `<span class="n">${mil(ve ? total(ve) : pts)}<small>puntos</small></span>` : ''}</a>
-  <div class="rej ini"><a href="#ejercitos"><b>Listas para jugar</b><small>${ej.length ? `Tienes ${ej.length}` : 'Haz una con tus unidades'}</small></a><a href="#batalla"><b>Nueva batalla</b><small>Tu ejército contra el de otro, turno a turno</small></a><a href="#combate"><b>Una unidad contra otra</b><small>Qué dados tienen que salir, sin empezar batalla</small></a></div>
+  <div class="rej ini"><a href="#ejercitos"><b>Listas para jugar</b><small>${ej.length ? `Tienes ${ej.length}` : 'Haz una con tus unidades'}</small></a><a href="#batalla"><b>Guerra</b><small>De 2 a 6 jugadores. La app os va diciendo qué hacer</small></a><a href="#combate"><b>Combate suelto</b><small>Una unidad contra otra, paso a paso</small></a></div>
   <a class="per2" href="#ajustes"><i></i><i></i><i></i><span><b>Mis ajustes</b><small>Tu nombre, tus colores, tu lista principal, la letra, el menú y el grupo</small></span></a>
   <h3 style="margin-top:26px">${alm?.cod ? 'Vuestro grupo' : 'Jugadores'}</h3><div id="gente">${genteHTML()}</div>
   ${alm?.cod ? `<div class="fila" style="margin-top:12px"><button class="pri" id="invita">Pasar el enlace a un colega</button></div><p class="nota">O que abran la app y pongan este código: <span class="cod">${esc(alm.cod)}</span></p>` : ''}

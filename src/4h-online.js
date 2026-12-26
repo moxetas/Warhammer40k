@@ -1,0 +1,45 @@
+// ---- Combate online: retas a alguien del grupo, cada uno pone una unidad desde su móvil y os vais turnando. Es una batalla con b.du, así que usa las mismas pantallas de dados
+const cabD = () => { const b = S.bat; return `<div class="gcab"><p class="cbp">Combate online${b.u.length ? ` · Asalto ${b.ronda}` : ''}</p></div>`; };
+// Lo que pone cada uno va en su sitio (j.un), para que no choque si eligen a la vez. Con las dos, b.u
+const faltaU = b => b.u.length ? [] : b.j.map((_, i) => i).filter(i => !b.j[i].un.length);
+function juntaD() { const b = S.bat; if (b.u.length || faltaU(b).length) return false; for (const J of b.j) { const d = b.u.length; for (const u of J.un) b.u.push({ ...structuredClone(u), con: u.con < 0 ? -1 : u.con + d }); } return true; }
+function retoG() {
+  const l = jugadores().filter(x => x.id !== S.yo && x.id[0] !== '~');
+  main.innerHTML = `<div class="cb"><p class="cbp">Combate online</p><h2>¿A quién retas?</h2>${l.length ? `<p>Le saldrá el aviso en su móvil. Cada uno elige su unidad y los dos veis los mismos dados.</p><div class="ops">${l.map(x => opB('reta', x.id, esc(x.nom))).join('')}</div>` : '<p>En tu grupo todavía no hay nadie más. Pásales el enlace desde Inicio.</p>'}${barraG('atras')}</div>`;
+}
+function reta(id) {
+  const x = jugadores().find(y => y.id === id); if (!x) return; let a = 0, c = 0; while (a === c) { a = D6(); c = D6(); } const J = (nom, uid) => ({ nom, uid, pm: 1 }), t = a > c ? 0 : 1;
+  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), du: 1, j: [J(nomJ(S.yo), S.yo), J(x.nom, id)], ronda: 1, turno: t, pri: t, ord: [t, 1 - t], fase: 2, log: [], u: [] }); S.apunto = ''; S.gp = null; S.tir = null; S.cbp = 0; S.gx = ''; S.gdj = null; S.atJ = t; limpia();
+  anotaLog(`Dados para empezar: ${nomJ(S.yo)} ${a}, ${x.nom} ${c}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
+}
+// Pone la unidad elegida y a quien vaya con ella
+function ponD(j, id, k) {
+  const b = S.bat, e = E.get(id); if (!e || b.j[j].un.length) return; const l = e.unidades.filter(u => (u.k === k || u.con === k) && F.get(u.f)).sort((x, y) => (y.k === k) - (x.k === k)); if (l[0]?.k !== k) return;
+  Object.assign(b.j[j], { ej: id, fac: e.faccion, dest: e.dest || [], casa: !!e.casa }); b.j[j].un = l.map(x => nueva(j, x.f, x.n, { k: x.k, arm: x.arm || null, ops: x.ops || null, mej: x.mejora?.n || '', con: x.k === k ? -1 : 0, sg: e.sg === x.k })); juntaD(); S.bat = limpiaB(b); S.gdj = null; anotaLog(`${b.j[j].nom} pone ${nomEsc(S.bat.j[j].un, 0)}`);
+}
+function eligeD(j) {
+  const J = S.bat.j[j], su = suyosDe(J.uid).filter(e => e.unidades.length), l = [...su, ...sueltos().filter(e => e.unidades.length)]; if (!l.some(e => e.id === S.gd)) S.gd = (suEj(J.uid)?.unidades.length ? suEj(J.uid) : l[0])?.id; const e = E.get(S.gd);
+  pintaG(`<h2>${esc(J.nom)}, elige tu unidad</h2><label>De la lista<select id="gd">${l.map(x => `<option value="${esc(x.id)}" ${x.id === S.gd ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label><div class="unis">${(e?.unidades || []).filter(u => !e.unidades.some(x => x.k === u.con) && lista(F.get(u.f))).map(u => { const c = e.unidades.filter(x => x.con === u.k); return `<button data-g="dun" data-j="${j}" data-v="${esc(u.k)}">${miniF(F.get(u.f))}<span><b>${esc([u, ...c].map(x => nomF(x.f)).join(' + '))}</b><small>${uno(u.n, 'miniatura', 'miniaturas')}</small></span></button>`; }).join('')}</div><button id="salirB" style="margin-top:14px">Salir</button>`, 1);
+}
+function dueloG() {
+  if (juntaD()) subirBat(); const b = S.bat, yo = soyJ(b), f = faltaU(b), manda = j => yo === j || S.apunto === b.id, sal = '<div class="fila" style="margin-top:14px"><button id="salirB">Salir</button><button id="finbat">Terminarlo</button></div>';
+  if (f.length) {
+    const j = f.includes(yo) ? yo : f.includes(S.gdj) ? S.gdj : -1; if (j >= 0) return eligeD(j); const n = esc(b.j[f[0]].nom);
+    return pintaG(`${banda('Falta por elegir', b.j[f[0]].nom)}<h2>Esperando a ${n}</h2><p>Al abrir la app le sale arriba el aviso del combate. En cuanto elija su unidad, empezáis.</p>${b.j.flatMap(j => j.un).map(u => estadoU(u)).join('')}<button data-g="dpor" data-v="${f[0]}" style="margin-top:14px">Elegirla yo por ${n}</button>${sal}`, 1);
+  }
+  const vivo = b.j.map((_, i) => enPie(b, i)), como = `<h3 style="margin-top:20px">Cómo vais</h3>${estadoG()}`; if (vivo.includes(false)) { const g = vivo.indexOf(true); return pintaG(`<h2>${g < 0 ? 'Empate: caen las dos' : `Gana ${esc(b.j[g].nom)}`}</h2>${estadoG()}<div class="ops" style="margin-top:14px">${opB('revan', '', 'Revancha', 'Las mismas unidades, enteras')}${opB('otrau', '', 'Otro combate', 'Cada uno elige otra unidad')}</div>${sal}`, 1); }
+  const j = b.turno, J = b.j[j], c = i => b.u.findIndex((u, k) => u.j === i && cabeza(b.u, k)), at = c(j), de = c(1 - j); S.atJ = j;
+  if (!manda(j)) return pintaG(`${banda('Ahora ataca', J.nom)}${ultG()}<h2>${esc(J.nom)} está eligiendo cómo ataca</h2><p>Los dados os salen a los dos. Cuando toque salvar, puedes tirar tú desde aquí.</p>${como}<button data-g="apunto" style="margin-top:14px">Lo apunto yo desde este móvil</button>${sal}`, 1);
+  if (S.cbp && S.cbp !== 1 && b.u[S.atU]?.j === j && b.u[S.deU]?.j === 1 - j) return atacoG(j, J, esc(J.nom)); S.cbp = 0;
+  const hay = m => b.u.some((u, i) => u.j === j && cabeza(b.u, i) && tiene(b.u, i, m));
+  pintaG(`${ultG()}<h2>${esc(J.nom)}, te toca atacar</h2>${versus(nomEsc(b.u, at), nomEsc(b.u, de))}<div class="ops gra">${hay('c') ? opB('dmo', 4, 'Combate', 'Cuerpo a cuerpo') : ''}${hay('d') ? opB('dmo', 2, 'Disparo', 'A distancia') : ''}</div><button data-g="dpasa" style="margin-top:10px">Pasar el turno</button>${como}${sal}`, 1);
+}
+function pasaD() { const b = S.bat; acabaF(); if (b.turno !== b.pri) b.ronda++; b.turno = 1 - b.turno; b.j.forEach(j => j.pm++); b.gv = { m: marca(), l: [], cj: b.turno }; S.cbp = 0; S.atJ = b.turno; limpia(); subirBat(); }
+function pulsaD(d, ve) {
+  const k = d.g, b = S.bat, listo2 = () => { subirBat(); ve(); };
+  if (k === 'reta') return reta(d.v); if (!b?.du) return;
+  if (k === 'dun') { ponD(+d.j, S.gd, d.v); return listo2(); } if (k === 'dpor') { S.gdj = +d.v; S.gd = ''; return ve(); } if (k === 'dpasa') { pasaD(); return ve(); }
+  if (k === 'dmo') { b.fase = +d.v; const c = i => b.u.findIndex((u, z) => u.j === i && cabeza(b.u, z)); ponU(0, c(b.turno)); ponU(1, c(1 - b.turno)); S.cbp = 2; return listo2(); }
+  if (k === 'revan' || k === 'otrau') { b.u = []; if (k === 'otrau') b.j.forEach(J => { J.un = []; }); b.tir = S.tir = null; b.ronda = 1; b.turno = b.pri = 1 - b.pri; b.ord = [b.pri, 1 - b.pri]; b.fase = 2; b.j.forEach(J => Object.assign(J, { pm: 1, est: [], vu: [], usos: [], waa: 0, waaU: false, doc: null, docU: [] })); S.cbp = 0; juntaD(); return listo2(); }
+}
+document.addEventListener('change', e => { if (e.target.id === 'gd') { S.gd = e.target.value; persistir(); red(); } });

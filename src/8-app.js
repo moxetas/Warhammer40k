@@ -58,13 +58,15 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset, h = location.hash.slice(1), b = S.bat, dd = +d.d; if (pulsaF(t, d)) return;
   if (d.mia) ponFac(d.mia); else if (d.mi) mando(d.mi, dd); else if (d.ct) { S.ct = +d.ct; red(); scrollTo(0, 0); } else if (d.mt) { S.mt = d.mt; red(); if (t.closest('#mt')) scrollTo(0, 0); } else if (d.mfa != null) { S.mf = d.mfa; red(); } else if (d.todo) todoDe(d.todo); else if (d.comp) { await ponCol({ [d.comp]: (colDe(S.yo)[d.comp] || 0) + +d.n }); aviso('Apuntada en tus miniaturas'); }
   else if (d.ofi) ponOfi(E.get(d.ofi));
+  else if (d.cb) pulsaCb(d);
+  else if (d.g) pulsaG(d);
   else if (d.modo) { S.modo = d.modo; S.nAt = {}; suelta(); red(); }
   else if (d.mo) { S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; suelta(); red(); }
   else if (d.fa) { S.fac = d.fa; red(); scrollTo(0, 0); }
   else if (d.pg) location.replace('#pagina-' + d.pg); else if (d.rgc) { S.rgb = +d.n; location.hash = 'regla-' + d.rgc; } else if (d.est) { S.est = d.est; location.hash = 'estrategia'; }
   else if (d.w) { S.nAt[d.w] = Math.max(0, +t.parentNode.querySelector('output').textContent + dd); suelta(); red(); }
   else if (d.bt) { S.apunto = ''; (S.dichas ||= []).push(d.bt); entraBat(d.bt); } else if (d.nobt) { (S.dichas ||= []).push(d.nobt); persistir(); llamada(); }
-  else if (d.soy) soy(d.soy); else if (d.apt) { const e = ESTILOS[+d.apt]; ponAp({ p: e[1], a: e[2], f: e[3] }); } else if (d.ape) ponAp({ e: d.ape, img: '' }); else if (d.col) { const u = yo(); if (u) { await guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, c: +d.col }); red(); const x = $('#ajG'); if (x) x.open = true; } }
+  else if (d.soy) soy(d.soy); else if (d.apt) { const e = ESTILOS[+d.apt]; ponAp({ p: e[1], a: e[2], f: e[3] }); } else if (d.tema != null) ponTema(d.tema); else if (d.ape) ponAp({ e: d.ape, img: '' }); else if (d.col) { const u = yo(); if (u) { await guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, c: +d.col }); red(); const x = $('#ajG'); if (x) x.open = true; } }
   else if (d.u) { const bt = enBat(), us = bt ? b.u : S.lib, u = us[d.u]; suma(u, dd, !bt); suelta(); S.ant = null; if (bt) subirBat(); red(); }
   else if (d.pac != null) { S.pac = d.pac; suelta(); red(); }
   else if (d.m) { const [i, k] = d.m.split('.'), j = b.j[i]; j[k] = Math.max(0, j[k] + dd); subirBat(); red(); }
@@ -75,7 +77,7 @@ document.addEventListener('click', async e => {
   else if (d.ac) { for (const k of escuadra(b.u, +d.ac)) b.u[k].acob = false; subirBat(); red(); }
   else if (d.esp) mortal(+d.esp);
   else if (d.pos) { S.pos = d.pos; red(); }
-  else if (d.usa) { asegurar(); const l = +d.usa, x = [...E.values()], q = x.find(y => y.id === S.libE[l] && deEj(y.id, d.id)) || (l ? null : x.find(y => deEj(y.id, d.id))); S.libE[l] = q?.id || ''; elegirL(l, d.id); delete sitio.combate; location.hash = 'combate'; }
+  else if (d.usa) { asegurar(); const l = +d.usa, x = [...E.values()], q = x.find(y => y.id === S.libE[l] && deEj(y.id, d.id)) || (l ? null : x.find(y => deEj(y.id, d.id))); S.libE[l] = q?.id || ''; elegirL(l, d.id); S.cbp = l ? 0 : 1; delete sitio.combate; location.hash = 'combate'; }
   else if (d.qa) { S.borr.ataques.splice(+d.qa, 1); red(); } else if (d.qm) { S.borr.modelos.splice(+d.qm, 1); red(); }
   else if (d.ex) cambiaE(x => cambiaX(x, d.ex, d.z, dd)); else if (d.ar) cambiaE(x => cambiaA(x, d.ar, d.z, dd)); else if (d.arb) cambiaE(x => { delete x.unidades.find(u => u.k === d.arb).arm; });
   else if (d.sg) cambiaE(x => { x.sg = d.sg; });
@@ -121,7 +123,7 @@ document.addEventListener('click', async e => {
     case 'invita': invitar(); break;
     case 'instala': if (await web.instala()) t.hidden = true; break;
     case 'bajacx': t.disabled = true; web.codex(x => { const q = $('#cxprog'); if (q) q.textContent = x.h < x.de ? `Guardando páginas: ${x.h} de ${x.de}` : x.mal ? `Han fallado ${x.mal}. Prueba otra vez con mejor conexión.` : 'Códex guardado: ya se puede abrir sin conexión.'; if (x.h === x.de) t.disabled = false; }); break;
-    case 'ayuda': { const res = i => b.u.filter(u => u.j === i && vivas(u) && lista(F.get(u.f))).map(u => resumen(F.get(u.f), { quedan: queda(u), de: u.n === 1 ? Hde(u) : u.n })); pide(t, `Eres un jugador experto de Warhammer 40,000 (11ª edición). Aconseja a ${b.j[b.turno].nom} para esta fase en español sencillo y menos de 180 palabras, sin markdown: qué unidad usar contra cuál y por qué. Usa SOLO estos datos, no inventes reglas, y no sabes la posición en la mesa: dilo si importa.\nRonda ${b.ronda}, fase de ${FASES[b.fase].n}. Tiene ${b.j[b.turno].pm} puntos de mando y puede usar: ${estrs(b.turno).map(x => `${x.n} (${x.t})`).join('; ')}\nSUS UNIDADES: ${JSON.stringify(res(b.turno))}\nENEMIGO: ${JSON.stringify(res(1 - b.turno))}`); break; }
+    case 'ayuda': { const res = i => b.u.filter(u => u.j === i && vivas(u) && lista(F.get(u.f))).map(u => resumen(F.get(u.f), { quedan: queda(u), de: u.n === 1 ? Hde(u) : u.n })); pide(t, `Eres un jugador experto de Warhammer 40,000 (11ª edición). Aconseja a ${b.j[b.turno].nom} para esta fase en español sencillo y menos de 180 palabras, sin markdown: qué unidad usar contra cuál y por qué. Usa SOLO estos datos, no inventes reglas, y no sabes la posición en la mesa: dilo si importa.\nRonda ${b.ronda}, fase de ${FASES[b.fase].n}. Tiene ${b.j[b.turno].pm} puntos de mando y puede usar: ${estrs(b.turno).map(x => `${x.n} (${x.t})`).join('; ')}\nSUS UNIDADES: ${JSON.stringify(res(b.turno))}\nENEMIGO: ${JSON.stringify(rivales(b.turno).flatMap(res))}`); break; }
     case 'consejo': { const f = F.get(h.slice(6)), ej = [...E.values()].find(x => cabe(f, x.faccion)); pide(t, `Eres un jugador experto de Warhammer 40,000 (11ª edición). Usando SOLO estos datos, explica en español sencillo y en menos de 200 palabras: para qué sirve esta unidad, contra qué usarla, qué evitar y con quién combinarla de la lista. Sin markdown. No cites reglas que no estén en los datos.\nUNIDAD: ${JSON.stringify(resumen(f, { puntos: f.pts }))}\nLISTA (${f.faccion}): ${(ej?.unidades || []).map(u => nomF(u.f)).join(', ') || 'ninguna todavía'}`); break; }
     case 'masarma': S.borr.ataques.push({ n: '', tipo: 'd', alc: '24', A: '1', HP: '3+', F: 4, FP: 0, D: '1', kw: [], x: 'n' }); red(); break;
     case 'masperfil': S.borr.modelos.push(mod0()); red(); break;
