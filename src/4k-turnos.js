@@ -89,7 +89,7 @@ function empiezaM() {
 }
 function eligeM() {
   const b = S.bat, yo = soyJ(b), f = faltaU(b), n = nomsJ(b, f); if (!f.includes(yo)) return pintaG(`${banda('Falta que elija ejército', n)}<h2>Tu ejército ya está</h2>${parada(n)}<div class="fila" style="margin-top:14px"><button id="salirB">Salir</button><button id="finbat">Dejarla</button></div>`, 1);
-  const P = S.pre; P.j = b.j.map(j => j.uid); P.tam = b.tam; P.e ||= []; P.sin ||= []; P.cmd ||= []; P.sin[yo] ||= []; const x = ejPaso(yo); pintaG(`<h2>${esc(b.j[yo].nom)}, ¿con qué ejército vas?</h2><p>Es una guerra de ${mil(b.tam)} puntos.</p>${x.h}<div class="cbn"><button id="salirB">Salir</button><button class="pri" data-g="mEj" ${x.e?.unidades.length ? '' : 'disabled'}>Con este</button></div>`, 1);
+  const P = S.pre; P.j = b.j.map(j => j.uid); P.tam = b.tam; P.e ||= []; P.sin ||= []; P.cmd ||= []; P.sin[yo] ||= []; const x = ejPaso(yo); pintaG(`<h2>${esc(b.j[yo].nom)}, ¿con qué ejército vas?</h2><p>El límite de esta guerra son <b>${mil(b.tam)} puntos</b>.</p>${x.h}<div class="cbn">${x.pie}<button id="salirB">Salir</button><button class="pri" data-g="mEj" ${x.no ? 'disabled' : ''}>Con este</button></div>`, 1);
 }
 
 // ---- Lo que ha pasado mientras no estabas

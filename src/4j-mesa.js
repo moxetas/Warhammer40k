@@ -229,7 +229,7 @@ function rescataM() { const b = S.bat; if (!puedoM(quienG())) return; for (let i
 function terrG(cab, G) { return `${cab}<div class="terrs">${TERRM.map(([n], i) => `<button data-g="mTe" data-v="${i}" aria-pressed="${(G.t || 0) === i}"><canvas width="336" height="252" data-te="${i}"></canvas><b>${n}</b></button>`).join('')}</div>`; }
 const pintaTe = () => { for (const c of document.querySelectorAll('[data-te]')) c.getContext('2d').drawImage(sueloM(+c.dataset.te, 48, 36), 0, 0, 336, 252); };
 function pulsaMe(d, ve) {
-  if (d.g === 'mEj') { ponJ(soyJ(S.bat)); if (juntaD()) S.bat = limpiaB(S.bat); anotaLog(`${nomJ(S.yo)} trae ${S.bat.j[soyJ(S.bat)].fac}`); subirBat(); return ve(); } if (d.g === 'mVis') { vistoL(); MES.ras = 0; return ve(); }
+  if (d.g === 'mEj') { if (!faltaU(S.bat).includes(soyJ(S.bat)) || ejPaso(soyJ(S.bat)).no) return; ponJ(soyJ(S.bat)); if (juntaD()) S.bat = limpiaB(S.bat); anotaLog(`${nomJ(S.yo)} trae ${S.bat.j[soyJ(S.bat)].fac}`); subirBat(); return ve(); } if (d.g === 'mVis') { vistoL(); MES.ras = 0; return ve(); }
   const k = d.g, v = d.v, b = S.bat, G = S.gp, us = b?.u, i = S.gu, sube = () => { subirBat(); persistir(); red(); };
   if (k === 'mNue') { pulsaG({ g: 'nueva' }); S.gp.me = 1; S.gp.t = 0; return persistir(); } if (k === 'mTe') { G.t = +v; persistir(); return red(); }
   if (k === 'mZ') { if (+v) zoomM(+v > 0 ? 1.6 : .62); else { MES.z = 1; topeM(); pideM(); } return; } if (!b?.me) return; const t = turnoDe(), ids = i != null && us[i] ? escuadra(us, i) : [];

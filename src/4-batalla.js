@@ -82,7 +82,7 @@ function salaB() {
 }
 
 // Antes de empezar: cada uno elige perfil, ejército y qué unidades pone
-const ejP = j => { const e = E.get(S.pre.e[j]); return e && { ...e, unidades: e.unidades.filter(u => !S.pre.sin[j].includes(u.k)).map((u, i, l) => u.con && !l.some(x => x.k === u.con) ? { ...u, con: '' } : u) }; };
+const ejP = j => { const e = S.pre.e[j] === NV ? nvE(S.pre.j[j]) : E.get(S.pre.e[j]); return e && { ...e, unidades: e.unidades.filter(u => !S.pre.sin[j].includes(u.k)).map((u, i, l) => u.con && !l.some(x => x.k === u.con) ? { ...u, con: '' } : u) }; };
 const cmdP = j => { const e = ejP(j); return S.pre.cmd[j] ?? !!F.get(e?.unidades.find(u => u.k === e.sg)?.f)?.cmd; };
 const opTam = t => (base.reglas.tamanos || []).map(x => `<option value="${x.p}" ${+t === x.p ? 'selected' : ''}>${mil(x.p)} puntos</option>`).join('');
 function prepararHTML() {
