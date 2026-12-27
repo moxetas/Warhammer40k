@@ -110,7 +110,7 @@ function tropas() {
   <div class="fila"><a class="btn pri" href="#ejercito-${esc(e.id)}">Cambiar las tropas</a><button id="copiaE" data-id="${esc(e.id)}">Hacer una copia para probar</button></div></section>${filasE(e)}${repartoHTML(e)}`;
 }
 function miniaturas() {
-  const c = suyas(S.yo), t = S.mt ||= c.length ? 'tengo' : 'anadir', n = c.reduce((s, o) => s + o.n, 0), p = c.reduce((s, o) => s + ptsCol(o.x, o.n), 0);
+  const c = suyas(S.yo), t = S.mt = typeof S.mt === 'string' && S.mt || (c.length ? 'tengo' : 'anadir'), n = c.reduce((s, o) => s + o.n, 0), p = c.reduce((s, o) => s + ptsCol(o.x, o.n), 0);
   main.innerHTML = `<h2>Mis miniaturas</h2>${facMia() ? `<p class="nota" style="margin-top:-6px">${esc(facMia())}</p>` : ''}${n ? `<p><b class="gr">${mil(p)}</b> puntos en ${uno(n, 'miniatura', 'miniaturas')}</p>` : '<p>Apunta las unidades que ya tienes. La app va sumando los puntos, te dice qué te falta y te hace ejércitos.</p>'}
   <div class="seg" role="group" aria-label="Qué quieres ver">${MT.map(([k, x]) => `<button data-mt="${k}" aria-pressed="${t === k}">${x}</button>`).join('')}</div><div id="mt">${t === 'tengo' ? tengoHTML(c) : t === 'anadir' ? anadirHTML() : t === 'potenciar' ? potenciarHTML() : consejosHTML()}</div>`;
   if (t === 'anadir') listaM(); if (t === 'consejos') setTimeout(pintaCons, 30);
