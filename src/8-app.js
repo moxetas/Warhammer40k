@@ -65,7 +65,7 @@ document.addEventListener('click', async e => {
   else if (d.fa) { S.fac = d.fa; red(); scrollTo(0, 0); }
   else if (d.pg) location.replace('#pagina-' + d.pg); else if (d.rgc) { S.rgb = +d.n; location.hash = 'regla-' + d.rgc; } else if (d.est) { S.est = d.est; location.hash = 'estrategia'; }
   else if (d.w) { S.nAt[d.w] = Math.max(0, +t.parentNode.querySelector('output').textContent + dd); suelta(); red(); }
-  else if (d.bt) { S.apunto = ''; (S.dichas ||= []).push(d.bt); entraBat(d.bt); } else if (d.nobt) { (S.dichas ||= []).push(d.nobt); persistir(); llamada(); }
+  else if (d.bt) { S.apunto = ''; (S.dichas ||= []).push(d.bt); entraBat(d.bt); llamada(); } else if (d.nobt) { (S.dichas ||= []).push(d.nobt); persistir(); llamada(); }
   else if (d.soy) soy(d.soy); else if (d.apt) { const e = ESTILOS[+d.apt]; ponAp({ p: e[1], a: e[2], f: e[3] }); } else if (d.tema != null) ponTema(d.tema); else if (d.ape) ponAp({ e: d.ape, img: '' }); else if (d.col) { const u = yo(); if (u) { await guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, c: +d.col }); red(); const x = $('#ajG'); if (x) x.open = true; } }
   else if (d.u) { const bt = enBat(), us = bt ? b.u : S.lib, u = us[d.u]; suma(u, dd, !bt); suelta(); S.ant = null; if (bt) subirBat(); red(); }
   else if (d.pac != null) { S.pac = d.pac; suelta(); red(); }

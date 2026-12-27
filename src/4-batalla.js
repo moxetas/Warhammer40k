@@ -56,7 +56,7 @@ const jugadores = () => { const l = miembros().map(u => ({ id: u.id, nom: u.nomb
 const nomJ = id => id?.[0] === '~' ? id.slice(1) : U.get(id)?.nombre || '', suyosDe = id => [...E.values()].filter(e => id?.[0] === '~' ? !dueno(e) && norm(e.jugador) === norm(id.slice(1)) : !!id && dueno(e)?.id === id), sueltos = () => [...E.values()].filter(e => !e.jugador && !dueno(e));
 // La batalla se envía entera en cuanto se deja de tocar. Si otro móvil ha cambiado algo a la vez, se juntan los dos cambios
 let subT = 0;
-function subirBat() { if (!S.bat) return; S.pend = true; persistir(); clearTimeout(subT); subT = setTimeout(enviar, 220); }
+function subirBat() { if (!S.bat) return; S.pend = true; vistoL(); persistir(); clearTimeout(subT); subT = setTimeout(enviar, 220); }
 function enviar() {
   clearTimeout(subT); if (!S.pend || !S.bat || !alm || !listo.batallas) return; S.pend = false; const id = S.bat.id, r = alm.fija('batallas/' + id, S.bat, S.bat.t); S.bat.t = r.t; if (r.mez) { tomaBat(r.v, r.t); repinta(); } persistir();
   r.p?.catch(e => { if (S.bat?.id === id) S.pend = true; if (!enviar.dicho) { enviar.dicho = 1; aviso(e?.code === 'invalid_argument' ? 'Tu cuenta solo puede mirar: lo que cambies se queda en tu pantalla' : 'No se ha podido enviar la batalla. En este dispositivo sigue guardada'); } });
@@ -74,7 +74,7 @@ function llegaBat() {
 function entraBat(id) { enviar(); S.bid = id; S.bat = null; if (S.tir?.bat) S.tir = null; S.sb = null; const d = nube.batallas[id]; if (d?.u) tomaBat(d); if (location.hash === '#batalla') ir(); else location.hash = 'batalla'; dondeYo(); }
 const batsDe = fin => Object.entries(nube.batallas).filter(([, b]) => b.u && !!b.fin === fin).map(([id, b]) => limpiaB({ ...b, id })).sort((a, b) => b.t - a.t);
 const batalla = () => !S.bat ? S.todo ? salaB() : salaG() : S.bat.fin ? final() : S.todo && !S.bat.du && !S.bat.me || miro() ? enJuego() : guerra();
-const tarjetaB = b => { const t = b.j.map((j, i) => b.fin ? totalB(b, i) : j.pv), pie = `<small>${b.fin ? `Acabada${b.ini ? `, ${fecha(b.ini)}` : ''}` : `${b.du ? 'Combate' : `Ronda ${b.ronda}`}, turno de ${esc(b.j[b.turno].nom)}${b.du ? '' : `, ${FASES[b.fase].n.toLowerCase()}`}`}</small>`; return b.j.length > 2 ? `<button class="tb mas2" data-bt="${esc(b.id)}">${b.j.map((j, i) => `<span class="tbj">${ins(j)}<b>${esc(j.nom)}</b> <i>${t[i]}</i></span>`).join('')}${pie}</button>` : `<button class="tb" data-bt="${esc(b.id)}"><span class="tbj">${ins(b.j[0])}<b>${esc(b.j[0].nom)}</b></span><span class="tbp">${b.du ? '<i>vs</i>' : `${t[0]}<i>–</i>${t[1]}`}</span><span class="tbj">${ins(b.j[1])}<b>${esc(b.j[1].nom)}</b></span>${pie}</button>`; };
+const tarjetaB = b => { const t = b.j.map((j, i) => b.fin ? totalB(b, i) : j.pv), es = esperaA(b), pie = `<small>${es.length ? meToca(b) ? '<b class="tetoca">Te toca a ti</b>' : `Esperando a ${esc(nomsJ(b, es))}` : b.fin ? `Acabada${b.ini ? `, ${fecha(b.ini)}` : ''}` : `${b.du ? 'Combate' : `Ronda ${b.ronda}`}, turno de ${esc(b.j[b.turno].nom)}${b.du ? '' : `, ${FASES[b.fase].n.toLowerCase()}`}`}</small>`; return b.j.length > 2 ? `<button class="tb mas2" data-bt="${esc(b.id)}">${b.j.map((j, i) => `<span class="tbj">${ins(j)}<b>${esc(j.nom)}</b> <i>${t[i]}</i></span>`).join('')}${pie}</button>` : `<button class="tb" data-bt="${esc(b.id)}"><span class="tbj">${ins(b.j[0])}<b>${esc(b.j[0].nom)}</b></span><span class="tbp">${b.du ? '<i>vs</i>' : `${t[0]}<i>–</i>${t[1]}`}</span><span class="tbj">${ins(b.j[1])}<b>${esc(b.j[1].nom)}</b></span>${pie}</button>`; };
 const fecha = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 function salaB() {
   const l = batsDe(false), f = batsDe(true);
@@ -96,10 +96,11 @@ function prepararHTML() {
   <div class="accion"><p>Los avisos no bloquean la partida: en casa mandáis vosotros.</p><button class="pri" id="empieza" ${ejP(0)?.unidades.length && ejP(1)?.unidades.length ? '' : 'disabled'}>Empezar la batalla</button></div>`;
 }
 function empieza() {
+  if (!S.todo && S.gp?.me) return empiezaM();
   const P = S.pre, G = S.todo ? null : S.gp, n = G ? G.n : 2, pri = G ? G.ord[0] : P.emp === '0' ? 0 : P.emp === '1' ? 1 : +(RND() < .5), ord = G ? G.ord : [pri, 1 - pri], is = [...Array(n).keys()], u = [], j = is.map(i => { const e = ejP(i); return { bd: G && n > 2 && G.modo === 'eq' ? G.bd[i] : i, nom: nomJ(P.j[i]) || ['Quien ataca', 'Quien defiende'][i], uid: U.has(P.j[i]) ? P.j[i] : '', ej: P.e[i], fac: e.faccion, dest: e.dest || [], casa: !!e.casa, cmd: cmdP(i), pv: 0, pm: 1 + (cmdP(i) ? 1 : 0) + (n > 2 && i === pri ? 1 : 0), est: [], vu: [], waa: 0, waaU: false, doc: null, docU: [], usos: [] }; });
   for (const i of is) { const l = ejP(i).unidades.filter(x => F.get(x.f)), d = u.length; for (const x of l) u.push(nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, ops: x.ops || null, mej: x.mejora?.n || '', con: x.con ? d + l.findIndex(y => y.k === x.con) : -1, sg: ejP(i).sg === x.k })); }
   u.forEach(x => { if (!u[x.con] || u[x.con].j !== x.j) x.con = -1; });
-  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = { id: S.bid, ini: Date.now(), tir: null, j, tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, fase: 0, fin: false, obj: '', log: [], t: 0, u }; S.atJ = pri; S.sb = null; S.bat = limpiaB(S.bat); S.apunto = S.bid; S.gp = null; S.cbp = 0; S.gx = ''; S.gu = null; limpia(); if (G?.me) { S.bat.me = { t: G.t || 0 }; montaM(S.bat); if (j.every(x => x.uid) && j.some(x => x.uid === S.yo)) S.apunto = ''; } anotaLog(`Empieza ${j[pri].nom}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
+  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = { id: S.bid, ini: Date.now(), tir: null, j, tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, fase: 0, fin: false, obj: '', log: [], t: 0, u }; S.atJ = pri; S.sb = null; S.bat = limpiaB(S.bat); S.apunto = S.bid; S.gp = null; S.cbp = 0; S.gx = ''; S.gu = null; limpia(); anotaLog(`Empieza ${j[pri].nom}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
 }
 const opU = (j, sel) => S.bat.u.map((u, i) => i).filter(i => S.bat.u[i].j === j && cabeza(S.bat.u, i)).map(i => { const u = S.bat.u[i], ok = lista(F.get(u.f)); return `<option value="${i}" ${i === sel ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(nomEsc(S.bat.u, i))}, ${uno(queda(u), u.n === 1 ? 'herida' : 'en pie', u.n === 1 ? 'heridas' : 'en pie')}${!ok ? ' (falta la ficha)' : u.hecho === marca() ? ' (ya ha atacado)' : ''}</option>`; }).join('');
 const turnoDe = () => `${S.bat.ronda}.${S.bat.turno}`, haCargado = i => S.bat.u[i]?.carg === turnoDe();
@@ -129,14 +130,14 @@ const filaB = i => {
 const siguen = b => (alm?.gente?.() || []).filter(x => x.b === b.id && x.u !== S.yo).map(x => U.get(x.u)?.nombre).filter(Boolean);
 const barraB = () => `<div class="barb"><button class="modo" id="salirB">Todas las batallas</button><span id="siguen">${siguenT()}</span></div>`;
 const siguenT = () => { const l = siguen(S.bat); return l.length ? `La ${l.length > 1 ? 'siguen' : 'sigue'} ahora ${esc([...new Set(l)].join(', '))}` : ''; };
-const soyJ = b => b.j.findIndex(j => j.uid && j.uid === S.yo), miro = () => !!S.bat && soyJ(S.bat) < 0 && S.apunto !== S.bat.id;
+const soyJ = b => b.j.findIndex(j => j.uid && j.uid === S.yo), miro = () => !!S.bat && soyJ(S.bat) < 0 && (enLin() && S.bat.j.every(j => j.uid) || S.apunto !== S.bat.id);
 // Quien no juega la ve sin poder tocar nada sin querer
 function mirando() {
   const b = S.bat, f = FASES[b.fase];
   main.innerHTML = `${barraB()}<section class="turno"><div><h2>Ronda ${b.ronda}, turno de ${esc(b.j[b.turno].nom)}</h2><h3>Fase de ${f.n.toLowerCase()}</h3></div></section>
   <div class="marc">${b.j.map(j => `<div class="solo"><b>${ins(j)}${esc(j.nom)}</b><span><small>Victoria</small>${j.pv}</span><span><small>Mando</small>${j.pm}</span></div>`).join('')}</div>${b.me ? '<div id="mesa"></div>' : ''}<section id="vivo"></section><div id="res" hidden></div>
   <div class="dos lim">${b.j.map((j, i) => `<section class="fase" style="margin:0"><h3>${esc(j.nom)}</h3>${b.u.filter(u => u.j === i).map(u => `<div class="arma ${vivas(u) ? '' : 'caida'}">${miniF(F.get(u.f))}<div><b><a href="#ficha-${esc(u.f)}">${esc(nomF(u.f))}</a></b></div><span class="qd">${queda(u)}<small> de ${u.n === 1 ? uno(Hde(u), 'herida', 'heridas') : u.n}</small></span></div>`).join('')}</section>`).join('')}</div>
-  <details class="regla" style="margin-top:16px" open><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('') || '<p>Todavía nada.</p>'}</details><p class="nota">Estás mirando la batalla de otros.</p><button id="apunto">Ayudar a apuntar</button>`; pintarRes(); cuelgaM();
+  <details class="regla" style="margin-top:16px" open><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('') || '<p>Todavía nada.</p>'}</details><p class="nota">Estás mirando la batalla de otros.</p>${enLin() ? '' : '<button id="apunto">Ayudar a apuntar</button>'}`; pintarRes(); cuelgaM();
 }
 function enJuego() {
   if (miro()) return mirando();
@@ -154,7 +155,7 @@ function enJuego() {
 // Con dos, los dos ganan 1 PM en cada turno. Con más, cada uno gana 1 al empezar la ronda y 1 en su turno: los mismos 2 por ronda
 const ultimoT = b => !b.ord.slice(b.ord.indexOf(b.turno) + 1).some(j => enPie(b, j));
 function sigFase() {
-  const b = S.bat; limpia(); b.tir = null; S.dfase = null; b.j.forEach(j => j.est = []);
+  const b = S.bat; if (b.me && b.fase === 1) dichoMov(); limpia(); b.tir = null; S.dfase = null; b.j.forEach(j => j.est = []);
   if (b.fase < 4) b.fase++; else if (ultimoT(b) && b.ronda >= 5) { b.fin = true; subirBat(); return ir(); }
   else { const n = b.j.length, fin = ultimoT(b), s = sigueJ(b.turno); b.fase = 0; if (fin) { b.ronda++; b.j.forEach(j => { if (j.cmd) j.pm++; if (n > 2) j.pm++; }); } b.turno = fin ? b.ord.find(j => enPie(b, j)) ?? b.pri : s; if (n > 2) b.j[b.turno].pm++; else b.j.forEach(j => j.pm++); S.sb = null; }
   acabaF(); b.gv = { m: marca(), l: [], cj: b.turno }; S.cbp = 0; S.gu = null; S.gx = ''; S.atJ = b.turno; if (b.fase === 2 || b.fase === 4) S.sb = null; subirBat(); ir();
