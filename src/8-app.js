@@ -97,7 +97,7 @@ document.addEventListener('click', async e => {
     case 'vistoT': suelta(); red(); break;
     case 'aplicar': S.ant = { lib: S.lib }; S.lib = S.tir.us; S.tir.aplicado = true; red(); break;
     case 'repetir': suelta(); red(); baja('.duelo'); break;
-    case 'deshacer': if (S.tir?.bat && S.tir.antes) { vuelve(S.tir.antes); S.bat.tir = null; anotaLog('Se deshace el último ataque'); subirBat(); } else if (S.ant?.foto) { vuelve(S.ant.foto); subirBat(); } else if (S.ant?.lib) S.lib = S.ant.lib; S.ant = S.tir = S.mres = null; red(); break;
+    case 'deshacer': if (S.tir?.bat && S.tir.antes) { vuelve(S.tir.antes); if (S.tir.nA0) S.nAt = S.tir.nA0; S.bat.tir = null; anotaLog('Se deshace el último ataque'); subirBat(); } else if (S.ant?.foto) { vuelve(S.ant.foto); subirBat(); } else if (S.ant?.lib) S.lib = S.ant.lib; S.ant = S.tir = S.mres = null; red(); break;
     case 'otro': S.sb = [-1, S.deU]; limpia(); red(); baja('.duelo'); break;
     case 'mmok': { const n = ent($('#mm').value); if (n < 1) return aviso('Escribe cuántas heridas mortales recibe'); mortal(null, n); break; }
     case 'dsueltos': { const n = Math.min(150, Math.max(1, ent($('#ds-n').value))), x = +$('#ds-x').value, l = Array.from({ length: n }, () => { const v = D6(); return { v, ok: v >= x }; }); S.ds = { n, x }; $('#dsres').innerHTML = `${caras(l)}<p><b>${uno(l.filter(y => y.ok).length, 'éxito', 'éxitos')}</b> de ${n}. Suman ${l.reduce((s, y) => s + y.v, 0)}.</p>`; persistir(); break; }
@@ -152,7 +152,7 @@ async function arrancar(d) {
   if (d?.S?.v === S.v) Object.assign(S, d.S);
   try { const [f, m, i, z, e, x, r] = await Promise.all(['fichas', 'marines', 'imperio', 'xenos', 'ejercitos', 'facciones', 'reglas'].map(cargar)); Object.assign(base, { fichas: [...f, ...m, ...i, ...z], ejercitos: e, facciones: x, reglas: r }); for (const y of base.fichas) y.esp = enLista(y.esp); }
   catch { main.innerHTML = '<p>No se han podido cargar las fichas. Vuelve a abrir la página.</p>'; return; }
-  cargar('listas').then(x => { LIS = x; if ($('#montado')) red(); }).catch(() => {}); mezclar(); const c = window.claude;
+  await cargar('topes').then(x => { TOP = x; }).catch(() => {}); cargar('listas').then(x => { LIS = x; if ($('#montado')) red(); }).catch(() => {}); mezclar(); const c = window.claude;
   if (!S.yo && web) { const q = new URLSearchParams(location.search).get('yo'); if (web.puesta && /^[a-z0-9-]{1,40}$/.test(q || '')) S.yo = q; }
   if (!location.hash && S.yo && !(S.bat && !S.bat.fin) && MENU.some(m => m[0] === aj().ini)) history.replaceState(null, '', location.pathname + location.search + '#' + aj().ini);
   if (c?.use) {

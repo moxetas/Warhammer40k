@@ -29,7 +29,7 @@ function calcula() {
 }
 function empezar(auto) {
   if (ajeno()) return aviso('Hay otro ataque a medias: terminadlo antes'); const sc = escena(), us = structuredClone(sc.us);
-  S.tir = { bat: enBat(), id: Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36), ap: APA(), uid: S.yo, v: 0, us, at: sc.at, de: sc.de, toca: [...escuadra(us, sc.at), ...escuadra(us, sc.de)], nA: nomEsc(us, sc.at), nD: nomEsc(us, sc.de), pac: sc.pac, pre: sc.pac ? 'pacto' : '', gi: 0, e: { paso: 0 }, log: [], fin: false, ...(enBat() && enLin() ? { dif: 1, es: [], sa: escuadra(us, sc.at), u0: escuadra(us, sc.at).map(i => [i, structuredClone(us[i].g), [...us[i].usado]]) } : {}) }; S.ant = S.mres = null;
+  S.tir = { bat: enBat(), id: Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36), ap: APA(), uid: S.yo, v: 0, us, at: sc.at, de: sc.de, toca: [...escuadra(us, sc.at), ...escuadra(us, sc.de)], nA: nomEsc(us, sc.at), nD: nomEsc(us, sc.de), pac: sc.pac, pre: sc.pac ? 'pacto' : '', gi: 0, e: { paso: 0 }, log: [], fin: false, ...(enBat() && enLin() ? { dif: 1, es: [], sa: escuadra(us, sc.at), u0: escuadra(us, sc.at).map(i => [i, structuredClone(us[i].g), [...us[i].usado], us[i].dis || '', us[i].arm || null, us[i].hecho]) } : {}) }; S.ant = S.mres = null;
   calcula(); avanza(); if (auto) restoT(); pon(); if (!S.tir?.dif) baja('#res');
 }
 // La app tira lo que queda; en las partidas online, solo lo de quien le toca ahora
@@ -166,7 +166,7 @@ const cayoSG = (us, l) => l.some(i => us[i].sg && !vivas(us[i]));
 function acaba() {
   const T = S.tir; T.fin = true; volcar(T.us, T.bl, T.m); if (!T.bat) return; if (T.dif) return acabaDif(T);
   const b = S.bat, a = T.us[T.at].j, n = Motor.vivas(T.m0) - Motor.vivas(T.m); T.antes = foto(T.toca);
-  for (const i of T.toca) { b.u[i].g = T.us[i].g; if (!vivas(b.u[i]) && T.us[i].j !== a) b.u[i].por = a; } for (const i of escuadra(T.us, T.at)) b.u[i].hecho = marca();
+  for (const i of T.toca) { b.u[i].g = T.us[i].g; if (!vivas(b.u[i]) && T.us[i].j !== a) b.u[i].por = a; } apuntaG(T);
   unTiro(T); gastaT(T);
   T.cae = cayoSG(b.u, T.toca); anotaLog(`${b.j[a].nom}: ${T.nA} contra ${T.nD}: ${Motor.vivas(T.m) ? n ? bajasT(n) : T.m.dano ? `${T.m.dano} de daño` : 'sin daño' : 'unidad destruida'}${T.cae ? '. Ha caído un Señor de la Guerra' : ''}`);
 }

@@ -39,7 +39,31 @@ function cuenta(f, u, tipo) {
     while (s > tope) { const i = nu.reduce((a, c) => out[c] > out[a] ? c : a); out[i]--; s--; }
     for (const [i, x] of l) if (x === 'r') out[i] = Math.max(0, v - s);
   }
-  return u.arm ? ajusta(f, u, tipo, out) : out;
+  return u.arm ? ajusta(f, u, tipo, legalT(f, u, tipo, out)) : out;
+}
+// Lo que deja llevar su ficha. TOP: data/topes.json, sacado con topes.py. b: lo que trae de salida; o: sus opciones de equipo. Las armas van por el índice de su primer perfil
+let TOP = {}; const baM = new Map(), raizI = (f, i) => f.ataques.findIndex(a => a.tipo === f.ataques[i].tipo && raizA(a) === raizA(f.ataques[i])), sumaR = (f, c, r) => f.ataques.reduce((s, a, i) => raizI(f, i) === r ? s + c[i] : s, 0);
+function baseT(f, n, r) { const k = [f.id, n, r].join('|'); let v = baM.get(k); if (v != null) return v; const [c, q] = TOP[f.id]?.b[r] || [0, 0], a = f.ataques[r]; v = Math.max(c + q * (a.g != null ? partes(f, n)[a.g] || 0 : n), sumaR(f, cuenta(f, nueva(0, f.id, n), a.tipo), r)); baM.set(k, v); return v; }
+function capO(f, n, o) { if (o.m && (n < o.m[0] || n > o.m[1])) return 0; const c = o.c + o.k * Math.floor(n / o.n), b = o.d.reduce((s, i) => o.x || !s ? s + baseT(f, n, i) : Math.min(s, baseT(f, n, i)), 0); return b ? Math.min(c, b) : c; }
+// Devuelve el arma de la que se lleva más de lo que deja la ficha, o -1. Reparte las armas entre las opciones, moviendo de una a otra si hace falta
+function pasaT(f, u, tipo, c) {
+  const t = TOP[f.id]; if (!t) return -1; const n = u.n, O = t.o.map(o => ({ a: new Map(o.a), c: capO(f, n, o), u: o.u ? o.u[1] && n >= o.u[1] ? o.u[2] : o.u[0] : 99, l: new Map() })), hue = o => [...o.l].reduce((s, [w, k]) => s + Math.ceil(k / o.a.get(w)), 0);
+  const mete = (w, vis) => { for (const o of O) if (!vis.has(o) && o.a.has(w) && o.c && (o.l.get(w) || 0) < o.u * o.a.get(w)) { vis.add(o); o.l.set(w, (o.l.get(w) || 0) + 1); if (hue(o) <= o.c) return true; for (const [x, k] of o.l) if (x !== w && k) { o.l.set(x, k - 1); if (hue(o) <= o.c && mete(x, vis)) return true; o.l.set(x, k); } o.l.set(w, o.l.get(w) - 1); } return false; };
+  for (let r = 0; r < f.ataques.length; r++) { if (f.ataques[r].tipo !== tipo || raizI(f, r) !== r || !t.b[r] && !O.some(o => o.a.has(r))) continue; for (let k = sumaR(f, c, r) - baseT(f, n, r); k > 0; k--) if (!mete(r, new Set())) return r; }
+  // Un arma de salida que se puede cambiar por otra igual: entre todas no pasan de las que había para cambiar
+  for (const [q, o] of t.o.entries()) { if (!o.a.some(([a]) => o.d.includes(a)) || f.ataques[o.d[0]].tipo !== tipo) continue; const l = [...new Set([...o.d, ...o.a.map(x => x[0])])].filter(a => f.ataques[a].tipo === tipo), s = l.reduce((a, r) => a + sumaR(f, c, r), 0), otras = O.reduce((a, y, k) => k !== q && l.some(r => y.a.has(r)) ? a + y.c : a, 0); if (s > o.d.reduce((a, i) => a + baseT(f, n, i), 0) + otras) return l.sort((a, b) => sumaR(f, c, b) - sumaR(f, c, a))[0]; } return -1;
+}
+// El equipo guardado que se pasa de su ficha: lo que sobra vuelve al arma básica
+function legalT(f, u, tipo, c) { const o = [...c]; for (let q = 0; q < 60; q++) { const r = pasaT(f, u, tipo, o); if (r < 0) break; const i = f.ataques.map((a, i) => i).filter(i => raizI(f, i) === r && o[i]).sort((a, b) => o[b] - o[a])[0], b = f.ataques.findIndex((a, i) => a.tipo === tipo && typeof a.x === 'string' && raizI(f, i) !== r); if (i == null) break; o[i]--; if (b >= 0 && u.n > 1) o[b]++; } return o; }
+// Vehículos y miniaturas sueltas: un arma que va en lugar de otra la quita, y al dejarla vuelve
+function cambioV(f, u, tipo, o, z, d) {
+  const t = TOP[f.id]; if (!t) return o; const n = u.n, rz = raizI(f, z), d0 = cuenta(f, nueva(0, f.id, n), tipo), mas = a => baseT(f, n, a) + t.o.reduce((s, x) => x.d.length ? s : s + (x.a.find(y => y[0] === a)?.[1] || 0) * capO(f, n, x), 0);
+  for (const i of new Set(t.o.flatMap(x => x.x ? [] : x.d))) {
+    if (f.ataques[i].tipo !== tipo) continue; const B = baseT(f, n, i), alt = new Map(); for (const x of t.o) if (!x.x && x.d.includes(i)) for (const [a, q] of x.a) if (a !== i && f.ataques[a].tipo === tipo) alt.set(a, B / Math.max(1, capO(f, n, x) * q)); if (rz !== i && !alt.has(rz)) continue;
+    const usa = () => [...alt].reduce((s, [a, p]) => s + p * Math.max(0, sumaR(f, o, a) - mas(a)), 0);
+    if (rz === i) { for (let k = 0; k < 40 && d > 0 && sumaR(f, o, i) + usa() > B + .01; k++) { const y = f.ataques.map((a, w) => w).filter(w => alt.has(raizI(f, w)) && o[w] > 0 && sumaR(f, o, raizI(f, w)) > mas(raizI(f, w)))[0]; if (y == null) break; o[y]--; } }
+    else { const hay = Math.max(0, Math.floor(B - usa() + .01)); if (d > 0) for (let k = 0; k < 40 && sumaR(f, o, i) > hay; k++) o[f.ataques.findIndex((a, w) => raizI(f, w) === i && o[w] > 0)]--; else if (sumaR(f, d0, i) > sumaR(f, o, i) && sumaR(f, o, i) < hay) o[i] = Math.min(hay, sumaR(f, d0, i)); }
+  } return o;
 }
 // Cada miniatura ataca con un arma: la que coge una especial deja la básica. No cuentan los ataques extra ni las pocas que se llevan además de la suya
 const ADEMAS = [[/terminator-squad|kill-team/, /^cyclone/i], [/culto-del-escarabajo/, /hellfyre/i], [/^(intercessor-squad|death-company-marines|fortis-kill-team)/, /^grenade launcher/i], [/^imperial-navy-breachers/, /^demolition/i], [/^beast-snagga-boyz/, /^thump/i], [/^tankbustas/, /^busta rokkit/i], [/^hernkyn-pioneers/, /^(hylas|ion beamer)/i], [/^exterminadores-mortaja/, /escupeplagas/i], [/^dire-avengers/, /^avenger shuriken/i]];
@@ -50,29 +74,55 @@ function topeA(f, u, tipo) {
   return Math.max(vivas(u), cuenta(f, { ...u, arm: null }, tipo).reduce((s, n, i) => suelta1(f, f.ataques[i]) ? s : s + n, 0));
 }
 // Quita lo que sobra: primero a quien lleva la básica (z es el arma que se acaba de poner)
-function ajusta(f, u, tipo, c, z = -1) {
-  const l = f.ataques.map((a, i) => i).filter(i => f.ataques[i].tipo === tipo && !suelta1(f, f.ataques[i])), t = topeA(f, u, tipo), g = f.ataques[z]?.g, b = i => typeof f.ataques[i].x === 'string' ? 1 : 0, o = [...c];
-  for (let s = l.reduce((a, i) => a + o[i], 0); s > t; s--) { const q = l.filter(i => i !== z && o[i] > 0).sort((x, y) => (g != null && (f.ataques[y].g === g) - (f.ataques[x].g === g)) || b(y) - b(x) || o[y] - o[x])[0]; if (q == null) { o[z]--; continue; } o[q]--; }
+function ajusta(f, u, tipo, c, z = -1, t = topeA(f, u, tipo)) {
+  const l = f.ataques.map((a, i) => i).filter(i => f.ataques[i].tipo === tipo && !suelta1(f, f.ataques[i])), g = f.ataques[z]?.g, de = z < 0 ? [] : (TOP[f.id]?.o || []).filter(x => x.a.some(y => y[0] === raizI(f, z))).flatMap(x => x.d), p = i => de.includes(raizI(f, i)) ? 1 : 0, b = i => typeof f.ataques[i].x === 'string' ? 1 : 0, o = [...c];
+  for (let s = l.reduce((a, i) => a + o[i], 0); s > t; s--) { const q = l.filter(i => i !== z && o[i] > 0).sort((x, y) => (g != null && (f.ataques[y].g === g) - (f.ataques[x].g === g)) || b(y) - b(x) || p(y) - p(x) || o[y] - o[x])[0]; if (q == null) { o[z]--; continue; } o[q]--; }
   return o;
 }
 // Pone o quita una: al poner, se resta de otra; al quitar, si atacaban todas, vuelve a la básica
-function cambiaN(f, u, tipo, c, z, d) {
+let noMas = ''; function cambiaN(f, u, tipo, c, z, d) {
+  noMas = ''; const o = cambiaS(f, u, tipo, c, z, d); if (gastoU(u)) return o; if (d < 0) { if (pasaT(f, u, tipo, o) < 0 || pasaT(f, u, tipo, c) >= 0) return o; const s = [...c]; s[z] = Math.max(0, s[z] - 1); return s; } const r = pasaT(f, u, tipo, o); if (r < 0 || r !== raizI(f, z) && pasaT(f, u, tipo, c) >= 0) return o; noMas = `Su ficha no deja llevar más${u.n > 1 ? `, siendo ${u.n}` : ''}`; return c;
+}
+function cambiaS(f, u, tipo, c, z, d) {
+  // Con parte de la unidad ya disparada, solo queda lo que no se ha usado
+  if (gastoU(u)) { const q = resto(f, u, tipo, cuenta(f, u, tipo)), r = raizA(f.ataques[z]), s = l => f.ataques.reduce((a, x, i) => x.tipo === tipo && raizA(x) === r ? a + l[i] : a, 0), o = [...c]; o[z] = Math.max(0, o[z] + d); return s(o) > s(q) && d > 0 ? c : o; }
   const a = f.ataques[z], o = [...c], v = vivas(u); o[z] = Math.max(0, o[z] + d); if (d > 0 && a.g != null) o[z] = Math.max(c[z], Math.min(o[z], u.g[a.g]?.v || 0)); if (suelta1(f, a)) { if (ademas(f, a)) o[z] = Math.min(o[z], v + (a.x === 'n' ? 1 : 0)); return o; }
-  const l = f.ataques.map((x, i) => i).filter(i => f.ataques[i].tipo === tipo && !suelta1(f, f.ataques[i])), t = topeA(f, u, tipo);
+  const l = f.ataques.map((x, i) => i).filter(i => f.ataques[i].tipo === tipo && !suelta1(f, f.ataques[i])), t = topeA(f, u, tipo); if (t === Infinity) return cambioV(f, u, tipo, o, z, d);
   if (d < 0 && c[z] > 0 && l.reduce((s, i) => s + c[i], 0) >= t) { const d0 = cuenta(f, { ...u, arm: null }, tipo), q = l.filter(i => i !== z && typeof f.ataques[i].x === 'string' && d0[i] > 0).sort((x, y) => (a.g != null && (f.ataques[y].g === a.g) - (f.ataques[x].g === a.g)) || d0[y] - d0[x])[0]; if (q != null && typeof a.x !== 'string') o[q]++; }
   return ajusta(f, u, tipo, o, z);
+}
+// Cada arma ataca una vez por fase. u.dis: 'ronda.turno.fase|arma:cuántas,…', lo que esa unidad ya ha usado. Devuelve null si nada
+function gastoU(u) {
+  if (!S.bat || !u.dis && !u.hecho) return null; const m = marca(), [k, l] = String(u.dis || '').split('|'); if (k === m) return Object.fromEntries((l || '').split(',').filter(Boolean).map(x => x.split(':')).map(([w, n]) => [w, +n]));
+  return u.hecho === m ? { todo: 1 } : null;
+}
+function resto(f, u, tipo, c) {
+  const g = gastoU(u); if (!g) return c; if (g.todo) return c.map(() => 0); const o = [...c]; let s = 0;
+  for (const w in g) { const a = f.ataques[w]; if (!a || a.tipo !== tipo) continue; if (!suelta1(f, a)) s += g[w]; let n = g[w]; for (const i of [+w, ...f.ataques.map((x, i) => i).filter(i => i !== +w && f.ataques[i].tipo === tipo && raizA(f.ataques[i]) === raizA(a))]) { const q = Math.min(n, o[i]); o[i] -= q; n -= q; } }
+  return ajusta(f, u, tipo, o, -1, Math.max(0, topeA(f, u, tipo) - s));
+}
+const quedaAt = (i, t) => { const us = S.bat.u; return escuadra(us, i).some(k => resto(F.get(us[k].f), us[k], t, cuenta(F.get(us[k].f), us[k], t)).some(n => n)); };
+const yaAt = (i, t = S.bat.fase === 4 ? 'c' : 'd') => S.bat.u[i].hecho === marca() && !quedaAt(i, t);
+// Al acabar de atacar: lo usado, y el equipo elegido se queda para el resto de la batalla
+function apuntaG(T) {
+  const us = S.bat.u; for (const i of escuadra(T.us, T.at)) {
+    const u = us[i], f = F.get(u.f), g = gastoU(u), n = {}; for (const p of T.ps) { const [k, w] = p.w.split('.'); if (+k === i) n[w] = (n[w] || 0) + p.n; }
+    if (!g) for (const w in n) { const a = f.ataques[w]; if (!a) continue; const c = cuenta(f, u, a.tipo), r = l => f.ataques.reduce((s, x, q) => x.tipo === a.tipo && raizA(x) === raizA(a) ? s + (l[q] || 0) : s, 0), d = r(n) - r(c); if (d > 0) u.arm = { ...(u.arm || {}), [w]: c[w] + d }; }
+    const t = { ...(g || {}) }; delete t.todo; for (const w in n) t[w] = (t[w] || 0) + n[w]; u.dis = marca() + '|' + Object.entries(t).map(x => x.join(':')).join(','); u.hecho = marca();
+  }
+  T.nA0 = S.nAt; S.nAt = {};
 }
 // Lo mismo en el ataque que se está preparando
 function ponN(id, d) {
   const sc = escena(), [i, w] = id.split('.'), u = sc.us[i], f = F.get(u.f), l = filas(sc).filter(x => x.i === +i), y = l.find(x => x.id === id); if (!y) return; if (w === 'm') { S.nAt[id] = Math.max(0, y.n + d); return; }
-  const c = f.ataques.map((a, k) => l.find(x => x.id === i + '.' + k)?.n || 0), o = cambiaN(f, u, sc.modo, c, +w, d); if (o.every((n, k) => n === c[k])) { if (d > 0) aviso(`Ya atacan ${vivas(u) > 1 ? 'las ' + vivas(u) : 'todas'}`); return; }
+  const c = f.ataques.map((a, k) => l.find(x => x.id === i + '.' + k)?.n || 0), o = cambiaN(f, u, sc.modo, c, +w, d); if (o.every((n, k) => n === c[k])) { if (d > 0) aviso(noMas ? noMas : gastoU(u) ? 'Esa arma ya ha atacado en esta fase' : `Ya atacan ${vivas(u) > 1 ? 'las ' + vivas(u) : 'todas'}`); return; }
   o.forEach((n, k) => { if (n !== c[k]) S.nAt[i + '.' + k] = n; });
 }
 const raizA = a => a.n.split(/ [–-] /)[0];
 // Mejora de un destacamento por su nombre: primero en los que lleva el ejército
 const mejDe = (ej, n) => { if (!n) return null; const de = l => l.flatMap(d => d.mejoras || []).find(m => m.n === n); return de(destDe(ej)) || de(facDe(ej?.fac)?.dest || []) || null; };
 // Las armas de quien ataca, con las que da una mejora
-const filas = sc => escuadra(sc.us, sc.at).flatMap(i => { const u = sc.us[i], f = F.get(u.f), ar = mejDe(sc.ej?.[0], u.mej)?.ar, l = cuenta(f, u, sc.modo).map((n, w) => ({ id: i + '.' + w, i, f, arma: f.ataques[w], ya: u.usado?.includes('1:' + f.ataques[w].n), n: sc.nAt?.[i + '.' + w] ?? (u.usado?.includes('1:' + f.ataques[w].n) ? 0 : n) })); if (ar) l.push({ id: i + '.m', i, f, arma: ar, ya: false, n: sc.nAt?.[i + '.m'] ?? (vivas(u) ? 1 : 0) }); return l.filter(x => x.arma.tipo === sc.modo); });
+const filas = sc => escuadra(sc.us, sc.at).flatMap(i => { const u = sc.us[i], f = F.get(u.f), ar = mejDe(sc.ej?.[0], u.mej)?.ar, l = resto(f, u, sc.modo, cuenta(f, u, sc.modo)).map((n, w) => ({ id: i + '.' + w, i, f, arma: f.ataques[w], ya: u.usado?.includes('1:' + f.ataques[w].n), n: sc.nAt?.[i + '.' + w] ?? (u.usado?.includes('1:' + f.ataques[w].n) ? 0 : n) })); if (ar) l.push({ id: i + '.m', i, f, arma: ar, ya: false, n: sc.nAt?.[i + '.m'] ?? (vivas(u) && !gastoU(u)?.m && !gastoU(u)?.todo ? 1 : 0) }); return l.filter(x => x.arma.tipo === sc.modo); });
 
 // ---- El blanco, por grupos: la escolta delante y los personajes detrás
 function blanco(us, i0, apunta) {
@@ -183,7 +233,7 @@ function trozos() {
   const oA = facR(fa) === sc.ej[0].fac && (ords(0).length || si('orden') || si('ordenFR')) ? ordenesDe(sc.ej[0]) : [], elige2 = elO('ord', 'Orden de quien ataca', oA.map(o => [o.n, o.n]), sc.ctx.ord) + elO('ordD', 'Orden de quien defiende', ords(1).map(o => [o.n, o.n]), sc.ctx.ordD) + (DOCS.some(k => si(k)) && !A.some(i => F.get(us[i].f).fx?.some(x => x.doc3)) ? elO('doc', 'Doctrina de quien ataca', (facDe(sc.ej[0].fac)?.doct || []).map(d => [d.k, d.n]), sc.ctx.doc) : '');
   const q = merma(us, sc.de), pac = puedePactar(us, sc.at, bt ? S.bat.j[us[sc.at].j] : ejDe(S.libE[0])), nMan = MODI.filter(([k, , o]) => (S.man[k] ?? o[0][0]) != o[0][0]).length;
   const X = { sc, P, at: `${lids(0)}${prov(fa)}${A.map(i => filaU(us, i)).join('')}${enlF(fa)}`,
-  armas: `<div id="armas">${usa.map(arma).join('') || `<p class="nota">${P.W.length ? 'Nadie ataca con estas armas todavía.' : fa.ataques.length ? 'Esta unidad no tiene armas de este tipo.' : 'Esta unidad no lleva armas: no ataca, pero puede ser el objetivo.'}</p>`}</div>${no.length ? `<details id="masarmas" ${S.abA ? 'open' : ''}><summary>Otras armas que puede llevar</summary>${no.map(arma).join('')}</details>` : ''}
+  armas: `${enBat() && yaAt(sc.at, sc.modo) ? `<p class="tir">Ya ha ${md === 'd' ? 'disparado' : 'combatido'} en esta fase.</p><button data-g="otra">Una regla le deja repetir</button>` : enBat() && md === 'd' && chocaA(sc.at) ? '<p class="tir">Ha avanzado: solo dispara con armas de Asalto.</p>' : ''}<div id="armas">${usa.map(arma).join('') || `<p class="nota">${P.W.length ? 'Nadie ataca con estas armas todavía.' : fa.ataques.length ? 'Esta unidad no tiene armas de este tipo.' : 'Esta unidad no lleva armas: no ataca, pero puede ser el objetivo.'}</p>`}</div>${no.length ? `<details id="masarmas" ${S.abA ? 'open' : ''}><summary>Otras armas que puede llevar</summary>${no.map(arma).join('')}</details>` : ''}
   <p class="nota">${notaAr(sc, P.W)}${fa.eqp ? ' El equipo lo propone la app: los datos no dicen qué lleva cada una.' : ''}${fa.sineq ? ` El archivo no dice qué arma lleva: ${esc(fa.sineq)}.` : ''}</p>${A.map(i => avN(F.get(us[i].f))).join('')}`,
   de: `${lids(1)}${prov(fb)}${B.map((i, k) => stats(F.get(us[i].f)) + (k ? `<p class="nota">${esc(nomF(us[i].f))} recibe las heridas el último; se usa la R de su escolta.</p>` : '') + filaU(us, i)).join('')}
   ${P.bl.g.some(g => g.SA && g.n) ? `<p class="nota">${P.bl.g.filter(g => g.SA && g.n).map(g => `${esc(g.nom)}: No hay dolor ${g.SA}+`).join('. ')}</p>` : ''}${q.medio ? '<p class="nota">Está bajo mitad de efectivos.</p>' : q.merm ? '<p class="nota">Está mermada.</p>' : ''}${P.bl.sigilo && md === 'd' ? '<p class="nota">Tiene Sigilo: siempre a cubierto.</p>' : ''}${B.map(i => avN(F.get(us[i].f), 1)).join('')}${enlF(fb)}`,

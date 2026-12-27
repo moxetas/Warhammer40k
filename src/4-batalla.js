@@ -104,7 +104,8 @@ function empieza() {
 }
 const opU = (j, sel) => S.bat.u.map((u, i) => i).filter(i => S.bat.u[i].j === j && cabeza(S.bat.u, i)).map(i => { const u = S.bat.u[i], ok = lista(F.get(u.f)); return `<option value="${i}" ${i === sel ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(nomEsc(S.bat.u, i))}, ${uno(queda(u), u.n === 1 ? 'herida' : 'en pie', u.n === 1 ? 'heridas' : 'en pie')}${!ok ? ' (falta la ficha)' : u.hecho === marca() ? ' (ya ha atacado)' : ''}</option>`; }).join('');
 const turnoDe = () => `${S.bat.ronda}.${S.bat.turno}`, haCargado = i => S.bat.u[i]?.carg === turnoDe();
-function ponU(l, i) { S[l ? 'deU' : 'atU'] = i; S.sb = [S.atU, S.deU]; limpia(); if (S.bat.fase === 2) S.modo = 'd'; else if (S.bat.fase === 4) S.modo = 'c'; else otroModo(S.bat.u, S.atU); if (haCargado(S.atU) && S.modo === 'c') S.ctx.carga = true; }
+function ponU(l, i) { S[l ? 'deU' : 'atU'] = i; S.sb = [S.atU, S.deU]; limpia(); if (S.bat.fase === 2) S.modo = 'd'; else if (S.bat.fase === 4) S.modo = 'c'; else otroModo(S.bat.u, S.atU); if (haCargado(S.atU) && S.modo === 'c') S.ctx.carga = true;
+  if (S.bat.fase === 2 && S.bat.u[S.atU] && chocaA(S.atU)) for (const k of escuadra(S.bat.u, S.atU)) F.get(S.bat.u[k].f)?.ataques.forEach((a, w) => { if (a.tipo === 'd' && !(a.kw || []).some(x => /^assault/i.test(x))) S.nAt[k + '.' + w] = 0; }); }
 function cuadrar() {
   const b = S.bat; [S.atU, S.deU] = S.sb || [-1, -1]; const vale = (i, j) => (j < 0 ? !!b.u[i] && esRival(S.atJ, b.u[i].j) : b.u[i]?.j === j) && cabeza(b.u, i) && lista(F.get(b.u[i].f)), fin = S.tir?.fin && S.tir.bat;
   for (const [l, j] of [[0, S.atJ], [1, -1]]) {

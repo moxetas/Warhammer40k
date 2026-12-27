@@ -25,7 +25,7 @@ function gastaT(T, l) {
   }
 }
 const unTiro = T => { const b = S.bat; for (const p of T.ps) { const [i, w] = p.w.split('.'), x = F.get(b.u[i].f)?.ataques[w]; if (x?.kw.some(k => /^one shot/i.test(k))) b.u[i].usado.push('1:' + x.n); } };
-function aplicaA(T) { if (T.ga) return; T.ga = 1; const b = S.bat; for (const i of T.sa) { b.u[i].g = structuredClone(T.us[i].g); b.u[i].hecho = marca(); } unTiro(T); gastaT(T, 0); }
+function aplicaA(T) { if (T.ga) return; T.ga = 1; const b = S.bat; for (const i of T.sa) { b.u[i].g = structuredClone(T.us[i].g); } apuntaG(T); unTiro(T); gastaT(T, 0); }
 // Acaba la parte de quien ataca. Devuelve true si hay que parar
 function pasaDef(T) {
   aplicaA(T); if (!T.es.some(x => x.her || x.mort)) { acaba(); return true; } T.fa = 2; T.gi = 0; T.e = { ...T.es[0] }; T.n1 = lineasT(T).length;
@@ -42,7 +42,7 @@ function acabaDif(T) {
 const pron = (T, e, N, r) => T.dif && T.fa !== 2 ? Motor.pronostico(T.ps, T.m, T.ps.map((_, i) => i < T.gi ? T.es[i] : i === T.gi ? e : { paso: 0 }), N, r) : Motor.pronostico(T.ps.slice(T.gi), T.m, T.dif ? [e, ...T.es.slice(T.gi + 1)] : e, N, r);
 
 // ---- Lo que puede usar quien defiende, cuando le toca salvar
-function conT(T, f) { const K = ['atU', 'deU', 'modo', 'ctx', 'man', 'on', 'nu', 'nAt', 'pac'], x = K.map(k => S[k]); Object.assign(S, { atU: T.at, deU: T.de, pac: T.pac || '' }, structuredClone(T.sc)); try { const us = structuredClone(T.us); for (const [i, g, usado] of T.u0) { us[i].g = structuredClone(g); us[i].usado = [...usado]; us[i].mk = [...S.bat.u[i].mk]; } return f({ ...escena(), us }); } finally { K.forEach((k, i) => { S[k] = x[i]; }); } }
+function conT(T, f) { const K = ['atU', 'deU', 'modo', 'ctx', 'man', 'on', 'nu', 'nAt', 'pac'], x = K.map(k => S[k]); Object.assign(S, { atU: T.at, deU: T.de, pac: T.pac || '' }, structuredClone(T.sc)); try { const us = structuredClone(T.us); for (const [i, g, usado, dis, arm, he] of T.u0) { us[i].g = structuredClone(g); us[i].usado = [...usado]; if (dis != null) Object.assign(us[i], { dis, arm, hecho: he || '' }); us[i].mk = [...S.bat.u[i].mk]; } return f({ ...escena(), us }); } finally { K.forEach((k, i) => { S[k] = x[i]; }); } }
 const salvaJ = (T, P) => JSON.stringify([T.ps.map(p => { const q = P.ps.find(x => x.w === p.w); return q && [q.gs, q.D, q.dMas]; }), P.bl.g]);
 function estD(T) {
   try { return conT(T, sc => { const b0 = T.on || [], P0 = plan({ ...sc, on: { ...sc.on, ...Object.fromEntries(b0.map(k => [k, true])) } }), l = new Map(); for (const e of P0.efs) if (e.lado === 'de' && e.man && (e.x.pm || e.x.uso) && (e.ok || b0.includes(e.id)) && !l.has(e.id)) l.set(e.id, e);
