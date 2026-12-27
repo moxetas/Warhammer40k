@@ -179,8 +179,13 @@ function cambiaU(x, k, c, v) {
 }
 // Cambiar cuántas llevan un arma: las que llevaban todas pasan a ser «el resto»
 function cambiaA(x, k, z, d) {
-  const u = x.unidades.find(q => q.k === k), f = F.get(u?.f); if (!f) return false; const w = f.ataques[z], c = cuenta(f, nueva(0, u.f, u.n, { arm: u.arm }), w.tipo)[z], n = Math.max(0, c + d), m = u.arm = { ...(u.arm || {}) }; m[z] = n;
-  f.ataques.forEach((a, i) => { if (i !== +z && a.tipo === w.tipo && (a.g ?? -1) === (w.g ?? -1) && (m[i] ?? a.x) === 'n' && !a.kw.some(q => /^extra/i.test(q)) && u.n > 1) m[i] = 'r'; });
+  const u = x.unidades.find(q => q.k === k), f = F.get(u?.f); if (!f) return false; const w = f.ataques[z], de = a => cuenta(f, nueva(0, u.f, u.n, { arm: a }), w.tipo), c = de(u.arm), o = cambiaN(f, nueva(0, u.f, u.n, { arm: u.arm }), w.tipo, c, +z, d);
+  if (o.every((n, i) => n === c[i])) { if (d > 0) aviso('Ya están todas con arma'); return false; }
+  const m = { ...(u.arm || {}) }; m[z] = o[z];
+  f.ataques.forEach((a, i) => { if (i === +z || a.tipo !== w.tipo) return; if ((a.g ?? -1) === (w.g ?? -1) && (m[i] ?? a.x) === 'n' && !suelta1(f, a) && u.n > 1) m[i] = 'r'; else if (o[i] !== c[i] && typeof (m[i] ?? a.x) !== 'string') m[i] = o[i]; });
+  // Si con «el resto» no sale justo ese reparto, se apunta con números
+  const v = de(m); if (o.some((n, i) => n !== v[i])) f.ataques.forEach((a, i) => { if (a.tipo === w.tipo && (o[i] || m[i] != null || v[i])) m[i] = o[i]; });
+  u.arm = m;
 }
 // Un extra de pago suma sus puntos y, si es un arma, la pone o la quita
 function cambiaX(x, k, z, d) {
