@@ -1,6 +1,6 @@
 // ---- La guerra guiada: la app va diciendo qué toca, a quién y con qué dados. S.gp: lo que se está preparando; b.gv: pasos ya hechos de la fase
 // S.gx: pantalla abierta encima ('estado', 'usar' o 'reglas'); S.gu: unidad que se está moviendo o cargando
-const guiada = () => enBat() && (!S.todo || !!S.bat.du) && !miro();
+const guiada = () => enBat() && (!S.todo || !!S.bat.du || !!S.bat.me) && !miro();
 const okG = k => { const g = S.bat.gv; if (g.m !== marca()) Object.assign(g, { m: marca(), l: [], cj: S.bat.turno }); if (k && !g.l.includes(k)) g.l.push(k); return g; };
 const opB = (k, v, t, s = '', mas = '') => `<button data-g="${k}" data-v="${esc(v)}" ${mas}><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`;
 const barraG = (at, sig, txt = 'Siguiente', no) => `<div class="cbn">${at ? `<button data-g="${at}">Atrás</button>` : ''}${sig ? `<button class="pri" data-g="${sig}" ${no ? 'disabled' : ''}>${txt}</button>` : ''}</div>`;
@@ -8,7 +8,7 @@ const nums = (k, a, z) => `<div class="nums">${Array.from({ length: z - a + 1 },
 const banda = (s, n) => `<p class="quient"><small>${s}</small><b>${esc(n)}</b></p>`;
 
 // ---- Preparar: cuántos, quiénes, equipos, puntos, ejércitos, mesa y dados
-const pasosG = G => ['n', 'quien', ...(G.n > 2 ? ['modo'] : []), 'tam', ...Array.from({ length: G.n }, (_, i) => 'ej' + i), 'mesa', 'dados'];
+const pasosG = G => ['n', 'quien', ...(G.n > 2 ? ['modo'] : []), 'tam', ...Array.from({ length: G.n }, (_, i) => 'ej' + i), G.me ? 'terr' : 'mesa', 'dados'];
 // A quién le falta tirar para ver quién empieza: a todos una vez y, si empatan, otra a los empatados
 const faltaD = G => { const d = G.dado; for (let i = 0; i < G.n; i++) { const a = d[i] ||= []; if (!a.length) return i; } for (let i = 0; i < G.n; i++) if (d.some((x, k) => k !== i && k < G.n && x.length >= d[i].length && d[i].every((v, z) => v === x[z]))) return i; return -1; };
 function ordenG(G) {
@@ -17,7 +17,7 @@ function ordenG(G) {
 }
 function salaG() {
   const G = S.gp; if (!G) {
-    const l = batsDe(false), f = batsDe(true); return main.innerHTML = `<div class="cb"><h2>¿Qué queréis hacer?</h2>${l.length ? `<h3>Seguir una guerra</h3><div class="tbs">${l.map(tarjetaB).join('')}</div>` : ''}<div class="ops gra">${opB('nueva', '', 'Empezar una guerra', 'De 2 a 6 jugadores, cada uno con su ejército. La app os va diciendo qué hacer en cada momento')}<button data-g="reto"><b>Combate online</b><small>Tu unidad contra la de un colega, cada uno desde su móvil</small></button><button data-g="suelto"><b>Combate suelto</b><small>Una unidad contra otra en este móvil: para entrenar o probar</small></button></div>${f.length ? `<details class="regla" style="margin-top:20px"><summary>Guerras acabadas: ${f.length}</summary><div class="tbs">${f.slice(0, 20).map(tarjetaB).join('')}</div></details>` : ''}<button class="enlb" data-g="todo" style="margin-top:18px">Prepararla todo en una pantalla</button></div>`;
+    const l = batsDe(false), f = batsDe(true); return main.innerHTML = `<div class="cb"><h2>¿Qué queréis hacer?</h2>${l.length ? `<h3>Seguir una guerra</h3><div class="tbs">${l.map(tarjetaB).join('')}</div>` : ''}<div class="ops gra">${opB('nueva', '', 'Empezar una guerra', 'De 2 a 6 jugadores, con vuestras miniaturas en vuestra mesa. La app os va diciendo qué hacer en cada momento')}${opB('mNue', '', 'Guerra online con miniaturas', 'Cada uno en su casa: movéis vuestras miniaturas en una mesa vista desde arriba')}<button data-g="reto"><b>Combate online</b><small>Tu unidad contra la de un colega, cada uno desde su móvil</small></button><button data-g="suelto"><b>Combate suelto</b><small>Una unidad contra otra en este móvil: para entrenar o probar</small></button></div>${f.length ? `<details class="regla" style="margin-top:20px"><summary>Guerras acabadas: ${f.length}</summary><div class="tbs">${f.slice(0, 20).map(tarjetaB).join('')}</div></details>` : ''}<button class="enlb" data-g="todo" style="margin-top:18px">Prepararla todo en una pantalla</button></div>`;
   }
   if (G.p === 'reto') return retoG(); const P = S.pre, l = pasosG(G); if (!l.includes(G.p)) G.p = 'n'; const i = l.indexOf(G.p), nom = k => nomJ(P.j[k]) || `Jugador ${k + 1}`, cab = t => `<p class="cbp">Preparar la guerra · Paso ${i + 1} de ${l.length}</p><div class="av" aria-hidden="true">${l.map((_, k) => `<i class="${k <= i ? 'ya' : ''}"></i>`).join('')}</div><h2>${t}</h2>`;
   const pinta = x => main.innerHTML = `<div class="cb">${x}</div>`;
@@ -34,6 +34,7 @@ function salaG() {
     return pinta(cab(`${esc(nom(j))}, ¿con qué ejército vas?`) + `${suyos.length ? `<div class="ops">${suyos.map(op).join('')}</div>` : `<p>${esc(nom(j))} todavía no tiene ninguna lista. Coge una de ejemplo o <a href="#ejercitos">haz la suya</a>.</p>`}${libres.length ? `<details class="ed" ${suyos.length ? '' : 'open'}><summary>Listas de ejemplo</summary><div class="ops">${libres.map(op).join('')}</div></details>` : ''}
     ${t ? `<section class="ed" style="margin-top:12px"><p style="margin:0"><b class="gr">${mil(total(e))}</b> de ${mil(P.tam)} puntos</p>${avisos(e, +P.tam)}<details><summary>Unidades que pone: ${e.unidades.length} de ${t.unidades.length}</summary>${t.unidades.map((u, k) => `<label class="ch"><input type="checkbox" data-pon="${j}.${esc(u.k)}" ${P.sin[j].includes(u.k) ? '' : 'checked'}><span>${esc(nomF(u.f))}${u.n > 1 ? ` × ${u.n}` : ''}<small>${mil(pr[k])} puntos</small></span></label>`).join('')}</details><label class="ch"><input type="checkbox" data-cmd="${j}" ${cmdP(j) ? 'checked' : ''}><span>Su Señor de la Guerra es Comandante estratégico<small>1 PM más al empezar cada ronda</small></span></label></section>` : ''}${barraG('atras', 'sig', 'Siguiente', !e?.unidades.length)}`);
   }
+  if (G.p === 'terr') { pinta(terrG(cab('¿Qué mesa queréis?'), G) + barraG('atras', 'sig')); return pintaTe(); }
   if (G.p === 'mesa') { const m = base.reglas.mision; return pinta(cab('Montad la mesa') + `<p>Misión: <b>${esc(m.n)}</b>.</p><ol class="lisg">${m.t.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${barraG('atras', 'sig', 'Ya está montada')}`); }
   const q = faltaD(G), L = G.dado, ya = [...Array(G.n).keys()].filter(k => L[k]?.length).map(k => `<div class="arma"><div><b>${esc(nom(k))}</b></div><span class="qd">${L[k].join(' · ')}</span></div>`).join('');
   if (q >= 0) return pinta(cab('Dados para ver quién empieza') + `${banda(L[q].length ? 'Empate: vuelve a tirar' : 'Le toca tirar a', nom(q))}<h3>${esc(nom(q))}, tira 1 dado</h3><p>El que saque más empieza.</p>${nums('dado', 1, 6)}<button data-g="dado" data-v="0">Que tire la app</button>${ya ? `<section class="ed" style="margin-top:14px">${ya}</section>` : ''}${barraG('atras')}`);
@@ -59,22 +60,23 @@ const puedoG = j => S.apunto === S.bat.id || S.bat.j[j].uid === S.yo;
 const marcaG = corto => { const b = S.bat; if (b.du) return cabD(); return `<div class="gcab"><p class="cbp">Ronda ${b.ronda} de 5 · Turno de ${esc(b.j[b.turno].nom)}</p><div class="fas">${FASES.map((f, k) => `<span class="${k === b.fase ? 'es' : k < b.fase ? 'ya' : ''}">${f.n}</span>`).join('')}</div>${corto ? '' : `<div class="gmar">${b.ord.map(j => `<span class="${j === b.turno ? 'es' : ''}"><b>${esc(b.j[j].nom)}</b>${b.j[j].pv} pts · ${b.j[j].pm} PM</span>`).join('')}</div>`}</div>`; };
 const pieG = () => `<div class="gpie"><button data-g="ver" data-v="estado">Heridas y puntos</button><button data-g="ver" data-v="usar">Habilidades y estratagemas</button><button data-g="ver" data-v="reglas">Dudas de esta fase</button></div>`;
 const ultG = () => S.bat.log[0] ? `<p class="gult">${esc(S.bat.log[0].replace(/^Ronda \d+\. /, ''))}</p>` : '';
-const pintaG = (x, sin) => main.innerHTML = `<div class="cb gue">${marcaG(sin)}${x}${sin ? '' : pieG()}</div>`;
+const pintaG = (x, sin) => { main.innerHTML = `<div class="cb gue">${S.bat.me ? cabMe() : marcaG(sin)}${S.bat.me && S.tir?.fin && !S.tir.ve ? '<div id="mesa"></div>' : ''}${x}${sin ? '' : pieG()}</div>`; cuelgaM(); };
 // Unidades para tocar
 const unisG = (l, k, nota) => `<div class="unis">${l.map(i => { const u = S.bat.u[i], n = nota?.(i); return `<button data-g="${k}" data-v="${i}">${miniF(F.get(u.f))}<span><b>${esc(nomEsc(S.bat.u, i))}</b><small>${esc([u.n > 1 ? `${vivas(u)} de ${u.n} en pie` : '', `${heridasU(u)} de ${uno(heridasT(u), 'herida', 'heridas')}`, n].filter(Boolean).join(' · '))}</small></span></button>`; }).join('')}</div>`;
-const suyasG = j => S.bat.u.map((_, i) => i).filter(i => S.bat.u[i].j === j && cabeza(S.bat.u, i) && lista(F.get(S.bat.u[i].f)));
-const quienG = () => S.bat.fase === 4 ? okG().cj : S.bat.turno;
+const suyasG = j => S.bat.u.map((_, i) => i).filter(i => S.bat.u[i].j === j && cabeza(S.bat.u, i) && (!S.bat.me || enMesa(i)) && lista(F.get(S.bat.u[i].f)));
+const quienG = () => S.bat.fase === 4 ? S.bat.me ? tocaC() : okG().cj : S.bat.turno;
 
 function guerra() {
   const b = S.bat, T = S.tir; pintado = clave(T);
   if (T?.bat) return pintaG(T.ve ? hechoCb(T) : T.fin ? finCb(T) : tiraCb(T), 1);
   atrasT = []; const vol = '<div class="cbn"><button class="pri" data-g="ver" data-v="">Volver</button></div>';
-  if (S.gx === 'estado') return pintaG(`<h2>Heridas y puntos</h2><p class="nota">La app lo cuenta sola en cada ataque. Con − y + lo corregís a mano, herida a herida.</p>${estadoG(1)}<details class="regla"><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('')}</details><div class="fila" style="margin-top:14px"><button data-g="todo">Verlo todo en una pantalla</button><button id="salirB">Salir</button><button id="finbat">Terminarla</button></div>${vol}`, 1);
+  if (S.gx === 'estado') return pintaG(`<h2>Heridas y puntos</h2><p class="nota">La app lo cuenta sola en cada ataque. Con − y + lo corregís a mano, herida a herida.</p>${estadoG(1)}<details class="regla"><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('')}</details><div class="fila" style="margin-top:14px">${b.me ? '' : '<button data-g="todo">Verlo todo en una pantalla</button>'}<button id="salirB">Salir</button><button id="finbat">Terminarla</button></div>${vol}`, 1);
   if (S.gx === 'usar') return pintaG(`<h2>Qué se puede usar ahora</h2>${b.ord.map(panelHTML).join('')}${vol}`, 1);
   if (S.gx === 'reglas') return pintaG(`<h2>Fase de ${FASES[b.fase].n.toLowerCase()}</h2><p>${FASES[b.fase].t}</p>${faseR(b.fase)}<a class="btn" href="#reglas">Buscar otra regla</a>${vol}`, 1);
-  if (b.du) return dueloG(); const j = quienG(), J = b.j[j], nom = esc(J.nom); S.atJ = j; okG();
-  if (!puedoG(j)) return pintaG(`${banda('Ahora le toca a', J.nom)}<h2>${['Está en su fase de mando', 'Está moviendo sus unidades', 'Está eligiendo quién dispara', 'Está eligiendo quién carga', 'Está eligiendo quién combate'][b.fase]}</h2><p>Cuando haya dados que tirar, os saldrán aquí a los dos.</p><button data-g="apunto">Lo apunto yo desde este móvil</button>${ultG()}<h3 style="margin-top:20px">Cómo vais</h3>${estadoG()}`);
-  [mandoG, muevoG, atacoG, cargoG, atacoG][b.fase](j, J, nom);
+  if (b.du) return dueloG(); if (b.me) { if (desplM()) return despliegaM(); rescataM(); } const j = quienG(), J = b.j[j], nom = esc(J.nom); S.atJ = j; okG();
+  if (b.me && !puedoM(j)) { S.gu = null; MES.bl = null; return pintaMP(`${banda('Ahora le toca a', J.nom)}<p>${['Está en su fase de mando.', 'Está moviendo sus unidades: lo ves en la mesa.', 'Está eligiendo quién dispara.', 'Está eligiendo quién carga.', 'Está eligiendo quién combate.'][b.fase]} Cuando haya dados que tirar, os saldrán aquí a los dos.</p>${ultG()}<button data-g="apunto">Lo apunto yo desde este móvil</button>`); }
+  if (!b.me && !puedoG(j)) return pintaG(`${banda('Ahora le toca a', J.nom)}<h2>${['Está en su fase de mando', 'Está moviendo sus unidades', 'Está eligiendo quién dispara', 'Está eligiendo quién carga', 'Está eligiendo quién combate'][b.fase]}</h2><p>Cuando haya dados que tirar, os saldrán aquí a los dos.</p><button data-g="apunto">Lo apunto yo desde este móvil</button>${ultG()}<h3 style="margin-top:20px">Cómo vais</h3>${estadoG()}`);
+  if (b.me && (b.fase === 1 || b.fase === 3)) return (b.fase === 1 ? muevoM : cargoM)(j, J, nom); [mandoG, muevoG, atacoG, cargoG, atacoG][b.fase](j, J, nom);
 }
 const sigT = () => { const b = S.bat; return b.fase < 4 ? `Pasar a ${FASES[b.fase + 1].n.toLowerCase()}` : ultimoT(b) && b.ronda >= 5 ? 'Acabar la guerra' : ultimoT(b) ? `Acabar la ronda ${b.ronda}` : `Turno de ${esc(b.j[sigueJ(b.turno)].nom)}`; };
 const sigueG = (t = sigT()) => `<div class="cbn"><button class="pri" data-g="fase">${t}</button></div>`;
@@ -83,6 +85,7 @@ function mandoG(j, J, nom) {
   if (!g.l.includes('ini')) return pintaG(`${banda('Le toca a', J.nom)}<h2>${nom}, empieza tu turno</h2><div class="cif"><div><b>${J.pm}</b><small>puntos de mando</small></div><div><b>${J.pv}</b><small>puntos de victoria</small></div></div><p>Ya está sumado el punto de mando de este turno.${b.ronda === 1 ? '' : ' Quitad lo que dure «hasta tu siguiente turno».'}</p>${barraG('', 'hecho', '¡Vamos!').replace('data-g="hecho"', 'data-g="hecho" data-v="ini"')}`);
   if (rg && !g.l.includes('regla')) return pintaG(`<h2>${nom}, la regla de tu ejército</h2>${rg}${barraG('', 'hecho').replace('data-g="hecho"', 'data-g="hecho" data-v="regla"')}`);
   if (ac.length) { const i = ac[0], l = ldDe(b.u, i); return pintaG(`${banda(`Tira ${nom}`, nomEsc(b.u, i))}<h2>¿Se acobarda?</h2><div class="cif"><div><b>2D6</b><small>dos dados sumados</small></div><div><b>${l}</b><small>o más para aguantar</small></div></div><p>Está a la mitad o menos. Si falla, no controla objetivos ni recibe estratagemas. Aguanta el ${pct(p2d6(l))} de las veces.</p><h3>¿Cuánto suman?</h3>${nums('ac', 2, 12)}<button data-ch="${i}" data-r="t">Que tire la app</button>`); }
+  if (b.me && b.ronda > 1 && b.obj !== marca()) return objetivosM(nom);
   if (b.ronda > 1 && b.obj !== marca()) return pintaG(`${ultG()}<h2>${nom}, ¿cuántos objetivos controlas?</h2><p>5 puntos por cada uno, 15 como mucho.</p><div class="nums gra">${[0, 1, 2, 3].map(n => `<button data-ob="${n}">${n === 3 ? '3 o más' : n}</button>`).join('')}</div>`);
   pintaG(`${ultG()}<h2>Mando acabado</h2><p>${b.ronda === 1 ? 'Los objetivos empiezan a puntuar en la ronda 2. ' : ''}Si ${nom} quiere usar algo de esta fase, está abajo, en «Habilidades y estratagemas».</p>${sigueG()}`);
 }
@@ -101,14 +104,14 @@ function cargoG(j, J, nom) {
 }
 // Disparo y combate: quién, a quién, armas, situación y a tirar
 function atacoG(j, J, nom) {
-  const b = S.bat, d = b.fase === 2, vale = (i, x) => b.u[i] && x(b.u[i].j) && cabeza(b.u, i) && lista(F.get(b.u[i].f)); let p = S.cbp || 0; if (p && !vale(S.atU, x => x === j) || p > 1 && !vale(S.deU, x => esRival(j, x))) p = S.cbp = 0;
+  const b = S.bat, d = b.fase === 2, vale = (i, x) => b.u[i] && x(b.u[i].j) && cabeza(b.u, i) && lista(F.get(b.u[i].f)); let p = S.cbp || 0; if (p && !vale(S.atU, x => x === j) || p > 1 && !vale(S.deU, x => esRival(j, x))) p = S.cbp = 0; if (b.me && (!p || p === 1)) return atacoM(j, J, nom);
   if (!p) {
     const l = suyasG(j).filter(i => tiene(b.u, i, d ? 'd' : 'c')), ya = i => b.u[i].hecho === marca(), orden = i => (ya(i) ? 4 : 0) + (d ? retG(i) ? 2 : 0 : haCargado(i) ? 0 : 1), sig = sigueJ(j), otros = !d && b.j.map((_, k) => k).filter(k => k !== j && enPie(b, k));
     return pintaG(`${ultG()}<h2>${nom}, ¿quién ${d ? 'dispara' : 'combate'}?</h2><p>${d ? 'Toca una unidad que vea a su objetivo y lo tenga a alcance.' : `Primero combaten las que han cargado, y os vais alternando. Toca una unidad trabada${l.some(haCargado) ? '; arriba, las que han cargado' : ''}.`}</p>${unisG(l.sort((a, c) => orden(a) - orden(c)), 'at', i => [ya(i) && (d ? 'ya ha disparado' : 'ya ha combatido'), !d && haCargado(i) && 'ha cargado', d && retG(i) && 'ha retrocedido', d && chocaA(i) && 'ha avanzado: solo Asalto'].filter(Boolean).join(', '))}${l.length ? '' : `<p class="tir">No le quedan unidades que puedan ${d ? 'disparar' : 'combatir'}.</p>`}${otros?.length ? `<h3>¿Le toca a otro?</h3><div class="fila">${otros.map(k => `<button data-g="cj" data-v="${k}">${esc(b.j[k].nom)}</button>`).join('')}</div>` : ''}${sigueG(d ? 'Nadie más dispara: pasar a carga' : `Nadie más combate: ${sigT().toLowerCase().replace(/^turno de .*/, () => sigT())}`)}`);
   }
   const nA = nomEsc(b.u, S.atU);
   if (p === 1) return pintaG(`<h2>¿A quién ${d ? 'dispara' : 'ataca'} ${esc(nA)}?</h2>${rivales(j).map(k => { const l = suyasG(k); return l.length ? `<h3>${esc(b.j[k].nom)}</h3>${unisG(l, 'de')}` : ''; }).join('')}${barraG('ant')}`);
-  const X = trozos(), hay = X.pacto || X.situ || X.man || X.est, nD = nomEsc(b.u, S.deU), v = versus(nA, nD); if (p === 3 && !hay) p = S.cbp = 4;
+  const X = trozos(), hay = X.pacto || X.situ || X.man || X.est, nD = nomEsc(b.u, S.deU), v = versus(nA, nD) + (b.me ? notaA() : ''); if (p === 3 && !hay) p = S.cbp = 4;
   if (p === 'm') return pintaG(`<h2>Heridas mortales</h2>${v}${mortalesHTML(X.sc, 1)}<h3>Cómo queda</h3>${escuadra(b.u, S.deU).map(i => estadoU(b.u[i])).join('')}${barraG('ant')}`, 1);
   if (p === 2) return pintaG(`<h2>¿Con qué armas?</h2>${v}<section class="lado">${X.armas}</section><div class="ops">${opB('mort', '', 'Heridas mortales', especiales(X.sc).length ? esc(especiales(X.sc).map(x => x.n).join(', ')) : 'Las que haga una regla')}</div>${barraG('ant', 'sig', 'Siguiente', !X.P.ps.length)}`, 1);
   if (p === 3) return pintaG(`<h2>¿Se cumple algo de esto?</h2>${v}<p class="nota">Marcad solo lo que pase en la mesa.</p>${X.pacto}${X.situ}${X.man}${X.est}${barraG('ant', 'sig')}`, 1);
@@ -119,7 +122,7 @@ function atacoG(j, J, nom) {
 function pulsaG(d) {
   const k = d.g, v = d.v, G = S.gp, P = S.pre, b = S.bat, ve = () => { persistir(); red(); scrollTo(0, 0); };
   if (k === 'todo') { S.todo = !S.todo; S.gp = null; S.gx = ''; S.atJ = b?.turno ?? 0; return ve(); } if (k === 'suelto') { location.hash = 'combate'; return; }
-  if (k === 'reto') { S.gp = { p: 'reto', n: 2, dado: [] }; return ve(); } if (/^(reta|dun|dpor|dpasa|dmo|revan|otrau)$/.test(k)) return pulsaD(d, ve);
+  if (/^m[A-Z]/.test(k)) return pulsaMe(d, ve); if (k === 'reto') { S.gp = { p: 'reto', n: 2, dado: [] }; return ve(); } if (/^(reta|dun|dpor|dpasa|dmo|revan|otrau)$/.test(k)) return pulsaD(d, ve);
   if (k === 'nueva') { S.gp = { p: 'n', n: 2, modo: 'ind', bd: [0, 1, 0, 1, 0, 1], dado: [] }; P.j = [S.yo]; P.e = []; P.sin = [[]]; P.cmd = []; return ve(); }
   if (!b) {
     if (!G) return; const l = pasosG(G), i = l.indexOf(G.p), ir1 = () => { G.p = l[Math.min(l.length - 1, i + 1)]; ve(); };
@@ -135,13 +138,14 @@ function pulsaG(d) {
   if (k === 'her') { const u = us[+v], y = vivas(u); heridaU(u, +d.d); if (y && !vivas(u) && b.j.length === 2) u.por = 1 - u.j; subirBat(); return red(); }
   if (k === 'hecho') { okG(v); return sube(); } if (k === 'fase') return sigFase();
   if (k === 'ac') { const x = suyasG(b.turno).find(i => (us[i].acob || merma(us, i).mitad) && us[i].chq !== marca()); if (x == null) return; const ok = +v >= ldDe(us, x); for (const z of escuadra(us, x)) Object.assign(us[z], { acob: !ok, chq: marca() }); anotaLog(`${nomEsc(us, x)} saca ${v}: ${ok ? 'aguanta' : 'acobardada'}`); return sube(); }
+  if (b.me && k === 'uni') { S.gu = +v; S.gt = -1; S.solo = false; miraM(+v, 1.8); return ve(); }
   if (k === 'uni') { S.gu = +v; S.gc = 0; return ve(); } if (k === 'nou') { S.gu = null; S.gc = 0; return ve(); }
   if (k === 'av') { const n = +v || D6(); for (const z of escuadra(us, i)) { us[z].av = `${t}|${n}`; us[z].ret = ''; } anotaLog(`${nomEsc(us, i)} avanza: ${n}" más de movimiento`); S.gu = null; return sube(); }
   if (k === 'mv') { const c = us[i][v === 'lleg' ? 'lleg' : v] === t ? '' : t; for (const z of escuadra(us, i)) { us[z][v] = c; if (v === 'ret') us[z].av = ''; } if (c) anotaLog(`${nomEsc(us, i)} ${{ ret: 'retrocede', lleg: 'llega de reservas', des: 'desembarca' }[v]}`); S.gu = null; return sube(); }
   if (k === 'cg') { S.gc = +v || D6() + D6(); return ve(); }
   if (k === 'llega') { for (const z of escuadra(us, i)) { us[z].cint = t; if (+v) us[z].carg = t; } anotaLog(`${nomEsc(us, i)} ${+v ? 'carga y llega' : `saca ${S.gc}" y no llega`}`); S.gu = null; S.gc = 0; return sube(); }
   if (k === 'cj') { okG().cj = +v; S.atJ = +v; S.cbp = 0; return sube(); }
-  if (k === 'at') { S.atJ = us[+v].j; ponU(0, +v); S.cbp = 1; return ve(); } if (k === 'de') { ponU(1, +v); S.cbp = 2; return ve(); }
+  if (k === 'at') { S.atJ = us[+v].j; ponU(0, +v); S.cbp = 1; return ve(); } if (k === 'de') { ponU(1, +v); if (b.me) ctxM(S.atU, S.deU); S.cbp = 2; return ve(); }
   if (k === 'mort') { S.cbp = 'm'; S.mres = null; return ve(); }
   if (k === 'ant' || k === 'sig') { if (S.cbp === 'm') { S.mres = null; S.cbp = vivas(us[S.deU]) || escuadra(us, S.deU).some(z => vivas(us[z])) ? 2 : 0; return ve(); } const X = trozos(), hay = X.pacto || X.situ || X.man || X.est, p = S.cbp || 0; S.cbp = k === 'sig' ? p === 2 && !hay ? 4 : p + 1 : p === 4 && !hay ? 2 : Math.max(0, p - 1); return ve(); }
 }
