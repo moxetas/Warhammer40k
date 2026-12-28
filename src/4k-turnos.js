@@ -7,7 +7,7 @@ const conB = (b, f) => { const x = S.bat; S.bat = b; try { return f(); } finally
 const dueT = T => T.fin ? -1 : T.us[T.pre === 'est' || !T.pre && T.e.paso >= 3 ? T.de : T.at].j;
 // A quién espera la partida
 function esperaA(b) {
-  if (!enLin(b) || b.fin) return []; const f = faltaU(b); if (f.length) return f; if (b.me && b.j.some(j => !j.dl)) return b.j.map((_, i) => i).filter(i => !b.j[i].dl);
+  if (b.fin) return []; const f = faltaU(b); if (!enLin(b)) return f; if (b.me && b.j.some(j => !j.dl)) return b.j.map((_, i) => i).filter(i => !b.j[i].dl); if (f.length) return f;
   const T = b.tir; if (T && !T.fin) return [dueT(T)]; if (T && b.cs) return [T.us[T.de].j]; if (b.du) return b.j.every((_, i) => enPie(b, i)) ? [b.turno] : []; return [conB(b, quienG)];
 }
 const meToca = b => { const i = soyJ(b); return i >= 0 && esperaA(b).includes(i); };
@@ -78,18 +78,27 @@ function ataqueL(T) {
 const medioT = T => T.cr != null || T.dt != null || !!T.dl?.length, atrasOK = T => !T.dif || medioT(T) || !T.log.length && T.fa !== 2 && !T.fin;
 
 // ---- Cada uno pone su ejército
+// Mientras falta alguien, cada uno coloca ya lo suyo: las unidades siguen en j.un y b.u solo las junta mientras dura lo que se hace. Con todos listos, juntaD las pasa a b.u para siempre
+const preV = b => !!b?.me && !b.u.length && !b.fin && b.me.m !== 'azar' && b.j.some(j => j.un.length);
+function conPre(fn) {
+  const b = S.bat; if (PREU || !preV(b)) return fn(); const k = [b.id, ...b.j.map(j => j.un.length)], l = [], mas = (u, d) => { if (u.con >= 0) u.con += d; if (u.tr >= 0) u.tr += d; };
+  // Si llega el ejército de otro mientras coloco el mío, cambian los números de las unidades: la que tengo elegida sigue elegida
+  if (String(MES.pre) !== String(k)) { const y = soyJ(b), d = q => q.slice(1, y + 1).reduce((s, n) => s + n, 0), v = MES.pre, ig = v?.[0] === k[0] && y >= 0 && v[y + 1] === k[y + 1]; if (!ig) S.gu = null; else if (S.gu != null) S.gu += d(k) - d(v); if (!ig || d(k) !== d(v)) { MES.arr = MES.toque = null; MES.an.clear(); } if (!ig) S.solo = false; MES.pre = k; } for (const J of b.j) { const d = b.u.length; for (const u of J.un) { mas(u, d); l.push([u, d]); b.u.push(u); } }
+  PREU = 1; try { return fn(); } finally { b.u = []; for (const [u, d] of l) mas(u, -d); PREU = 0; if (PERS) { PERS = 0; persistir(); } }
+}
+const sinPoner = b => b.j.map((_, j) => j).filter(j => b.j[j].un.length && !b.j[j].un.some(u => u.p || u.res || u.tr >= 0)), colocaPre = () => { const b = S.bat, l = preV(b) ? sinPoner(b) : []; if (l.length) conPre(() => montaM(b, l)); return l.length > 0; };
 function ponJ(i) {
   const b = S.bat, e = ejP(i), J = b.j[i], l = e.unidades.filter(x => F.get(x.f)), c = cmdP(i); Object.assign(J, { ej: S.pre.e[i], fac: e.faccion, dest: e.dest || [], casa: !!e.casa, cmd: c, pm: J.pm + (c ? 1 : 0) });
   J.un = l.map(x => nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, ops: x.ops || null, mej: x.mejora?.n || '', con: x.con ? l.findIndex(y => y.k === x.con) : -1, sg: e.sg === x.k })); ponMi(b, i);
 }
 function empiezaM() {
-  const P = S.pre, G = S.gp, n = G.n; G.dado = []; for (let q; (q = faltaD(G)) >= 0;) G.dado[q].push(D6()); const ord = ordenG(G), pri = ord[0], js = P.j.slice(0, n);
-  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), me: meG(G), mis: G.mis && misOK(G) && mapOK(G) && G.m ? 1 : 0, gi: giroG(G), j: js.map((id, i) => ({ nom: nomJ(id), uid: id, bd: n > 2 && G.modo === 'eq' ? G.bd[i] : i, pm: 1 + (n > 2 && i === pri ? 1 : 0) })), tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, log: [], u: [] });
-  ponJ(js.indexOf(S.yo)); S.bat = limpiaB(S.bat); S.apunto = ''; S.gp = null; S.tir = null; S.cbp = 0; S.gx = ''; S.gu = null; S.atJ = pri; S.sb = null; limpia(); anotaLog(`Dados para empezar: ${js.map((id, i) => `${nomJ(id)} ${G.dado[i].join(' y ')}`).join(', ')}. Empieza ${nomJ(js[pri])}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
+  const P = S.pre, G = S.gp, n = G.n; if (G.me) { G.dado = []; for (let q; (q = faltaD(G)) >= 0;) G.dado[q].push(D6()); } const ord = ordenG(G), pri = ord[0], js = P.j.slice(0, n);
+  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), me: G.me ? meG(G) : null, mis: G.mis && misOK(G) && (!G.me || mapOK(G) && G.m) ? 1 : 0, gi: giroG(G), j: js.map((id, i) => ({ nom: nomJ(id), uid: id, bd: n > 2 && G.modo === 'eq' ? G.bd[i] : i, pm: 1 + (n > 2 && i === pri ? 1 : 0) })), tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, log: [], u: [] });
+  js.forEach((id, i) => { if (id === S.yo || !U.has(id)) ponJ(i); }); const b = S.bat; if (b.me?.m === 'azar') { const d = b.j[js.indexOf(S.yo)].mi?.d ?? 0, l = MAPS.m.filter(m => m.f.includes(d)); b.me.m = l[Math.floor(RND() * l.length)].id; } juntaD(); S.bat = limpiaB(b); colocaPre(); S.apunto = G.me ? '' : S.bid; S.gp = null; S.tir = null; S.cbp = 0; S.gx = ''; S.gu = null; S.atJ = pri; S.sb = null; limpia(); anotaLog(`Dados para empezar: ${js.map((id, i) => `${nomJ(id)} ${G.dado[i].join(' y ')}`).join(', ')}. Empieza ${nomJ(js[pri])}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
 }
 function eligeM() {
-  const b = S.bat, yo = soyJ(b), f = faltaU(b), n = nomsJ(b, f); if (!f.includes(yo)) return pintaG(`${banda('Falta que elija ejército', n)}<h2>Tu ejército ya está</h2>${parada(n)}<div class="fila" style="margin-top:14px"><button id="salirB">Salir</button><button id="finbat">Dejarla</button></div>`, 1);
-  const P = S.pre; P.j = b.j.map(j => j.uid); P.tam = b.tam; P.e ||= []; P.sin ||= []; P.cmd ||= []; P.sin[yo] ||= []; const x = ejPaso(yo); pintaG(`<h2>${esc(b.j[yo].nom)}, ¿con qué ejército vas?</h2><p>El límite de esta guerra son <b>${mil(b.tam)} puntos</b>.</p>${x.h}<div class="cbn">${x.pie}<button id="salirB">Salir</button><button class="pri" data-g="mEj" ${x.no ? 'disabled' : ''}>Con este</button></div>`, 1);
+  const b = S.bat, yo = soyJ(b), f = faltaU(b), n = nomsJ(b, f); if (!f.includes(yo)) return (b.me ? pintaG : (x => main.innerHTML = `<div class="cb gue">${x}</div>`))(`${banda(f.length > 1 ? 'Falta que elijan ejército' : 'Falta que elija ejército', n)}<h2>Tu ejército ya está</h2><p>Cada uno elige el suyo desde su móvil.</p>${parada(n)}<div class="fila" style="margin-top:14px"><button id="salirB">Salir</button><button id="finbat">Dejarla</button></div>`, 1);
+  const P = S.pre; P.j = b.j.map(j => j.uid); P.tam = b.tam; P.e ||= []; P.sin ||= []; P.cmd ||= []; P.sin[yo] ||= []; const x = ejPaso(yo); (b.me ? pintaG : (h => main.innerHTML = `<div class="cb gue">${h}</div>`))(`<h2>${esc(b.j[yo].nom)}, ¿con qué ejército vas?</h2><p>El límite de esta guerra son <b>${mil(b.tam)} puntos</b>.</p>${x.h}<div class="cbn">${x.pie}<button id="salirB">Salir</button><button class="pri" data-g="mEj" ${x.no ? 'disabled' : ''}>${b.me ? 'Al campo de batalla' : 'Con este'}</button></div>`, 1);
 }
 
 // ---- Lo que ha pasado mientras no estabas

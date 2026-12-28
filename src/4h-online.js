@@ -2,7 +2,7 @@
 const cabD = () => { const b = S.bat; return `<div class="gcab"><p class="cbp">Combate online${b.u.length ? ` · Asalto ${b.ronda}` : ''}</p></div>`; };
 // Lo que pone cada uno va en su sitio (j.un), para que no choque si eligen a la vez. Con las dos, b.u
 const faltaU = b => b.u.length ? [] : b.j.map((_, i) => i).filter(i => !b.j[i].un.length);
-function juntaD() { const b = S.bat; if (b.u.length || faltaU(b).length) return false; for (const J of b.j) { const d = b.u.length; for (const u of J.un) b.u.push({ ...structuredClone(u), con: u.con < 0 ? -1 : u.con + d }); } armaMis(b); if (b.me) montaM(b); return true; }
+function juntaD() { const b = S.bat; if (b.u.length || faltaU(b).length || b.me && b.j.some(j => !j.dl)) return false; for (const J of b.j) { const d = b.u.length; for (const u of J.un) b.u.push({ ...structuredClone(u), con: u.con < 0 ? -1 : u.con + d, tr: u.tr < 0 ? -1 : u.tr + d }); } armaMis(b); return true; }
 function retoG() {
   const l = jugadores().filter(x => x.id !== S.yo && x.id[0] !== '~');
   main.innerHTML = `<div class="cb"><p class="cbp">Combate online</p><h2>¿A quién retas?</h2>${l.length ? `<p>Le saldrá el aviso al abrir la app. Cada uno elige su unidad y tira solo sus dados.</p><label>Límite de puntos de cada unidad<select id="rlim"><option value="0">Sin límite</option>${[100, 150, 200, 300, 400, 500].map(x => `<option value="${x}">${x}</option>`).join('')}</select></label><div class="ops">${l.map(x => opB('reta', x.id, esc(x.nom))).join('')}</div>` : '<p>En tu grupo todavía no hay nadie más. Pásales el enlace desde Inicio.</p>'}${barraG('atras')}</div>`;

@@ -47,6 +47,7 @@ const limpiaE = e => ({ ...e, nombre: txt(e.nombre), jugador: txt(e.jugador), ui
 const limpiaT = (v, d = 0) => d > 10 || v == null ? null : typeof v === 'string' ? v.slice(0, 500).replace(/[<>]/g, '') : typeof v === 'number' ? Number.isFinite(v) ? v : 0 : typeof v === 'boolean' ? v : Array.isArray(v) ? v.slice(0, 3000).map(x => limpiaT(x, d + 1)) : typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 200).filter(([, x]) => x !== undefined).map(([k, x]) => [k.replace(/[^\w$|. -]/g, ''), limpiaT(x, d + 1)])) : null;
 const valeT = t => !!(t && Array.isArray(t.ps) && Array.isArray(t.us) && Array.isArray(t.log) && Array.isArray(t.toca) && Array.isArray(t.bl?.g) && Array.isArray(t.m?.g) && t.e && t.m.g.length === t.bl.g.length);
 const limpiaU = u => ({ nombre: txt(u.nombre).trim().slice(0, 24), c: Math.abs(ent(u.c)) % 8, alta: Number(u.alta) || 0, fac: txt(u.fac).slice(0, 60), ej: txt(u.ej).slice(0, 80) });
+let PREU = 0, PERS = 0; // ver conPre, en 4k-turnos.js
 const limpiaC = c => ({ u: Object.fromEntries(Object.entries(obj(c.u)).map(([k, n]) => [txt(k), Math.min(999, ent(n))]).filter(([, n]) => n > 0)) });
 // De 2 a 6 jugadores. bd: su bando; ord: el orden de los turnos; gv: por dónde va la guía de la fase; av, ret, cint: ha avanzado, ha retrocedido o ha intentado cargar en ese turno; por: quién la eliminó
 const nJ = b => Math.min(6, Math.max(2, arr(b?.j).length)), limpiaO2 = b => { const n = nJ(b), l = [...new Set([...arr(b.ord), b.pri ? 1 : 0, ...Array(n).keys()].map(ent))].filter(i => i >= 0 && i < n); return l; };
@@ -85,7 +86,7 @@ const borrar = (col, id) => guardar(col, esBase(col, id) ? { id, original: true 
 // ---- Estado
 const S = { v: 3, modo: 'c', lib: [], libE: ['', ''], atU: 0, deU: 1, atJ: 0, nAt: {}, ctx: {}, man: {}, on: {}, pac: '', fil: '', fac: '', cxq: '', cxf: '', cxi: '', cxa: [], zoom: false, pos: 'ataco', est: '', tir: null, ant: null, borr: null, bat: null, bid: '', pend: false, yo: '', abU: '', sb: null, mres: null, pre: { j: ['', ''], e: ['', ''], sin: [[], []], cmd: [null, null], tam: 2000 } };
 try { const g = JSON.parse(localStorage.getItem('fm-estado') || '{}'); if (g.v === 3) Object.assign(S, g); if (S.bat?.id) { S.bat = limpiaB(S.bat); S.tir = S.bat.tir && S.bat.tir.id !== S.visto ? S.bat.tir : S.tir?.bat ? null : S.tir; } } catch {}
-const persistir = () => { try { const { ant, tir, ...x } = S; if (tir && !tir.bat) x.tir = tir; localStorage.setItem('fm-estado', JSON.stringify(x)); } catch {} };
+const persistir = () => { if (PREU) { PERS = 1; return; } try { const { ant, tir, ...x } = S; if (tir && !tir.bat) x.tir = tir; localStorage.setItem('fm-estado', JSON.stringify(x)); } catch {} };
 
 // ---- Vocabulario: los términos oficiales en español de la 11ª
 const KW = { 'rapid fire': 'Fuego rápido', 'sustained hits': 'Golpes sostenidos', 'lethal hits': 'Impactos letales', 'devastating wounds': 'Heridas devastadoras', 'twin-linked': 'Acoplada', 'ignores cover': 'Ignora cobertura', 'indirect fire': 'Indirecta', 'extra attacks': 'Ataques adicionales', 'one shot': 'Disparo único', torrent: 'Ráfaga', blast: 'Área', melta: 'Fusión', heavy: 'Pesada', assault: 'Asalto', pistol: 'Pistola', precision: 'Precisión', hazardous: 'De riesgo', lance: 'Lanza', psychic: 'Psíquica', cleave: 'Tajar', conversion: 'Conversión' };

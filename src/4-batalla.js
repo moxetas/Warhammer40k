@@ -58,7 +58,7 @@ const nomJ = id => id?.[0] === '~' ? id.slice(1) : U.get(id)?.nombre || '', suyo
 let subT = 0;
 function subirBat() { if (!S.bat) return; S.pend = true; vistoL(); persistir(); clearTimeout(subT); subT = setTimeout(enviar, 220); }
 function enviar() {
-  clearTimeout(subT); if (!S.pend || !S.bat || !alm || !listo.batallas) return; S.pend = false; const id = S.bat.id, r = alm.fija('batallas/' + id, S.bat, S.bat.t); S.bat.t = r.t; if (r.mez) { tomaBat(r.v, r.t); repinta(); } persistir();
+  clearTimeout(subT); if (PREU) { subT = setTimeout(enviar, 0); return; } if (!S.pend || !S.bat || !alm || !listo.batallas) return; S.pend = false; const id = S.bat.id, r = alm.fija('batallas/' + id, S.bat, S.bat.t); S.bat.t = r.t; if (r.mez) { tomaBat(r.v, r.t); repinta(); } persistir();
   r.p?.catch(e => { if (S.bat?.id === id) S.pend = true; if (!enviar.dicho) { enviar.dicho = 1; aviso(e?.code === 'invalid_argument' ? 'Tu cuenta solo puede mirar: lo que cambies se queda en tu pantalla' : 'No se ha podido enviar la batalla. En este dispositivo sigue guardada'); } });
 }
 function tomaBat(d, t) {
@@ -73,7 +73,7 @@ function llegaBat() {
 }
 function entraBat(id) { enviar(); S.bid = id; S.bat = null; if (S.tir?.bat) S.tir = null; S.sb = null; const d = nube.batallas[id]; if (d?.u) tomaBat(d); if (location.hash === '#batalla') ir(); else location.hash = 'batalla'; dondeYo(); }
 const batsDe = fin => Object.entries(nube.batallas).filter(([, b]) => b.u && !!b.fin === fin).map(([id, b]) => limpiaB({ ...b, id })).sort((a, b) => b.t - a.t);
-const batalla = () => !S.bat ? S.todo ? salaB() : salaG() : S.bat.fin ? final() : S.todo && !S.bat.du && !S.bat.me || miro() ? enJuego() : guerra();
+const batalla = () => !S.bat ? S.todo ? salaB() : salaG() : S.bat.fin ? final() : !S.bat.du && !S.bat.u.length ? guerra() : S.todo && !S.bat.du && !S.bat.me || miro() ? enJuego() : guerra();
 const tarjetaB = b => { const t = b.j.map((j, i) => b.fin ? totalB(b, i) : j.pv), es = esperaA(b), pie = `<small>${es.length ? meToca(b) ? '<b class="tetoca">Te toca a ti</b>' : `Esperando a ${esc(nomsJ(b, es))}` : b.fin ? `Acabada${b.ini ? `, ${fecha(b.ini)}` : ''}` : `${b.du ? 'Combate' : `Ronda ${b.ronda}`}, turno de ${esc(b.j[b.turno].nom)}${b.du ? '' : `, ${FASES[b.fase].n.toLowerCase()}`}`}</small>`; return b.j.length > 2 ? `<button class="tb mas2" data-bt="${esc(b.id)}">${b.j.map((j, i) => `<span class="tbj">${ins(j)}<b>${esc(j.nom)}</b> <i>${t[i]}</i></span>`).join('')}${pie}</button>` : `<button class="tb" data-bt="${esc(b.id)}"><span class="tbj">${ins(b.j[0])}<b>${esc(b.j[0].nom)}</b></span><span class="tbp">${b.du ? '<i>vs</i>' : `${t[0]}<i>–</i>${t[1]}`}</span><span class="tbj">${ins(b.j[1])}<b>${esc(b.j[1].nom)}</b></span>${pie}</button>`; };
 const fecha = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 function salaB() {
@@ -82,7 +82,7 @@ function salaB() {
 }
 
 // Antes de empezar: cada uno elige perfil, ejército y qué unidades pone
-const ejP = j => { const e = S.pre.e[j] === NV ? nvE(S.pre.j[j]) : E.get(S.pre.e[j]); return e && { ...e, unidades: e.unidades.filter(u => !S.pre.sin[j].includes(u.k)).map((u, i, l) => u.con && !l.some(x => x.k === u.con) ? { ...u, con: '' } : u) }; };
+const claveC = j => `${S.pre.j[j]}#${S.pre.e[j]}`, ejP = j => { const e = S.pre.e[j] === NV ? nvE(S.pre.j[j]) : (!S.todo || S.bat) && S.nv?.[claveC(j)] ? nvE(claveC(j)) : E.get(S.pre.e[j]); return e && { ...e, unidades: e.unidades.filter(u => !S.pre.sin[j]?.includes(u.k)).map((u, i, l) => u.con && !l.some(x => x.k === u.con) ? { ...u, con: '' } : u) }; };
 const cmdP = j => { const e = ejP(j); return S.pre.cmd[j] ?? !!F.get(e?.unidades.find(u => u.k === e.sg)?.f)?.cmd; };
 const opTam = t => (base.reglas.tamanos || []).map(x => `<option value="${x.p}" ${+t === x.p ? 'selected' : ''}>${mil(x.p)} puntos</option>`).join('');
 function prepararHTML() {
@@ -96,7 +96,7 @@ function prepararHTML() {
   <div class="accion"><p>Los avisos no bloquean la partida: en casa mandáis vosotros.</p><button class="pri" id="empieza" ${ejP(0)?.unidades.length && ejP(1)?.unidades.length ? '' : 'disabled'}>Empezar la batalla</button></div>`;
 }
 function empieza() {
-  if (!S.todo && S.gp?.me) return empiezaM();
+  if (!S.todo && S.gp) return empiezaM();
   const P = S.pre, G = S.todo ? null : S.gp, n = G ? G.n : 2, pri = G ? G.ord[0] : P.emp === '0' ? 0 : P.emp === '1' ? 1 : +(RND() < .5), ord = G ? G.ord : [pri, 1 - pri], is = [...Array(n).keys()], u = [], j = is.map(i => { const e = ejP(i); return { bd: G && n > 2 && G.modo === 'eq' ? G.bd[i] : i, nom: nomJ(P.j[i]) || ['Quien ataca', 'Quien defiende'][i], uid: U.has(P.j[i]) ? P.j[i] : '', ej: P.e[i], fac: e.faccion, dest: e.dest || [], casa: !!e.casa, cmd: cmdP(i), pv: 0, pm: 1 + (cmdP(i) ? 1 : 0) + (n > 2 && i === pri ? 1 : 0), est: [], vu: [], waa: 0, waaU: false, doc: null, docU: [], usos: [] }; });
   for (const i of is) { const l = ejP(i).unidades.filter(x => F.get(x.f)), d = u.length; for (const x of l) u.push(nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, ops: x.ops || null, mej: x.mejora?.n || '', con: x.con ? d + l.findIndex(y => y.k === x.con) : -1, sg: ejP(i).sg === x.k })); }
   u.forEach(x => { if (!u[x.con] || u[x.con].j !== x.j) x.con = -1; });
