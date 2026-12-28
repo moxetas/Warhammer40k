@@ -32,7 +32,7 @@ function pasaDef(T) {
   if (S.bat.me && S.bat.fase === 2) { T.pre = 'cola'; return true; } T.pre = estD(T).length ? 'est' : ''; return !!T.pre;
 }
 function acabaDif(T) {
-  const b = S.bat, a = T.us[T.at].j, n = Motor.vivas(T.m0) - Motor.vivas(T.m); aplicaA(T); const D = T.toca.filter(i => !T.sa.includes(i)); for (const i of D) { b.u[i].g = structuredClone(T.us[i].g); if (!vivas(b.u[i])) b.u[i].por = a; } gastaT(T, 1); T.cae = cayoSG(b.u, D);
+  const b = S.bat, a = T.us[T.at].j, n = Motor.vivas(T.m0) - Motor.vivas(T.m); aplicaA(T); const D = T.toca.filter(i => !T.sa.includes(i)); for (const i of D) { b.u[i].g = structuredClone(T.us[i].g); if (!vivas(b.u[i])) { b.u[i].por = a; b.u[i].pu = T.at; b.u[i].pt = turnoDe(); } } gastaT(T, 1); T.cae = cayoSG(b.u, D);
   anotaLog(`${b.j[a].nom}: ${T.nA} contra ${T.nD}: ${Motor.vivas(T.m) ? n ? bajasT(n) : T.m.dano ? `${T.m.dano} de daño` : 'sin daño' : 'unidad destruida'}${T.cae ? '. Ha caído un Señor de la Guerra' : ''}`);
   // El turno pasa solo, sin esperar a que nadie toque nada
   if (b.du) { if (b.j.every((_, i) => enPie(b, i))) { acabaF(); if (b.turno !== b.pri) b.ronda++; b.turno = 1 - b.turno; b.j.forEach(j => j.pm++); b.gv = { m: marca(), l: [], cj: b.turno }; } }
@@ -80,11 +80,11 @@ const medioT = T => T.cr != null || T.dt != null || !!T.dl?.length, atrasOK = T 
 // ---- Cada uno pone su ejército
 function ponJ(i) {
   const b = S.bat, e = ejP(i), J = b.j[i], l = e.unidades.filter(x => F.get(x.f)), c = cmdP(i); Object.assign(J, { ej: S.pre.e[i], fac: e.faccion, dest: e.dest || [], casa: !!e.casa, cmd: c, pm: J.pm + (c ? 1 : 0) });
-  J.un = l.map(x => nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, ops: x.ops || null, mej: x.mejora?.n || '', con: x.con ? l.findIndex(y => y.k === x.con) : -1, sg: e.sg === x.k }));
+  J.un = l.map(x => nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, ops: x.ops || null, mej: x.mejora?.n || '', con: x.con ? l.findIndex(y => y.k === x.con) : -1, sg: e.sg === x.k })); ponMi(b, i);
 }
 function empiezaM() {
   const P = S.pre, G = S.gp, n = G.n; G.dado = []; for (let q; (q = faltaD(G)) >= 0;) G.dado[q].push(D6()); const ord = ordenG(G), pri = ord[0], js = P.j.slice(0, n);
-  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), me: meG(G), j: js.map((id, i) => ({ nom: nomJ(id), uid: id, bd: n > 2 && G.modo === 'eq' ? G.bd[i] : i, pm: 1 + (n > 2 && i === pri ? 1 : 0) })), tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, log: [], u: [] });
+  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), me: meG(G), mis: G.mis && misOK(G) && mapOK(G) && G.m ? 1 : 0, gi: giroG(G), j: js.map((id, i) => ({ nom: nomJ(id), uid: id, bd: n > 2 && G.modo === 'eq' ? G.bd[i] : i, pm: 1 + (n > 2 && i === pri ? 1 : 0) })), tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, log: [], u: [] });
   ponJ(js.indexOf(S.yo)); S.bat = limpiaB(S.bat); S.apunto = ''; S.gp = null; S.tir = null; S.cbp = 0; S.gx = ''; S.gu = null; S.atJ = pri; S.sb = null; limpia(); anotaLog(`Dados para empezar: ${js.map((id, i) => `${nomJ(id)} ${G.dado[i].join(' y ')}`).join(', ')}. Empieza ${nomJ(js[pri])}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
 }
 function eligeM() {

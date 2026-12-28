@@ -166,7 +166,7 @@ const cayoSG = (us, l) => l.some(i => us[i].sg && !vivas(us[i]));
 function acaba() {
   const T = S.tir; T.fin = true; volcar(T.us, T.bl, T.m); if (!T.bat) return; if (T.dif) return acabaDif(T);
   const b = S.bat, a = T.us[T.at].j, n = Motor.vivas(T.m0) - Motor.vivas(T.m); T.antes = foto(T.toca);
-  for (const i of T.toca) { b.u[i].g = T.us[i].g; if (!vivas(b.u[i]) && T.us[i].j !== a) b.u[i].por = a; } apuntaG(T);
+  for (const i of T.toca) { b.u[i].g = T.us[i].g; if (!vivas(b.u[i]) && T.us[i].j !== a) { b.u[i].por = a; b.u[i].pu = T.at; b.u[i].pt = turnoDe(); } } apuntaG(T);
   unTiro(T); gastaT(T);
   T.cae = cayoSG(b.u, T.toca); anotaLog(`${b.j[a].nom}: ${T.nA} contra ${T.nD}: ${Motor.vivas(T.m) ? n ? bajasT(n) : T.m.dano ? `${T.m.dano} de daño` : 'sin daño' : 'unidad destruida'}${T.cae ? '. Ha caído un Señor de la Guerra' : ''}`);
 }

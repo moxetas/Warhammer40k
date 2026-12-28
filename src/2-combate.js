@@ -102,7 +102,7 @@ function resto(f, u, tipo, c) {
   return ajusta(f, u, tipo, o, -1, Math.max(0, topeA(f, u, tipo) - s));
 }
 const quedaAt = (i, t) => { const us = S.bat.u; return escuadra(us, i).some(k => resto(F.get(us[k].f), us[k], t, cuenta(F.get(us[k].f), us[k], t)).some(n => n)); };
-const yaAt = (i, t = S.bat.fase === 4 ? 'c' : 'd') => S.bat.u[i].hecho === marca() && !quedaAt(i, t);
+const yaAt = (i, t = S.bat.fase === 4 ? 'c' : 'd') => S.bat.u[i].hecho === marca() && (!quedaAt(i, t) || S.bat.fase === 2 && acU(i));
 // Al acabar de atacar: lo usado, y el equipo elegido se queda para el resto de la batalla
 function apuntaG(T) {
   const us = S.bat.u; for (const i of escuadra(T.us, T.at)) {

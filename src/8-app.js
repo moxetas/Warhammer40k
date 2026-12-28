@@ -11,14 +11,14 @@ function estrategia() {
 }
 
 // ---- Navegación
-const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, ajustes, 'mi-faccion': miFaccion, tropas, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, reglas: guia, 'nueva-ficha': () => editor('') };
+const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, ajustes, 'mi-faccion': miFaccion, tropas, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, misiones, reglas: guia, 'nueva-ficha': () => editor('') };
 // Al volver a una lista o a la batalla se queda donde estaba. espera: el sitio al que ir cuando lleguen los datos que faltan
-const sitio = {}, VUELVE = /^(inicio|ajustes|tropas|miniaturas|batalla|combate|fichas|codex|ejercito|reglas)/; let ult = null, espera = null;
+const sitio = {}, VUELVE = /^(inicio|ajustes|tropas|miniaturas|batalla|combate|fichas|codex|ejercito|reglas|misiones)/; let ult = null, espera = null;
 try { history.scrollRestoration = 'manual'; } catch {}
 const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
 function ir(mant) {
   luego = false; const dentro = quienSoy(); document.body.classList.toggle('enmesa', dentro && aqui() === 'batalla' && !!S.bat?.me && !S.bat.fin); $('#nav').hidden = !dentro; if (!dentro) { ult = null; const puesto = ['nu-nom', 'g-cod'].map(i => [i, $('#' + i)?.value]); entraU(); for (const [i, v] of puesto) if (v && $('#' + i)) $('#' + i).value = v; pintaMenu('inicio'); return pintaCab(); }
-  const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
+  const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : h === 'misiones' ? 'reglas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
   if (ult && ult !== h) { sitio[ult] = scrollY; renE = ''; } abriendo = false;
   // Desde la lista se entra siempre por arriba
   if (h === 'codex' || h === 'ejercitos') for (const k in sitio) if (k.startsWith(h === 'codex' ? 'codex-' : 'ejercito-')) delete sitio[k];
@@ -151,7 +151,7 @@ async function arrancar(d) {
   if (d?.S?.v === S.v) Object.assign(S, d.S);
   try { const [f, m, i, z, e, x, r] = await Promise.all(['fichas', 'marines', 'imperio', 'xenos', 'ejercitos', 'facciones', 'reglas'].map(cargar)); Object.assign(base, { fichas: [...f, ...m, ...i, ...z], ejercitos: e, facciones: x, reglas: r }); for (const y of base.fichas) y.esp = enLista(y.esp); }
   catch { main.innerHTML = '<p>No se han podido cargar las fichas. Vuelve a abrir la página.</p>'; return; }
-  await Promise.all([cargar('topes').then(x => { TOP = x; }).catch(() => {}), cargar('mapas').then(x => { MAPS = x; }).catch(() => {})]); cargar('listas').then(x => { LIS = x; if ($('#montado')) red(); }).catch(() => {}); mezclar(); const c = window.claude;
+  await Promise.all([cargar('topes').then(x => { TOP = x; }).catch(() => {}), cargar('mapas').then(x => { MAPS = x; }).catch(() => {}), cargar('misiones').then(x => { MIS = x; }).catch(() => {})]); cargar('listas').then(x => { LIS = x; if ($('#montado')) red(); }).catch(() => {}); mezclar(); const c = window.claude;
   if (!S.yo && web) { const q = new URLSearchParams(location.search).get('yo'); if (web.puesta && /^[a-z0-9-]{1,40}$/.test(q || '')) S.yo = q; }
   if (!location.hash && S.yo && !(S.bat && !S.bat.fin) && MENU.some(m => m[0] === aj().ini)) history.replaceState(null, '', location.pathname + location.search + '#' + aj().ini);
   if (c?.use) {
