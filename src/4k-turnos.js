@@ -84,7 +84,7 @@ function ponJ(i) {
 }
 function empiezaM() {
   const P = S.pre, G = S.gp, n = G.n; G.dado = []; for (let q; (q = faltaD(G)) >= 0;) G.dado[q].push(D6()); const ord = ordenG(G), pri = ord[0], js = P.j.slice(0, n);
-  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), me: { t: G.t || 0 }, j: js.map((id, i) => ({ nom: nomJ(id), uid: id, bd: n > 2 && G.modo === 'eq' ? G.bd[i] : i, pm: 1 + (n > 2 && i === pri ? 1 : 0) })), tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, log: [], u: [] });
+  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), me: meG(G), j: js.map((id, i) => ({ nom: nomJ(id), uid: id, bd: n > 2 && G.modo === 'eq' ? G.bd[i] : i, pm: 1 + (n > 2 && i === pri ? 1 : 0) })), tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, log: [], u: [] });
   ponJ(js.indexOf(S.yo)); S.bat = limpiaB(S.bat); S.apunto = ''; S.gp = null; S.tir = null; S.cbp = 0; S.gx = ''; S.gu = null; S.atJ = pri; S.sb = null; limpia(); anotaLog(`Dados para empezar: ${js.map((id, i) => `${nomJ(id)} ${G.dado[i].join(' y ')}`).join(', ')}. Empieza ${nomJ(js[pri])}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
 }
 function eligeM() {

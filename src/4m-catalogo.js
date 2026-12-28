@@ -11,7 +11,7 @@ function tipoF(f, fac) {
 // La foto grande de la tarjeta. Sin foto, un cuadro con los colores de su facción
 const colF = fac => PINTAM[fac] || PINTAM[MAR], sinFoto = (fac, t) => { const [a, d] = colF(fac); return `<span class="sinf2" style="background:linear-gradient(150deg,${mezC(a, '#ffffff', .12)},${mezC(a, '#000000', .55)});border-color:${d}">${esc(t)}</span>`; }, siglas = n => n.replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(x => x.length > 2).slice(0, 2).map(x => x[0].toUpperCase()).join('') || n[0];
 const imgF = f => { const x = fotoDe(f); return x ? `<img src="${esc(x.src)}" alt="" loading="lazy" class="${x.w / x.h > 1.3 ? 'lle' : ''}">` : sinFoto(f.faccion, siglas(f.nombre)); };
-const tarjU = (f, pie, no = '') => `<div class="cu2${no ? ' no' : ''}">${imgF(f)}<b>${esc(f.nombre)}</b>${pie}</div>`;
+const tarjU = (f, pie, no = '') => `<div class="cu2${no ? ' no' : ''}">${fotoDe(f) ? imgF(f) : `<button type="button" class="sinb" data-pf="${esc(f.id)}" aria-label="Poner foto a ${esc(f.nombre)}">${imgF(f)}<em>Poner foto</em></button>`}<b>${esc(f.nombre)}</b>${pie}</div>`;
 const chipsT = (ss, s, n) => `<div class="fila mtc" role="group" aria-label="Tipo de unidad">${ss.map(x => `<button data-g="mtS" data-v="${esc(x)}" aria-pressed="${x === s}" class="${x === s ? 'pri' : ''}">${esc(x)} <small>${n(x)}</small></button>`).join('')}</div>`;
 // En Mis listas: cada tarjeta lleva un botón por tamaño, con lo que cuesta. Se añade de un toque
 function catE() {
@@ -30,3 +30,14 @@ function datFac(fac) { const n = ordenF().filter(f => lista(f) && propiaF(f, fac
 const cabFac = fac => fac ? `${imgFac(fac)}<span><b>${esc(fac)}</b><small>${datFac(fac)}</small></span><em>Cambiar</em>` : '<span><b>Elige facción</b></span>';
 const imgFac = fac => { const f = caraF(fac); return f ? imgF(f) : sinFoto(fac, siglas(fac)); };
 const elFac = (id, l, sel) => `<div class="elf"><label class="ov">Facción<select id="${id}" tabindex="-1"><option value="">Elige</option>${porFam(l, x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`)}</select></label><details ${sel ? '' : 'open'}><summary>${cabFac(sel)}</summary>${FAMS.map(g => { const x = l.filter(q => familia(q) === g); return x.length ? `<h4>${g}</h4><div class="facs">${x.map(q => `<button type="button" data-elf="${esc(q)}" aria-pressed="${q === sel}" style="border-bottom-color:${colF(q)[1]}">${imgFac(q)}<b>${esc(q)}</b><small>${datFac(q)}</small></button>`).join('')}</div>` : ''; }).join('')}</details></div>`;
+
+// Poner la foto oficial en dos toques: se busca en la tienda, se copia y se pega aquí. La ve todo el grupo
+function hojaF(id) {
+  const f = F.get(id); if (!f) return; $('#hf')?.remove(); const d = document.createElement('dialog'); d.id = 'hf';
+  d.innerHTML = `<h3>${esc(f.nombre)}</h3><ol><li><a class="btn" target="_blank" rel="noopener" href="https://www.warhammer.com/es-ES/plp?search=${encodeURIComponent(f.en || f.nombre)}">Buscarla en la web oficial</a><small>Deja el dedo sobre la foto y toca Copiar.</small></li><li><button type="button" class="pri" id="hf-p">Pegar la foto</button></li></ol><label class="btn">O elegir una del móvil<input type="file" accept="image/*" class="ov" id="hf-f"></label><button type="button" id="hf-x">Cerrar</button>`;
+  document.body.append(d); d.addEventListener('close', () => d.remove()); const pon = async b => { d.close(); await ponFoto(id, b); };
+  d.querySelector('#hf-x').onclick = () => d.close(); d.querySelector('#hf-f').onchange = e => e.target.files[0] && pon(e.target.files[0]);
+  d.querySelector('#hf-p').onclick = async () => { try { for (const i of await navigator.clipboard.read()) { const t = i.types.find(x => x.startsWith('image/')); if (t) return pon(await i.getType(t)); } aviso('No hay ninguna foto copiada: en la web, deja el dedo sobre la foto y toca Copiar'); } catch { aviso('El móvil no me deja pegar. Guarda la foto y elígela con el otro botón'); } };
+  d.addEventListener('paste', e => { const x = [...e.clipboardData.files].find(z => z.type.startsWith('image/')); if (x) pon(x); }); d.showModal();
+}
+document.addEventListener('click', x => { const b = x.target.closest('[data-pf]'); if (b) hojaF(b.dataset.pf); });

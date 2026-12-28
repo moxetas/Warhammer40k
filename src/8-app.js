@@ -151,7 +151,7 @@ async function arrancar(d) {
   if (d?.S?.v === S.v) Object.assign(S, d.S);
   try { const [f, m, i, z, e, x, r] = await Promise.all(['fichas', 'marines', 'imperio', 'xenos', 'ejercitos', 'facciones', 'reglas'].map(cargar)); Object.assign(base, { fichas: [...f, ...m, ...i, ...z], ejercitos: e, facciones: x, reglas: r }); for (const y of base.fichas) y.esp = enLista(y.esp); }
   catch { main.innerHTML = '<p>No se han podido cargar las fichas. Vuelve a abrir la página.</p>'; return; }
-  await cargar('topes').then(x => { TOP = x; }).catch(() => {}); cargar('listas').then(x => { LIS = x; if ($('#montado')) red(); }).catch(() => {}); mezclar(); const c = window.claude;
+  await Promise.all([cargar('topes').then(x => { TOP = x; }).catch(() => {}), cargar('mapas').then(x => { MAPS = x; }).catch(() => {})]); cargar('listas').then(x => { LIS = x; if ($('#montado')) red(); }).catch(() => {}); mezclar(); const c = window.claude;
   if (!S.yo && web) { const q = new URLSearchParams(location.search).get('yo'); if (web.puesta && /^[a-z0-9-]{1,40}$/.test(q || '')) S.yo = q; }
   if (!location.hash && S.yo && !(S.bat && !S.bat.fin) && MENU.some(m => m[0] === aj().ini)) history.replaceState(null, '', location.pathname + location.search + '#' + aj().ini);
   if (c?.use) {
