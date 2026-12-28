@@ -69,8 +69,8 @@ const salvanT = () => { const b = S.bat; return `Que ${b.cola.length ? esc(nomsJ
 
 // ---- Las pantallas del ataque
 const loTirado = (T, abre) => T.log.length ? `<details class="ed" ${abre ? 'open' : ''}><summary>Lo que ha tirado ${esc(T.nA)}</summary>${T.log.map(g => `<h3 style="margin-top:12px">${esc(g.arma)}</h3>${dadosL(g.l)}`).join('')}</details>` : '';
-function colaCb(T) { const n = T.es.reduce((s, e) => s + e.her + e.mort, 0), D = S.bat.j[T.us[T.de].j].nom; return `${versus(T.nA, T.nD)}<h2>${uno(n, 'herida', 'heridas')} por salvar</h2><p>Tu parte ya está. ${esc(D)} tirará sus salvaciones cuando acabes de disparar.</p>${loTirado(T, 1)}${barraCb('', 'enc', 'Seguir')}`; }
-function esperaCb(T) { const q = S.bat.j[dueT(T)]?.nom || S.bat.j[T.us[T.de].j].nom, D = T.fa === 2; return `${banda('Esperando a', q)}${versus(T.nA, T.nD)}<h2>${T.fin ? `${esc(q)} sigue salvando` : D ? `Le toca salvar a ${esc(q)}` : `${esc(q)} está tirando su ataque`}</h2>${parada(q)}${loTirado(T, 1)}<div class="fila" style="margin-top:14px"><button id="salirB">Salir</button></div>`; }
+function colaCb(T) { const n = T.es.reduce((s, e) => s + e.her + e.mort, 0), D = S.bat.j[T.us[T.de].j].nom; return `${versusU(T.us, T.at, T.de, T.nA, T.nD)}<h2>${uno(n, 'herida', 'heridas')} por salvar</h2><p>Tu parte ya está. ${esc(D)} tirará sus salvaciones cuando acabes de disparar.</p>${loTirado(T, 1)}${barraCb('', 'enc', 'Seguir')}`; }
+function esperaCb(T) { const q = S.bat.j[dueT(T)]?.nom || S.bat.j[T.us[T.de].j].nom, D = T.fa === 2; return `${banda('Esperando a', q)}${versusU(T.us, T.at, T.de, T.nA, T.nD)}<h2>${T.fin ? `${esc(q)} sigue salvando` : D ? `Le toca salvar a ${esc(q)}` : `${esc(q)} está tirando su ataque`}</h2>${parada(q)}${loTirado(T, 1)}<div class="fila" style="margin-top:14px"><button id="salirB">Salir</button></div>`; }
 function ataqueL(T) {
   const d = dueT(T), yo = soyJ(S.bat); if (T.fin) return S.bat.cs && !puedoM(T.us[T.de].j) ? esperaCb(T) : finCb(T); if (T.pre !== 'cola' && T.ve && (T.vj === yo) && S.vt !== clave(T)) return hechoCb(T); if (!puedoM(d)) return esperaCb(T); return T.pre === 'cola' ? colaCb(T) : T.pre === 'est' ? estCb(T) : tiraCb(T);
 }
