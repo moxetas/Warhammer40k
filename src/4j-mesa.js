@@ -1,7 +1,7 @@
 // ---- La mesa online: la guerra guiada, con las miniaturas vistas desde arriba. b.me = { t: terreno }. Medidas en pulgadas
 // u.p: dónde está cada miniatura ("x,y;x,y" en décimas); u.mi: "fase|p", dónde empezó a moverse; u.res: en reserva; u.tr: dentro de qué transporte. j.dl: ya ha desplegado
 const COLM = ['#f0524f', '#4aa3ff', '#ffc53d', '#4fd07a', '#c07bff', '#ff8f3d'];
-const tamM = b => b.me?.m ? [MW, MH] : b.j.length > 4 ? [72, 48] : b.j.length > 2 || b.tam > 1000 ? [60, 44] : [48, 36];
+const tamM = b => b.me?.m ? TAMO[b.me.w || 2] : b.me?.w ? TAMS[b.me.w] : b.j.length > 4 ? [72, 48] : b.j.length > 2 || b.tam > 1000 ? [60, 44] : [48, 36];
 const dosB = b => new Set(b.j.map(j => j.bd)).size === 2;
 function zonaM(b, j) {
   const x = mapB(b); if (x) return x.Z[bandoM(b, j)]; const [W, H] = tamM(b), n = b.j.length; if (n === 2) return { x: 0, y: j ? 0 : H - 12, w: W, h: 12 };
@@ -232,7 +232,7 @@ function rescataM() { const b = S.bat; if (!puedoM(quienG())) return; for (let i
 function pulsaMe(d, ve) {
   if (d.g === 'mEj') { if (!faltaU(S.bat).includes(soyJ(S.bat)) || ejPaso(soyJ(S.bat)).no) return; ponJ(soyJ(S.bat)); if (S.bat.me && !faltaU(S.bat).length) armaMis(S.bat); juntaD(); S.bat = limpiaB(S.bat); colocaPre(); S.gu = null; anotaLog(`${nomJ(S.yo)} trae ${S.bat.j[soyJ(S.bat)].fac}`); subirBat(); return ve(); } if (d.g === 'mVis') { vistoL(); MES.ras = 0; return ve(); }
   const k = d.g, v = d.v, b = S.bat, G = S.gp, us = b?.u, i = S.gu, sube = () => { subirBat(); persistir(); red(); };
-  if (k === 'mNue') { pulsaG({ g: 'nueva' }); S.gp.me = 1; S.gp.t = 0; S.gp.m = 'azar'; return persistir(); } if (k === 'mTe') { G.t = +v; G.m = ''; persistir(); return red(); } if (k === 'mMp') { G.m = v; persistir(); return red(); } if (k === 'mDp') { G.dp = +v; persistir(); return red(); }
+  if (k === 'mNue') { pulsaG({ g: 'nueva' }); S.gp.me = 1; S.gp.t = 0; S.gp.m = 'azar'; return persistir(); } const verMp = () => { persistir(); red(); $('.mapv')?.scrollIntoView({ block: 'center' }); }; if (k === 'mTa') { G.w = +v; persistir(); return red(); } if (k === 'mTe') { G.t = +v; G.m = ''; return verMp(); } if (k === 'mMp') { G.m = v; return verMp(); } if (k === 'mDp') { G.dp = +v; persistir(); return red(); }
   if (k === 'mZ') { if (+v) zoomM(+v > 0 ? 1.6 : .62); else { MES.z = 1; topeM(); pideM(); } return; } if (!b?.me) return; const t = turnoDe(), ids = i != null && us[i] ? escuadra(us, i) : [];
   if (k === 'mRe' || k === 'mTr') { const yo = soyJ(b), J = b.j[yo]; if (!J || b.u.length) return ve(); if (k === 'mRe') J.dl = 0; else if (faltaU(b).length) { if (J.cmd) J.pm--; J.un = []; J.dl = 0; } S.gu = null; subirBat(); return ve(); }
   if (k === 'mDes') { b.j[+v].dl = 1; S.gu = null; S.solo = false; anotaLog(`${b.j[+v].nom} ya ha desplegado`); if (juntaD()) S.bat = limpiaB(b); if (!desplM()) S.atJ = b.turno; subirBat(); return ve(); }
