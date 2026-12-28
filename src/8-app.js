@@ -69,11 +69,11 @@ document.addEventListener('click', async e => {
   else if (d.soy) soy(d.soy); else if (d.apt) { const e = ESTILOS[+d.apt]; ponAp({ p: e[1], a: e[2], f: e[3] }); } else if (d.tema != null) ponTema(d.tema); else if (d.ape) ponAp({ e: d.ape, img: '' }); else if (d.col) { const u = yo(); if (u) { await guardar('usuarios', { ...nube.usuarios[u.id], id: u.id, c: +d.col }); red(); const x = $('#ajG'); if (x) x.open = true; } }
   else if (d.u) { const bt = enBat(), us = bt ? b.u : S.lib, u = us[d.u]; suma(u, dd, !bt); suelta(); S.ant = null; if (bt) subirBat(); red(); }
   else if (d.pac != null) { S.pac = d.pac; suelta(); red(); }
-  else if (d.m) { const [i, k] = d.m.split('.'), j = b.j[i]; j[k] = Math.max(0, j[k] + dd); subirBat(); red(); }
+  else if (d.m) { const [i, k] = d.m.split('.'), j = b.j[i]; if (enLin() && (!puedoM(+i) || petA(b))) return; if (phPon(k + '.' + i, dd)) return; j[k] = Math.max(0, j[k] + dd); subirBat(); red(); }
   else if (d.aj) { cambiaLado(+d.aj); red(); baja('.duelo'); }
   else if (d.es) { const J = b.j[d.es]; J.pm = Math.max(0, J.pm - d.c); J.est.push(d.n); if (d.n === 'Valor insensato') J.vu.push(d.n); anotaLog(`${J.nom} usa ${d.n}`); subirBat(); red(); }
-  else if (d.ch) { const i = +d.ch, l = [D6(), D6()], s = l[0] + l[1], L = ldDe(b.u, i), ok = d.r === 't' ? s >= L : d.r === 's', n = nomEsc(b.u, i); for (const k of escuadra(b.u, i)) Object.assign(b.u[k], { acob: !ok, chq: marca() }); const x = `${n}${d.r === 't' ? ` saca ${s} y necesitaba ${L}` : ''}: ${ok ? 'aguanta' : 'acobardada'}.`; S.dfase = { m: marca(), l: d.r === 't' ? l.map(v => ({ v, ok: true })) : [], t: x }; if (!ok) anotaLog(x); subirBat(); red(); }
-  else if (d.ob) { const J = b.j[b.turno], p = Math.min(15, 5 * d.ob); J.pv += p; b.obj = marca(); anotaLog(`${J.nom} gana ${p} puntos por objetivos`); subirBat(); red(); }
+  else if (d.ch) { if (d.r === 't' ? !valeD(0) : soloA() && !valeD(1)) return; const i = +d.ch, l = [D6(), D6()], s = l[0] + l[1], L = ldDe(b.u, i), ok = d.r === 't' ? s >= L : d.r === 's', n = nomEsc(b.u, i); for (const k of escuadra(b.u, i)) Object.assign(b.u[k], { acob: !ok, chq: marca() }); const x = `${n}${d.r === 't' ? ` saca ${s} y necesitaba ${L}` : ''}: ${ok ? 'aguanta' : 'acobardada'}.`; S.dfase = { m: marca(), l: d.r === 't' ? l.map(v => ({ v, ok: true })) : [], t: x }; if (!ok) anotaLog(x); subirBat(); red(); }
+  else if (d.ob) { if (enLin() && (!puedoM(b.turno) || petA(b))) return; const J = b.j[b.turno], p = Math.min(15, 5 * d.ob), n = b.me ? Math.min(3, ctrlM().filter(x => x === b.turno).length) : +d.ob; J.pv += p; b.obj = marca(); anotaLog(`${J.nom} gana ${p} puntos por objetivos${n !== +d.ob ? `. Lo ha cambiado a mano: la app contaba ${5 * n}` : ''}`); subirBat(); red(); }
   else if (d.ac) { for (const k of escuadra(b.u, +d.ac)) b.u[k].acob = false; subirBat(); red(); }
   else if (d.esp) mortal(+d.esp);
   else if (d.pos) { S.pos = d.pos; red(); }
@@ -90,16 +90,16 @@ document.addEventListener('click', async e => {
     case 'zoom': S.zoom = !S.zoom; red(); break;
     case 'tirar': empezar(true); break;
     case 'guiado': empezar(false); break;
-    case 'anotar': if (alDia()) anota(); break;
-    case 'tirapaso': if (alDia()) { tiraPaso(); pon(); } break;
-    case 'tiraresto': if (alDia()) { while (!S.tir.fin) tiraPaso(); pon(); } break;
+    case 'anotar': if (S.tir?.bat && !valeD(1)) break; if (alDia()) anota(); break;
+    case 'tirapaso': if (S.tir?.bat && !valeD(0)) break; if (alDia()) { tiraPaso(); pon(); } break;
+    case 'tiraresto': if (S.tir?.bat && !valeD(0)) break; if (alDia()) { while (!S.tir.fin) tiraPaso(); pon(); } break;
     case 'cancelaT': if (!seguro(t, 'Pulsa otra vez para cancelarlo')) break; S.bat.tir = S.tir = null; subirBat(); red(); break;
     case 'vistoT': suelta(); red(); break;
     case 'aplicar': S.ant = { lib: S.lib }; S.lib = S.tir.us; S.tir.aplicado = true; red(); break;
     case 'repetir': suelta(); red(); baja('.duelo'); break;
-    case 'deshacer': if (S.tir?.bat && S.tir.antes) { vuelve(S.tir.antes); if (S.tir.nA0) S.nAt = S.tir.nA0; S.bat.tir = null; anotaLog('Se deshace el último ataque'); subirBat(); } else if (S.ant?.foto) { vuelve(S.ant.foto); subirBat(); } else if (S.ant?.lib) S.lib = S.ant.lib; S.ant = S.tir = S.mres = null; red(); break;
+    case 'deshacer': if (enLin() && enBat() || soloA()) return; if (S.tir?.bat && S.tir.antes) { vuelve(S.tir.antes); if (S.tir.nA0) S.nAt = S.tir.nA0; S.bat.tir = null; anotaLog('Se deshace el último ataque'); subirBat(); } else if (S.ant?.foto) { vuelve(S.ant.foto); subirBat(); } else if (S.ant?.lib) S.lib = S.ant.lib; S.ant = S.tir = S.mres = null; red(); break;
     case 'otro': S.sb = [-1, S.deU]; limpia(); red(); baja('.duelo'); break;
-    case 'mmok': { const n = ent($('#mm').value); if (n < 1) return aviso('Escribe cuántas heridas mortales recibe'); mortal(null, n); break; }
+    case 'mmok': { const n = ent($('#mm').value); if (n < 1) return aviso('Escribe cuántas heridas mortales recibe'); if (enBat() && enLin() && dadosB() === 1) { const sc = escena(); pideP({ t: 'mm', i: sc.at, k: sc.de, n: Math.min(99, n), tx: `${uno(Math.min(99, n), 'herida mortal', 'heridas mortales')} a ${nomEsc(sc.us, sc.de)}, de ${nomEsc(sc.us, sc.at)}` }); break; } mortal(null, n); break; }
     case 'dsueltos': { const n = Math.min(150, Math.max(1, ent($('#ds-n').value))), x = +$('#ds-x').value, l = Array.from({ length: n }, () => { const v = D6(); return { v, ok: v >= x }; }); S.ds = { n, x }; $('#dsres').innerHTML = `${caras(l)}<p><b>${uno(l.filter(y => y.ok).length, 'éxito', 'éxitos')}</b> de ${n}. Suman ${l.reduce((s, y) => s + y.v, 0)}.</p>`; persistir(); break; }
     case 'empieza': empieza(); break;
     case 'dadof': { const x = FASES[b.fase].d, l = Array.from({ length: x[1] }, D6), n = l.reduce((a, y) => a + y, 0); S.dfase = { m: marca(), l: l.map(v => ({ v, ok: true })), t: x[2](n) }; red(); break; }
