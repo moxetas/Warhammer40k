@@ -159,3 +159,4 @@ mark{background:none;color:var(--lat);font-weight:600}.hall{border-top:1px solid
 .fu{flex:none;width:72px;height:72px;min-height:0;padding:0;overflow:hidden;border:2px solid var(--lat)}.fu>img,.fu>.sinf2{display:block;width:100%;height:100%;object-fit:contain;background:#fff;box-sizing:border-box}.titu{display:flex;align-items:center;gap:12px;margin:4px 0}.titu h2{margin:0;flex:1;min-width:0}.fuv{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0}.fuv .fu{width:104px;height:88px}.fuv span{font-size:24px;color:var(--lat)}.sinfotos :is(.fmi,.fu,.fuv){display:none}.sinfotos .fml article{grid-template-columns:1fr}
 .ph{border:2px solid var(--lat)}output>small{color:var(--lat);margin-left:4px}
 .dds{color:var(--sua)}
+.cargt{margin:14px 0}.cargt h3 small{font-weight:500;opacity:.8;margin-left:6px}.fmc{margin:4px 0}
