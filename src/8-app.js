@@ -107,7 +107,7 @@ document.addEventListener('click', async e => {
     case 'cllega': { const i = +$('#cq').value; for (const k of escuadra(b.u, i)) b.u[k].carg = turnoDe(); anotaLog(`${nomEsc(b.u, i)} carga`); S.cq = null; subirBat(); red(); break; }
     case 'sigfase': sigFase(); break;
     case 'finbat': if (!seguro(t, 'Pulsa otra vez para terminar')) break; limpia(); b.fin = true; subirBat(); ir(); break;
-    case 'seguir': b.fin = false; subirBat(); ir(); break;
+    case 'seguir': b.fin = false; if (b.ani) { b.ani = 0; b.sigue = 1; } subirBat(); ir(); break;
     case 'nuevabat': case 'salirB': enviar(); limpia(); S.bat = null; S.bid = ''; S.sb = null; persistir(); dondeYo(); location.hash === '#batalla' ? ir() : location.hash = 'batalla'; scrollTo(0, 0); break;
     case 'borraB': if (!seguro(t, 'Pulsa otra vez para borrarla')) break; { const id = S.bid; S.pend = false; limpia(); S.bat = null; S.bid = ''; await guardar('batallas', { id, borrado: true }); dondeYo(); ir(); } break;
     case 'apunto': S.apunto = b.id; red(); break;

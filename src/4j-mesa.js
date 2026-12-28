@@ -85,14 +85,15 @@ function noCabe(i, ms, li) {
 function coheM(ms) { return ms.length < 2 || ms.every((a, i) => { let c = false; for (let k = 0; k < ms.length; k++) if (k !== i) { const d = entreM(a, ms[k]); if (d > 9.01) return false; if (d <= 2.01) c = true; } return c; }); }
 function dejaM(i, ms, k) { for (const z of escuadra(S.bat.u, i)) { const u = S.bat.u[z]; if (!u.mi.startsWith(k + '|')) u.mi = k + '|' + escP(posM(u)); } guardaM(S.bat.u, ms); subirBat(); }
 // Acercarse solo (cargar y agruparse): cada miniatura, hasta L pulgadas, a pegarse al enemigo más cercano
-function acercaM(i, blancos, L, evita = []) {
+// Si alguna acaba encima de otra que luego no ha podido moverse, se repite contando también con las que aún no se han movido
+function acercaM(i, blancos, L, evita = [], quietas = false) {
   const [W, H] = tamM(S.bat), ids = escuadra(S.bat.u, i), fijas = todasM().filter(m => !ids.includes(m.u)), ms = modsM(i).sort((a, b) => minM([a], blancos) - minM([b], blancos)), ya = [], sal = [];
-  for (const m of ms) {
-    const ob = [...fijas, ...ya], vale = (x, y) => Math.hypot(x - m.x, y - m.y) <= L + .01 && cabenM([{ ...m, x, y }], ob, W, H) && !evita.some(e => entreM({ ...m, x, y }, e) <= 2); let mj = null; const d0 = minM([m], blancos);
+  for (const [n, m] of ms.entries()) {
+    const ob = [...fijas, ...ya, ...(quietas ? ms.slice(n + 1) : [])], vale = (x, y) => Math.hypot(x - m.x, y - m.y) <= L + .01 && cabenM([{ ...m, x, y }], ob, W, H) && !evita.some(e => entreM({ ...m, x, y }, e) <= 2); let mj = null; const d0 = minM([m], blancos);
     if (d0 > .3) for (const g of [.05, 1.1, 1.85]) { for (const t of [...blancos].sort((a, b) => entreM(a, m) - entreM(b, m)).slice(0, 4)) for (let a = 0; a < 24; a++) { const R = t.r + m.r + g, x = t.x + R * Math.cos(a * Math.PI / 12), y = t.y + R * Math.sin(a * Math.PI / 12), d = Math.hypot(x - m.x, y - m.y); if ((!mj || d < mj[2]) && vale(x, y)) mj = [x, y, d]; } if (mj) break; }
     if (!mj && d0 > .3) { const t = [...blancos].sort((a, b) => entreM(a, m) - entreM(b, m))[0], d = Math.hypot(t.x - m.x, t.y - m.y) || 1; for (let l = Math.min(L, d); l > .1; l -= .25) { const x = m.x + (t.x - m.x) / d * l, y = m.y + (t.y - m.y) / d * l; if (vale(x, y)) { mj = [x, y]; break; } } }
     const f = mj ? { ...m, x: mj[0], y: mj[1] } : m; ya.push(f); sal.push(f);
-  } return sal;
+  } return !quietas && sal.some((a, n) => sal.slice(n + 1).some(c => Math.hypot(a.x - c.x, a.y - c.y) < a.r + c.r - .1)) ? acercaM(i, blancos, L, evita, true) : sal;
 }
 // Alrededor de un transporte
 function bajaM(i, tr, R) { const [W, H] = tamM(S.bat), c = leeP(S.bat.u[tr].p)[0]; if (!c) return null; const r0 = vivas(S.bat.u[tr]) ? radioM(F.get(S.bat.u[tr].f)) : 0, ob = todasM(), en = enemM(S.bat.u[i].j, ob), l = []; for (const m of nuevasM(i)) { let q = null; for (let d = r0 + m.r + .1; d <= r0 + R + m.r && !q; d += .4) for (let a = 0; a < 32; a++) { const n = { ...m, x: c[0] + d * Math.cos(a * Math.PI / 16), y: c[1] + d * Math.sin(a * Math.PI / 16) }; if (cabenM([n], [...ob, ...l], W, H) && minM([n], en) > 2) { q = n; break; } } if (!q) return null; l.push(q); } return l; }
