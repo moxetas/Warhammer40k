@@ -50,7 +50,7 @@ function estD(T) {
 }
 function ponEstD(T, id) {
   T.on = (T.on || []).includes(id) ? T.on.filter(x => x !== id) : [...(T.on || []), id];
-  conT(T, sc => { const s2 = { ...sc, on: { ...sc.on, ...Object.fromEntries(T.on.map(k => [k, true])) } }, P = plan(s2); T.ps = T.ps.map(p => { const q = P.ps.find(x => x.w === p.w); return q ? { ...p, gs: q.gs, D: q.D, dMas: q.dMas } : p; }); T.bl = { g: P.bl.g }; T.m = Motor.mesa(P.bl); T.m0 = Motor.copia(T.m); T.usos = [...T.usos.filter(x => !x.l), ...usosDe(P).filter(x => x.l)]; });
+  conT(T, sc => { const s2 = { ...sc, on: { ...sc.on, ...Object.fromEntries(T.on.map(k => [k, true])) } }, P = plan(s2); T.ps = T.ps.map(p => { const q = P.ps.find(x => x.w === p.w && !x.cer === !p.cer) || P.ps.find(x => x.w === p.w); return q ? { ...p, gs: q.gs, D: q.D, dMas: q.dMas } : p; }); T.bl = { g: P.bl.g }; T.m = Motor.mesa(P.bl); T.m0 = Motor.copia(T.m); T.usos = [...T.usos.filter(x => !x.l), ...usosDe(P).filter(x => x.l)]; });
 }
 function estCb(T) { const l = estD(T), J = S.bat.j[T.us[T.de].j], ga = T.usos.filter(x => x.l).reduce((s, x) => s + x.pm, 0); return `${vaT(1, T)}<h2>¿Usas algo para defenderte?</h2>${loTirado(T, 1)}<p class="nota">Tienes ${uno(J.pm - ga, 'punto', 'puntos')} de mando.</p><div class="ops">${l.map(x => `<button data-cb="dst" data-v="${esc(x.id)}" aria-pressed="${x.si}" ${!x.si && x.pm > J.pm - ga ? 'disabled' : ''}><b>${esc(x.n)}${x.pm ? `, ${x.pm} PM` : ''}</b><small>${esc(x.t)}</small></button>`).join('')}</div>${barraCb('', 'dsig', 'A salvar')}`; }
 

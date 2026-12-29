@@ -39,21 +39,56 @@ function parV(T, a, b, den = 0) {
 const trasM = (a, b) => S.bat.gi !== 1 && parV([], a, b, 1) < 2;
 const peque = f => ['INFANTRY', 'BEAST', 'SWARM'].some(k => tieneC(f, k));
 const dispM = u => { const [r, t, f] = String(u.hecho).split('.').map(Number); return f === 2 ? (r - 1) * S.bat.j.length + S.bat.ord.indexOf(t) : -9; };
+// Si una miniatura del blanco está oculta en una zona, y si esta que dispara la ve aun así
+const ocuM = (q, T) => { const f = F.get(S.bat.u[q.u].f), ar = T.find(t => t.te !== 'n' && dentroT(t, q)) || T.find(t => dentroT(t, q)); return { ar, p: peque(f), oc: peque(f) && !!ar && ar.te !== 'n' && turnoN() - dispM(S.bat.u[q.u]) > 1 }; };
+const veUna = (T, a, q, oc) => { const e = entreM(a, q); return oc && (e > 15 || e > 12 && trasM(a, q)) ? 0 : parV(T, a, q); };
+// d: distancia entre unidades; ve: alguna la ve; dv: lo más cerca que está una de las que la ven
 function infoM(at, de, D = modsM(de)) {
-  const T = terrB(), A = modsM(at), d = minM(A, D), us = S.bat.u, noche = S.bat.gi === 6 && d > 18; let ve = false, enteras = true;
+  const T = terrB(), A = modsM(at), d = minM(A, D), noche = S.bat.gi === 6 && d > 18; let ve = false, enteras = true, dv = 999;
   if (!noche) for (const q of D) {
-    const f = F.get(us[q.u].f), ar = T.find(t => t.te !== 'n' && dentroT(t, q)) || T.find(t => dentroT(t, q)), oc = peque(f) && ar && ar.te !== 'n' && turnoN() - dispM(us[q.u]) > 1; let v = 0;
-    for (const a of [...A].sort((x, y) => entreM(x, q) - entreM(y, q)).slice(0, 8)) { const e = entreM(a, q); if (oc && (e > 15 || e > 12 && trasM(a, q))) continue; v = Math.max(v, parV(T, a, q)); if (v === 2) break; } if (v) ve = true; if (v < 2 && !(ar && peque(f))) q.mal = 1; if (v === 2 && !(ar && peque(f))) enteras = false;
+    const { ar, p, oc } = ocuM(q, T); let v = 0, z = 0;
+    for (const a of [...A].sort((x, y) => entreM(x, q) - entreM(y, q))) { if (z++ >= 8 && v) break; const n = veUna(T, a, q, oc); if (n && !v) dv = Math.min(dv, minM([a], D)); v = Math.max(v, n); if (v === 2) break; } if (v) ve = true; if (v < 2 && !(ar && p)) q.mal = 1; if (v === 2 && !(ar && p)) enteras = false;
   }
-  const O = objsM(S.bat), en = l => l.some(m => O.some(o => enO(o, m))); return { d, ve, cob: enteras, obj: en(D), objA: en(A) };
+  const O = objsM(S.bat), en = l => l.some(m => O.some(o => enO(o, m))); return { d, ve, dv, cob: enteras, obj: en(D), objA: en(A) };
 }
+// ---- Qué miniaturas pueden disparar: cada una tiene que ver al blanco y tenerlo dentro del alcance de su arma (04.02)
+const tiranM = (at, de) => { const T = terrB(), D = modsM(de).map(q => [q, ocuM(q, T).oc]), noche = S.bat.gi === 6; return modsM(at).map(a => { const d = minM([a], D.map(x => x[0])); return { u: a.u, m: a.m, d, ve: !(noche && d > 18) && D.some(([q, oc]) => veUna(T, a, q, oc) > 0) }; }); };
+const indW = a => (a.kw || []).some(k => /indirect/i.test(k)), rapW = a => (a.kw || []).some(k => /rapid fire|melta/i.test(k)), unoS = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => a[i] === '1' || b[i] === '1' ? '1' : '0').join(''), cuantos1 = s => s.split('1').length - 1;
+// S.ctx.tir[unidad] = { n: cuántas pueden con cada arma, h: cuántas a media distancia, e: cuáles, t: entre ellas y las que ya han disparado }. La app no sabe qué miniatura lleva cada arma: las especiales van en las que llegan
+function tirB(at, de, ve) {
+  const us = S.bat.u, L = tiranM(at, de), W = filas(escena()).filter(w => w.n > 0 && +w.arma.alc), ind = !ve && W.some(w => indW(w.arma)); if (!ind && !W.some(w => L.some(x => x.u === w.i && x.ve && x.d <= w.arma.alc))) return null; const r = {};
+  for (const i of escuadra(us, at)) {
+    const l = L.filter(x => x.u === i); if (!l.length) continue; const n = {}, h = {}, e = l.map(() => '0'), A = F.get(us[i].f).ataques.map((a, w) => [w, a]); for (const w of W) if (w.i === i && w.id.endsWith('.m')) A.push(['m', w.arma]);
+    for (const [w, a] of A) if (a.tipo === 'd' && +a.alc) { const ok = x => (x.ve || ind && indW(a)) && x.d <= +a.alc, k = l.filter(ok); n[w] = k.length; if (rapW(a)) h[w] = k.filter(x => x.d <= a.alc / 2).length; if (W.some(y => y.i === i && y.arma === a)) l.forEach((x, z) => { if (ok(x)) e[z] = '1'; }); }
+    r[i] = { n, h, e: e.join(''), t: cuantos1(unoS(e.join(''), dispU(us[i]))), v: l.length };
+  }
+  return r;
+}
+// Si caben esas armas (c, por el orden de la ficha) entre las miniaturas que pueden disparar
+function cabeT(i, c) {
+  const r = S.ctx.tir?.[i], u = S.bat?.u[i]; if (!r || S.modo !== 'd') return true; const f = F.get(u.f); if (r.v === 1) return c.every((n, w) => !n || r.n[w] == null || r.n[w] > 0);
+  // Vehículos y monstruos de varias miniaturas: cada una lleva varias armas, así que cada arma va por su cuenta
+  if (topeA(f, u, 'd') === Infinity) { const t = cuenta(f, u, 'd'); return c.every((n, w) => !n || r.n[w] == null || n <= Math.ceil(r.n[w] * Math.max(1, Math.max(n, t[w]) / r.v))); }
+  const q = Math.max(1, topeA(f, u, 'd') / r.v), g = gastoU(u) || {}, L = c.map((n, w) => ({ n, w, a: f.ataques[w] })).filter(x => x.n && r.n[x.w] != null); if (L.some(x => x.n > Math.ceil(r.n[x.w] * q))) return false;
+  const l = L.filter(x => !suelta1(f, x.a)), sum = z => z.reduce((s, x) => s + x.n, 0), ya = Object.keys(g).reduce((s, w) => s + (f.ataques[w] && !suelta1(f, f.ataques[w]) ? g[w] : 0), 0); if (sum(l) + ya > Math.ceil(r.t * q)) return false;
+  return l.every(x => { const m = l.filter(y => +y.a.alc <= +x.a.alc); return sum(m) <= Math.ceil(Math.max(...m.map(y => r.n[y.w])) * q); });
+}
+// Deja solo las que pueden: primero las armas especiales y el resto con la básica
+function repartoT(at) {
+  for (const i of escuadra(S.bat.u, at)) {
+    if (!S.ctx.tir?.[i]) continue; const f = F.get(S.bat.u[i].f), l = filas(escena()).filter(w => w.i === i), c = f.ataques.map(() => 0);
+    for (const w of l.filter(w => !w.id.endsWith('.m')).sort((a, b) => (typeof a.arma.x === 'string') - (typeof b.arma.x === 'string'))) { const k = +w.id.split('.')[1]; while (c[k] < w.n) { c[k]++; if (!cabeT(i, c)) { c[k]--; break; } } if (c[k] !== w.n) S.nAt[w.id] = c[k]; }
+    for (const w of l) if (w.id.endsWith('.m') && w.n && S.ctx.tir[i].n.m === 0) S.nAt[w.id] = 0;
+  }
+}
+const tirTx = () => { const l = Object.values(S.ctx.tir || {}), v = l.reduce((s, x) => s + x.v, 0), e = l.reduce((s, x) => s + cuantos1(x.e), 0); return e < v ? `<p class="tir">Pueden disparar <b>${e} de ${v}</b>: las demás no llegan o no lo ven.</p>` : ''; };
 // Lo que la mesa ya sabe del ataque se rellena solo; en la pantalla siguiente se puede cambiar
 function ctxM(at, de) {
   const n = infoM(at, de), us = S.bat.u, W = escuadra(us, at).flatMap(i => F.get(us[i].f).ataques.map((a, w) => [i + '.' + w, a])).filter(([, a]) => a.tipo === 'd'), fase = S.bat.fase;
-  if (fase === 2) { const m = W.filter(([, a]) => (a.kw || []).some(k => /rapid fire|melta/i.test(k))).map(([, a]) => +a.alc || 0); Object.assign(S.ctx, { cob: n.cob, mitad: m.length > 0 && n.d <= Math.min(...m) / 2, quieto: !escuadra(us, at).some(i => us[i].mi.startsWith(turnoDe() + '.1|') && us[i].mi.split('|')[1] !== us[i].p) && !chocaA(at) && us[at].lleg !== turnoDe() }); if (!n.ve) S.ctx.ind = '6'; for (const [k, a] of W) if (+a.alc && +a.alc < n.d) S.nAt[k] = 0; }
+  if (fase === 2) { Object.assign(S.ctx, { cob: n.cob, mitad: false, quieto: !escuadra(us, at).some(i => us[i].mi.startsWith(turnoDe() + '.1|') && us[i].mi.split('|')[1] !== us[i].p) && !chocaA(at) && us[at].lleg !== turnoDe() }); if (!n.ve) S.ctx.ind = '6'; for (const [k, a] of W) if (+a.alc && +a.alc < n.d) S.nAt[k] = 0; S.ctx.tir = tirB(at, de, n.ve); if (S.ctx.tir) repartoT(at); const c = filas(escena()).filter(w => w.n > 0 && rapW(w.arma)); S.ctx.mitad = S.ctx.tir ? c.some(w => S.ctx.tir[w.i]?.h[w.id.split('.')[1]] > 0) : c.some(w => n.d <= w.arma.alc / 2); if (!S.ctx.tir) delete S.ctx.tir; }
   Object.assign(S.ctx, { obj: n.obj, objA: n.objA, objU: n.obj || n.objA, a6: n.d <= 6, a9: n.d <= 9, a12: n.d <= 12 }); for (const k in S.ctx) if (S.ctx[k] === false) delete S.ctx[k];
 }
-const notaA = () => { const n = infoM(S.atU, S.deU); return `<p class="nota">En la mesa: a ${pulg(n.d)}${S.bat.fase === 2 ? n.ve ? n.cob ? ', con cobertura' : ', sin cobertura' : ', no lo ve' : ''}${n.obj ? ', en un objetivo' : ''}.</p>`; };
+const notaA = () => { const n = infoM(S.atU, S.deU); return `<p class="nota">En la mesa: a ${pulg(n.d)}${S.bat.fase === 2 ? n.ve ? n.cob ? ', con cobertura' : ', sin cobertura' : ', no lo ve' : ''}${n.obj ? ', en un objetivo' : ''}.</p>${S.bat.fase === 2 ? tirTx() : ''}`; };
 // Las armas de disparo que lleva la unidad y no ha gastado, de más a menos alcance. No las de la ficha que no lleva
 const armasT = i => filas({ us: S.bat.u, at: i, modo: 'd', ej: [S.bat.j[S.bat.u[i].j]] }).filter(w => w.n > 0 && !w.ya && +w.arma.alc).sort((a, b) => b.arma.alc - a.arma.alc);
 const alcM = i => +armasT(i)[0]?.arma.alc || 0;
@@ -234,7 +269,7 @@ function muevoM(j, J, nom) {
 }
 function atacoM(j, J, nom) {
   const b = S.bat, d = b.fase === 2, tp = d ? 'd' : 'c', ya = i => yaAt(i), T = suyasG(j).filter(i => tiene(b.u, i, tp)), p = S.cbp && b.u[S.atU]?.j === j && T.includes(S.atU) ? 1 : 0; S.cbp = p; S.gu = null;
-  const pis = i => esMV(F.get(b.u[i].f)) || escuadra(b.u, i).some(k => F.get(b.u[k].f).ataques.some(a => (a.kw || []).some(x => /pistol|close.?quarters/i.test(x)))), por = (i, k, n = infoM(i, k)) => { if (!d) return trabCon(i, k) ? '' : 'no está trabada con ella'; if (n.d > alcM(i)) return `a ${pulg(n.d)}, fuera de alcance`; if (!n.ve) return 'no la ve'; if (trabM(i) && !trabCon(i, k) && !esMV(F.get(b.u[i].f))) return 'trabada con otra'; if (trabM(k) && !esMV(F.get(b.u[k].f)) && !trabCon(i, k)) return 'está trabada en combate'; return ''; }, riv = rivales(j).flatMap(suyasG);
+  const pis = i => esMV(F.get(b.u[i].f)) || escuadra(b.u, i).some(k => F.get(b.u[k].f).ataques.some(a => (a.kw || []).some(x => /pistol|close.?quarters/i.test(x)))), por = (i, k, n = infoM(i, k)) => { if (!d) return trabCon(i, k) ? '' : 'no está trabada con ella'; if (n.d > alcM(i)) return `a ${pulg(n.d)}, fuera de alcance`; if (!n.ve) return 'no la ve'; if (n.dv > alcM(i) && !tiranM(i, k).some(x => x.ve && x.d <= alcM(i))) return 'las que la ven no llegan'; if (trabM(i) && !trabCon(i, k) && !esMV(F.get(b.u[i].f))) return 'trabada con otra'; if (trabM(k) && !esMV(F.get(b.u[k].f)) && !trabCon(i, k)) return 'está trabada en combate'; return ''; }, riv = rivales(j).flatMap(suyasG);
   if (!p) {
     MES.bl = null; MES.ct = null; const ax = d ? accH(j) : ''; if (S.ax && ax) return pintaMP(ax, '', 0); const pu = [], no = []; for (const i of T) { const q = acU(i) && d && ya(i) ? 'hace una acción' : ya(i) ? d ? 'ya ha disparado' : 'ya ha combatido' : !d ? trabM(i) ? '' : 'sin enemigos al lado' : retG(i) ? 'ha retrocedido' : trabM(i) && !pis(i) ? 'trabada, sin pistolas' : riv.some(k => !por(i, k)) ? '' : 'nadie a tiro'; q ? no.push([i, q]) : pu.push(i); } if (!d) pu.sort((x, y) => haCargado(y) - haCargado(x));
     return pintaMP(`${d && b.cola.length ? botonC(j) : ultG()}<h2>${nom}, ¿quién ${d ? 'dispara' : 'combate'}?</h2>${pu.length ? `<p>${d ? 'Toca una de tus unidades. Estas tienen a alguien a tiro.' : 'Os vais alternando. Primero combaten las que han cargado.'}</p>${chipsM(pu, 'at', i => [!d && haCargado(i) && 'ha cargado', d && chocaA(i) && 'ha avanzado: solo Asalto', b.u[i].hecho === marca() && 'le quedan armas sin usar'].filter(Boolean).join(', '))}` : `<p class="tir">No queda ninguna unidad que pueda ${d ? 'disparar' : 'combatir'}.</p>`}${no.length ? `<details class="regla"><summary>Las demás: ${no.length}</summary>${chipsM(no.map(x => x[0]), 'at', i => no.find(x => x[0] === i)[1])}</details>` : ''}${ax}${sigueG(d ? `${b.cola.length ? `Ya he disparado: ${salvanT().toLowerCase().slice(0, 4)}${salvanT().slice(4)}` : `${pu.length ? 'Nadie más dispara: pasar' : 'Pasar'} a carga`}` : `${pu.length ? 'Nadie más combate: ' : ''}${sigT()}`)}`);

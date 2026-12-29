@@ -25,7 +25,7 @@ function areaT(i) {
 }
 // Por qué no se puede disparar a una unidad, en una palabra, y a cuánto está la que sí. Va escrito junto a ella en la mesa
 function porT(i, k, w, n) {
-  if (!w) return pulg(n.d); if (/alcance/.test(w)) return `lejos, ${pulg(n.d)}`; if (/trabada/.test(w)) return 'trabada'; if (n.ve) return ''; const T = terrB(), P = modsM(k), A = modsM(i); return P.some(q => A.some(a => parV(T, a, q))) ? 'oculta' : 'tapada';
+  if (!w) return pulg(n.d); if (/alcance/.test(w)) return `lejos, ${pulg(n.d)}`; if (/trabada/.test(w)) return 'trabada'; if (/no llegan/.test(w)) return 'lejos'; if (n.ve) return ''; const T = terrB(), P = modsM(k), A = modsM(i); return P.some(q => A.some(a => parV(T, a, q))) ? 'oculta' : 'tapada';
 }
 // Solo sale si se pide con el botón, y para esa unidad: al elegir otra, el mapa vuelve a verse normal
 const enTiro = () => MES.ct === S.atU && S.bat.fase === 2 && S.cbp === 1 && !S.tir?.bat && S.bat.u[S.atU] && enMesa(S.atU) && alcM(S.atU) > 0;

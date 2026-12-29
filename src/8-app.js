@@ -61,7 +61,7 @@ document.addEventListener('click', async e => {
   else if (d.cb) pulsaCb(d);
   else if (d.g) pulsaG(d);
   else if (d.modo) { S.modo = d.modo; S.nAt = {}; suelta(); red(); }
-  else if (d.mo) { S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; suelta(); red(); }
+  else if (d.mo) { const n0 = { ...S.nAt }; S.nAt[d.a] = +t.closest('.arma').querySelector('output').textContent; S.nAt[d.mo] = 0; if (enBat() && S.bat.me && S.ctx.tir) { const i = +d.a.split('.')[0], c = F.get(S.bat.u[i].f).ataques.map((_, w) => filas(escena()).find(x => x.id === i + '.' + w)?.n || 0); if (!cabeT(i, c)) { S.nAt = n0; return aviso('Con ese modo no llegan tantas'); } } suelta(); red(); }
   else if (d.fa) { S.fac = d.fa; red(); scrollTo(0, 0); }
   else if (d.pg) location.replace('#pagina-' + d.pg); else if (d.rgc) { S.rgb = +d.n; location.hash = 'regla-' + d.rgc; } else if (d.est) { S.est = d.est; location.hash = 'estrategia'; }
   else if (d.w) { ponN(d.w, dd); suelta(); red(); }

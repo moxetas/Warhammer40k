@@ -96,6 +96,8 @@ function gastoU(u) {
   if (!S.bat || !u.dis && !u.hecho) return null; const m = marca(), [k, l] = String(u.dis || '').split('|'); if (k === m) return Object.fromEntries((l || '').split(',').filter(Boolean).map(x => x.split(':')).map(([w, n]) => [w, +n]));
   return u.hecho === m ? { todo: 1 } : null;
 }
+// Qué miniaturas de la unidad han disparado ya en esta fase: '1101…'
+const dispU = u => { const [k, , e] = String(u.dis || '').split('|'); return k === marca() ? e || '' : ''; };
 function resto(f, u, tipo, c) {
   const g = gastoU(u); if (!g) return c; if (g.todo) return c.map(() => 0); const o = [...c]; let s = 0;
   for (const w in g) { const a = f.ataques[w]; if (!a || a.tipo !== tipo) continue; if (!suelta1(f, a)) s += g[w]; let n = g[w]; for (const i of [+w, ...f.ataques.map((x, i) => i).filter(i => i !== +w && f.ataques[i].tipo === tipo && raizA(f.ataques[i]) === raizA(a))]) { const q = Math.min(n, o[i]); o[i] -= q; n -= q; } }
@@ -108,7 +110,7 @@ function apuntaG(T) {
   const us = S.bat.u; for (const i of escuadra(T.us, T.at)) {
     const u = us[i], f = F.get(u.f), g = gastoU(u), n = {}; for (const p of T.ps) { const [k, w] = p.w.split('.'); if (+k === i) n[w] = (n[w] || 0) + p.n; }
     if (!g) for (const w in n) { const a = f.ataques[w]; if (!a) continue; const c = cuenta(f, u, a.tipo), r = l => f.ataques.reduce((s, x, q) => x.tipo === a.tipo && raizA(x) === raizA(a) ? s + (l[q] || 0) : s, 0), d = r(n) - r(c); if (d > 0) u.arm = { ...(u.arm || {}), [w]: c[w] + d }; }
-    const t = { ...(g || {}) }; delete t.todo; for (const w in n) t[w] = (t[w] || 0) + n[w]; u.dis = marca() + '|' + Object.entries(t).map(x => x.join(':')).join(','); u.hecho = marca();
+    const t = { ...(g || {}) }, e = T.tm?.[i] && Object.values(n).some(x => x) ? unoS(T.tm[i], dispU(u)) : dispU(u); delete t.todo; for (const w in n) t[w] = (t[w] || 0) + n[w]; u.dis = marca() + '|' + Object.entries(t).map(x => x.join(':')).join(',') + (e ? '|' + e : ''); u.hecho = marca();
   }
   T.nA0 = S.nAt; S.nAt = {};
 }
@@ -116,6 +118,7 @@ function apuntaG(T) {
 function ponN(id, d) {
   const sc = escena(), [i, w] = id.split('.'), u = sc.us[i], f = F.get(u.f), l = filas(sc).filter(x => x.i === +i), y = l.find(x => x.id === id); if (!y) return; if (w === 'm') { S.nAt[id] = Math.max(0, y.n + d); return; }
   const c = f.ataques.map((a, k) => l.find(x => x.id === i + '.' + k)?.n || 0), o = cambiaN(f, u, sc.modo, c, +w, d); if (o.every((n, k) => n === c[k])) { if (d > 0) aviso(noMas ? noMas : gastoU(u) ? 'Esa arma ya ha atacado en esta fase' : `Ya atacan ${vivas(u) > 1 ? 'las ' + vivas(u) : 'todas'}`); return; }
+  if (d > 0 && !cabeT(+i, o)) return aviso('Las demás no llegan o no lo ven. Quita antes otra arma');
   o.forEach((n, k) => { if (n !== c[k]) S.nAt[i + '.' + k] = n; });
 }
 const raizA = a => a.n.split(/ [–-] /)[0];
@@ -194,7 +197,9 @@ const kwCon = (P, w) => Motor.claves(Motor.conMas(w.arma.kw, P.act.filter(e => e
 // Todo junto: armas, blanco, efectos y qué hay que sacar con cada arma
 function plan(sc) {
   const W = filas(sc), bl = blanco(sc.us, sc.de, sc.ctx.apunta), per = bl.g.some(g => g.per && g.n) && bl.g.some(g => !g.per && g.n), efs = efectos({ ...sc, per }, W), act = efs.filter(e => e.on && e.ok), { cob, mitad, quieto, carga, lejos, ind, over, apunta } = sc.ctx, P = { W, bl, per, efs, act };
-  P.ps = W.filter(w => w.n > 0).map(w => { const c = { cob, mitad, quieto, carga, lejos, ind, over, apunta, sigilo: bl.sigilo }, es = act.filter(e => e.ap(w)); if (sc.ctx.trab && sc.modo === 'd' && !kwCon(P, w).pistol && !es.some(e => e.x.sinTrab)) c.hn = 1; if (sc.pac) mezcla(c, sc.pac === 'letal' ? { letal: 1 } : { sost: '1' }); mezcla(c, sc.man || {}); for (const e of es) mezcla(c, e.x, e); return { ...Motor.preparar({ n: w.n, arma: w.arma }, bl, c), w: w.id }; });
+  // A media distancia cuenta cada miniatura: si solo lo están algunas, su arma va en dos partes
+  const cer = w => { const r = sc.modo === 'd' && mitad && sc.ctx.tir?.[w.i]; if (!r) return -1; const h = r.h[w.id.split('.')[1]]; return h == null ? -1 : h >= r.v ? w.n : h && Math.min(w.n, Math.ceil(h * Math.max(1, w.n / r.v))); }, dosP = W.filter(w => w.n > 0).flatMap(w => { const h = cer(w); return h < 0 || h === w.n ? [[w, w.n, mitad]] : h ? [[w, h, mitad, 1], [w, w.n - h, false]] : [[w, w.n, false]]; });
+  P.ps = dosP.map(([w, n, mitad, dos]) => { const c = { cob, mitad, quieto, carga, lejos, ind, over, apunta, sigilo: bl.sigilo }, es = act.filter(e => e.ap(w)); if (sc.ctx.trab && sc.modo === 'd' && !kwCon(P, w).pistol && !es.some(e => e.x.sinTrab)) c.hn = 1; if (sc.pac) mezcla(c, sc.pac === 'letal' ? { letal: 1 } : { sost: '1' }); mezcla(c, sc.man || {}); for (const e of es) mezcla(c, e.x, e); return { ...Motor.preparar({ n, arma: w.arma }, bl, c), w: w.id, ...(dos ? { cer: 1, nombre: w.arma.n + ', de cerca' } : {}) }; });
   return P;
 }
 // La página en la que se está. Sin elegir ninguna: la batalla en marcha y, si no hay, el inicio
@@ -233,7 +238,7 @@ function trozos() {
   const oA = facR(fa) === sc.ej[0].fac && (ords(0).length || si('orden') || si('ordenFR')) ? ordenesDe(sc.ej[0]) : [], elige2 = elO('ord', 'Orden de quien ataca', oA.map(o => [o.n, o.n]), sc.ctx.ord) + elO('ordD', 'Orden de quien defiende', ords(1).map(o => [o.n, o.n]), sc.ctx.ordD) + (DOCS.some(k => si(k)) && !A.some(i => F.get(us[i].f).fx?.some(x => x.doc3)) ? elO('doc', 'Doctrina de quien ataca', (facDe(sc.ej[0].fac)?.doct || []).map(d => [d.k, d.n]), sc.ctx.doc) : '');
   const q = merma(us, sc.de), pac = puedePactar(us, sc.at, bt ? S.bat.j[us[sc.at].j] : ejDe(S.libE[0])), nMan = MODI.filter(([k, , o]) => (S.man[k] ?? o[0][0]) != o[0][0]).length;
   const X = { sc, P, at: `${lids(0)}${prov(fa)}${A.map(i => filaU(us, i)).join('')}${enlF(fa)}`,
-  armas: `${enBat() && yaAt(sc.at, sc.modo) ? `<p class="tir">Ya ha ${md === 'd' ? 'disparado' : 'combatido'} en esta fase.</p><button data-g="otra">Una regla le deja repetir</button>` : enBat() && md === 'd' && chocaA(sc.at) ? '<p class="tir">Ha avanzado: solo dispara con armas de Asalto.</p>' : ''}<div id="armas">${usa.map(arma).join('') || `<p class="nota">${P.W.length ? 'Nadie ataca con estas armas todavía.' : fa.ataques.length ? 'Esta unidad no tiene armas de este tipo.' : 'Esta unidad no lleva armas: no ataca, pero puede ser el objetivo.'}</p>`}</div>${no.length ? `<details id="masarmas" ${S.abA ? 'open' : ''}><summary>Otras armas que puede llevar</summary>${no.map(arma).join('')}</details>` : ''}
+  armas: `${enBat() && yaAt(sc.at, sc.modo) ? `<p class="tir">Ya ha ${md === 'd' ? 'disparado' : 'combatido'} en esta fase.</p><button data-g="otra">Una regla le deja repetir</button>` : enBat() && md === 'd' && chocaA(sc.at) ? '<p class="tir">Ha avanzado: solo dispara con armas de Asalto.</p>' : ''}<div id="armas">${usa.map(arma).join('') || `<p class="nota">${P.W.length ? 'Nadie ataca con estas armas todavía.' : fa.ataques.length ? 'Esta unidad no tiene armas de este tipo.' : 'Esta unidad no lleva armas: no ataca, pero puede ser el objetivo.'}</p>`}</div>${no.length ? `<details id="masarmas" ${S.abA ? 'open' : ''}><summary>${A.length === 1 && us[sc.at].n === 1 ? `Puede llevar también: ${esc([...new Set(no.map(w => raizA(w.arma)))].join(', '))}` : 'Otras armas que puede llevar'}</summary>${no.map(arma).join('')}</details>` : ''}
   <p class="nota">${notaAr(sc, P.W)}${fa.eqp ? ' El equipo lo propone la app: los datos no dicen qué lleva cada una.' : ''}${fa.sineq ? ` El archivo no dice qué arma lleva: ${esc(fa.sineq)}.` : ''}</p>${A.map(i => avN(F.get(us[i].f))).join('')}`,
   de: `${lids(1)}${prov(fb)}${B.map((i, k) => stats(F.get(us[i].f)) + (k ? `<p class="nota">${esc(nomF(us[i].f))} recibe las heridas el último; se usa la R de su escolta.</p>` : '') + filaU(us, i)).join('')}
   ${P.bl.g.some(g => g.SA && g.n) ? `<p class="nota">${P.bl.g.filter(g => g.SA && g.n).map(g => `${esc(g.nom)}: No hay dolor ${g.SA}+`).join('. ')}</p>` : ''}${q.medio ? '<p class="nota">Está bajo mitad de efectivos.</p>' : q.merm ? '<p class="nota">Está mermada.</p>' : ''}${P.bl.sigilo && md === 'd' ? '<p class="nota">Tiene Sigilo: siempre a cubierto.</p>' : ''}${B.map(i => avN(F.get(us[i].f), 1)).join('')}${enlF(fb)}`,

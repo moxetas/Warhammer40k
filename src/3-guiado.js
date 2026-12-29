@@ -21,7 +21,7 @@ const saDe = (us, i) => Math.min(...blanco(us, i).g.filter(g => g.n && saMg(g)).
 
 const usosDe = P => { const v = new Map(); for (const e of P.act) if (e.man) { const k = e.lado + '|' + e.nb, y = v.get(k), pm = e.libre ? 0 : e.x.pm || 0; if (y) y.pm = Math.max(y.pm, pm); else v.set(k, { n: e.nb, u: e.x.n, i: e.i, pm, est: !!e.x.pm, uso: !!e.x.uso, l: e.lado === 'at' ? 0 : 1 }); } return [...v.values()]; };
 function calcula() {
-  const T = S.tir, sc = { ...escena(), us: T.us }, P = plan(sc); T.ps = P.ps; guardaPq(T, sc); T.bl = { g: P.bl.g }; T.m = Motor.mesa(P.bl); T.m0 = Motor.copia(T.m);
+  const T = S.tir, sc = { ...escena(), us: T.us }, P = plan(sc); T.ps = P.ps; T.tm = sc.ctx.tir && Object.fromEntries(Object.entries(sc.ctx.tir).map(([i, r]) => [i, r.e])); guardaPq(T, sc); T.bl = { g: P.bl.g }; T.m = Motor.mesa(P.bl); T.m0 = Motor.copia(T.m);
   // Lo que se gasta al atacar. Una estratagema que hace varias cosas se paga una vez, y quien ya la tiene esta fase no la vuelve a pagar
   T.usos = usosDe(P); if (T.dif) T.sc = { modo: sc.modo, ctx: sc.ctx, man: sc.man, on: sc.on, nu: sc.nu, nAt: sc.nAt };
   // Tiradas de riesgo que quedan: cuántos dados y hasta qué número salen mal
