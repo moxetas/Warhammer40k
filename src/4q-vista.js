@@ -16,7 +16,7 @@ function vistaM(i, D, t = 0) {
 }
 const vistaH = l => { const a = l.filter(x => x.ve && !x.cob).length, c = l.filter(x => x.ve && x.cob).length, n = l.length - a - c; return l.length ? a + c ? `La ven ${[a && `<b class="vr">${a} sin cobertura</b>`, c && `<b class="va">${c} con cobertura</b>`].filter(Boolean).join(' y ')}.${n ? ` No la ${n > 1 ? 'ven' : 've'} ${n}.` : ''}` : '<b class="vv">No la ve ningún enemigo.</b>' : ''; };
 // El aviso va encima del mapa, para verlo mientras se arrastra
-const ponV = h => { const e = MES.el.querySelector('.mvis'); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; e.hidden = !h; } };
+const ponV = h => { const e = MES.el.querySelector('.mvis'); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; e.hidden = !h; } if (!MES.med) e.classList.remove('arr'); };
 // Las líneas de quien ve a la unidad elegida: roja, sin cobertura; amarilla a rayas, con cobertura
 function pintaV(c, i, D, px, t) {
   const l = vistaM(i, D, t); for (const x of l) if (x.li) { c.beginPath(); c.moveTo(...x.li[0]); c.lineTo(...x.li[1]); c.setLineDash(x.cob ? [6 * px, 5 * px] : []); c.lineWidth = 3.6 * px; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke(); c.lineWidth = 1.8 * px; c.strokeStyle = x.cob ? COLT.l : '#ff4b3e'; c.stroke(); c.setLineDash([]); }

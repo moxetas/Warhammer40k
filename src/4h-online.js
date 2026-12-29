@@ -73,8 +73,8 @@ function otraVez(i, m, y) { const us = S.bat.u; for (const z of escuadra(us, i))
 const permisoU = i => (S.bat.u[i].mk || []).includes(marca() + '|permiso');
 function petG(p) {
   const b = S.bat, yo = soyJ(b), A = b.j[p.de].nom, h = `<div class="ed"><p><b>${esc(p.tx)}</b></p></div>`, sal = '<div class="fila" style="margin-top:14px"><button id="salirB">Salir</button></div>'; S.gu = null; MES.ras = 0;
-  if (p.q.includes(yo)) return pintaG(`${banda('Te pide permiso', A)}<h2>¿Lo aceptas?</h2>${h}<p class="nota">${p.t === 'dd' ? 'Vale para todos desde que lo aceptéis.' : 'Lo ha escrito a mano: no ha salido de una tirada de la app. Si no estás de acuerdo, no cambia nada.'}</p><div class="ops dos">${opB('peS', '', 'Sí, vale')}${opB('peN', '', 'No')}</div>${sal}`, 1);
-  const q = nomsJ(b, p.q); pintaG(`${banda('Esperando a', q)}<h2>${p.de === yo ? 'Has pedido' : `${esc(A)} ha pedido`}</h2>${h}<p>Hasta que lo acepte${p.t === 'dd' && p.q.length > 1 ? 'n' : ''} no cuenta.</p>${parada(q)}${sal.replace('<div class="fila" style="margin-top:14px">', p.de === yo ? '$&<button data-g="peC">Quitar la petición</button>' : '$&')}`, 1);
+  if (p.q.includes(yo)) return pintaG(`${banda('Te pide permiso', A)}<h2>¿Lo aceptas?</h2>${h}${mapaE()}<p class="nota">${p.t === 'dd' ? 'Vale para todos desde que lo aceptéis.' : 'Lo ha escrito a mano: no ha salido de una tirada de la app. Si no estás de acuerdo, no cambia nada.'}</p><div class="ops dos">${opB('peS', '', 'Sí, vale')}${opB('peN', '', 'No')}</div>${sal}`, 1);
+  const q = nomsJ(b, p.q); pintaG(`${banda('Esperando a', q)}<h2>${p.de === yo ? 'Has pedido' : `${esc(A)} ha pedido`}</h2>${h}<p>Hasta que lo acepte${p.t === 'dd' && p.q.length > 1 ? 'n' : ''} no cuenta.</p>${mapaE()}${parada(q)}${sal.replace('<div class="fila" style="margin-top:14px">', p.de === yo ? '$&<button data-g="peC">Quitar la petición</button>' : '$&')}`, 1);
 }
 // Lo que uno se quiere sumar a mano: se junta aquí y se pide de una vez
 const phB = () => S.ph?.id === S.bat.id ? S.ph.l : {}, phN = k => phB()[k] || 0;

@@ -104,12 +104,12 @@ function bajaM(i, tr, R) { const [W, H] = tamM(S.bat), c = leeP(S.bat.u[tr].p)[0
 const MES = { z: 1, cx: 0, cy: 0, an: new Map(), fx: [], id: '', arr: null, pt: new Map() };
 const giroM = () => { const b = S.bat, j = soyJ(b); if (j < 0) return false; const z = zonaM(b, j); return (z.cy ?? z.y + z.h / 2) < tamM(b)[1] / 2 - 1; };
 function nodoM() {
-  if (MES.el) return MES.el; const el = MES.el = document.createElement('div'); el.className = 'mesa'; el.innerHTML = '<canvas aria-label="La mesa vista desde arriba"></canvas><p class="mrot" hidden></p><p id="vis" class="mvis" hidden></p><div class="mbot"><button data-g="mZ" data-v="1" aria-label="Acercar">+</button><button data-g="mZ" data-v="-1" aria-label="Alejar">−</button><button data-g="mZ" data-v="0" aria-label="Ver la mesa entera">⤢</button></div>'; const c = MES.c = el.firstChild;
+  if (MES.el) return MES.el; const el = MES.el = document.createElement('div'); el.className = 'mesa'; el.innerHTML = '<canvas aria-label="La mesa vista desde arriba"></canvas><p class="mrot" hidden></p><p id="vis" class="mvis" hidden></p><button class="mreg" data-g="mReg" aria-pressed="false">Medir</button><div class="mbot"><button data-g="mZ" data-v="1" aria-label="Acercar">+</button><button data-g="mZ" data-v="-1" aria-label="Alejar">−</button><button data-g="mZ" data-v="0" aria-label="Ver la mesa entera">⤢</button></div>'; const c = MES.c = el.firstChild;
   c.addEventListener('pointerdown', bajaPt); c.addEventListener('pointermove', muevePt); for (const e of ['pointerup', 'pointercancel']) c.addEventListener(e, subePt); c.addEventListener('wheel', e => { e.preventDefault(); zoomM(e.deltaY < 0 ? 1.15 : .87, e.offsetX, e.offsetY); }, { passive: false }); addEventListener('resize', () => el.isConnected && cuelgaM()); return el;
 }
 function cuelgaM() {
-  const q = $('#mesa'); if (!q || !S.bat?.me) return; const el = nodoM(); if (el.parentNode !== q) q.append(el); const [W, H] = tamM(S.bat), w = q.clientWidth, h = Math.round(Math.max(Math.min(w * H / W, innerHeight * .6), Math.min(innerHeight * (S.bat.tir ? .3 : .42), 460))), D = Math.min(3, devicePixelRatio || 1);
-  if (MES.id !== S.bat.id) { MES.id = S.bat.id; MES.an.clear(); MES.fx = []; MES.z = 1; MES.cx = W / 2; MES.cy = H / 2; MES.tiro = S.tir?.fin ? S.tir.id : ''; } MES.w = w; MES.h = h; MES.D = D; MES.g = giroM(); if (MES.c.width !== Math.round(w * D) || MES.c.height !== Math.round(h * D)) { MES.c.width = Math.round(w * D); MES.c.height = Math.round(h * D); MES.c.style.height = h + 'px'; }
+  const q = $('#mesa'); if (!q || !S.bat?.me) return; const el = nodoM(); if (el.parentNode !== q) q.append(el); const [W, H] = tamM(S.bat), w = q.clientWidth, h = Math.round(Math.max(Math.min(w * H / W, innerHeight * .6), Math.min(innerHeight * (S.bat.tir && !q.classList.contains('alta') ? .3 : .42), 460))), D = Math.min(3, devicePixelRatio || 1);
+  if (MES.id !== S.bat.id) { MES.id = S.bat.id; MES.med = null; botR(); MES.an.clear(); MES.fx = []; MES.z = 1; MES.cx = W / 2; MES.cy = H / 2; MES.tiro = S.tir?.fin ? S.tir.id : ''; } MES.w = w; MES.h = h; MES.D = D; MES.g = giroM(); if (MES.c.width !== Math.round(w * D) || MES.c.height !== Math.round(h * D)) { MES.c.width = Math.round(w * D); MES.c.height = Math.round(h * D); MES.c.style.height = h + 'px'; }
   const T = S.tir; if (T?.bat && T.fin && T.id !== MES.tiro) { MES.tiro = T.id; tirosM(T); } topeM(); pideM();
 }
 const esM = () => Math.min(MES.w / tamM(S.bat)[0], MES.h / tamM(S.bat)[1]) * MES.z;
@@ -139,7 +139,7 @@ function pintaMe2(ahora) {
     cir(q.x, q.y, r); c.fillStyle = '#a39a82'; c.fill(); c.fillStyle = col + '55'; c.fill(); c.lineWidth = Math.max(.1, 1.7 * px); c.strokeStyle = ap === 0 && esRival(b.u[sel]?.j ?? 0, m.j) ? '#77777799' : col; c.stroke(); if (mia || ap) { cir(q.x, q.y, r + 2.4 * px); c.lineWidth = 2 * px; c.strokeStyle = mia ? '#fff' : '#ffd23e'; c.stroke(); }
     c.save(); c.translate(q.x, q.y); c.rotate(q.a); const z = r * 2.42; c.drawImage(spriteM(f, tieneC(f, 'CHARACTER')), -z / 2, -z / 2, z, z); c.restore();
   }
-  if (sel != null && S.gu != null && !S.tir?.bat && !S.gx && (b.fase === 1 || desplM()) && enMesa(sel)) { if (pintaV(c, sel, A, px, ahora)) sigue = true; } else ponV('');
+  if (MES.med) pintaR(c, px, letra); else if (sel != null && S.gu != null && !S.tir?.bat && !S.gx && (b.fase === 1 || desplM()) && enMesa(sel)) { if (pintaV(c, sel, A, px, ahora)) sigue = true; } else ponV('');
   for (const [k, q] of MES.an) if (!vis.has(k)) { MES.an.delete(k); const u = b.u[+k.split('.')[0]]; if (u && u.tr < 0 && !u.res) MES.fx.push({ q: 'baja', a: [q.x, q.y], r: q.r, t: ahora + 700 + Math.random() * 500, d: 700 }); }
   if (MES.ras) { const q = b.u.filter(u => u.mi && u.p && vivas(u) && u.j !== soyJ(b)), T = q.map(u => u.mi.split('.').slice(0, 2).join('.')), ul = b.ord.indexOf(b.turno); for (const u of q) { const [a, z] = u.mi.split('|'), [r, t] = a.split('.').map(Number); if ((b.ronda - r) * b.ord.length + ul - b.ord.indexOf(t) >= b.ord.length) continue; const o = leeP(z), n = posM(u); if (!o.length) continue; const m = l => [l.reduce((s, p) => s + p[0], 0) / l.length, l.reduce((s, p) => s + p[1], 0) / l.length], A = m(o), B = m(n); if (Math.hypot(A[0] - B[0], A[1] - B[1]) < .3) continue; c.strokeStyle = '#fff'; c.lineWidth = 2.2 * px; c.setLineDash([5 * px, 4 * px]); c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.stroke(); c.setLineDash([]); cir(...A, 4 * px); c.fillStyle = '#fff'; c.fill(); } }
   // Heridas de cada unidad: al acercarse, todas; si no, solo la elegida
@@ -154,12 +154,14 @@ const puedoM = j => puedoG(j) || !S.bat.j[j].uid, desplM = () => !!S.bat?.me && 
 const cercaDe = (x, y, l) => { const s = esM(); let mj = null, md = 1e9; for (const m of l) { const d = Math.hypot(m.x - x, m.y - y) - m.r; if (d < md) { md = d; mj = m; } } return mj && md * s < 16 ? mj : null; };
 const cabeDe = i => { const u = S.bat.u[i]; return u.con >= 0 && vivas(S.bat.u[u.con]) ? u.con : i; };
 function bajaPt2(e) {
-  const q = donM(e); MES.pt.set(e.pointerId, q); try { MES.c.setPointerCapture(e.pointerId); } catch {} if (MES.pt.size === 2) { const [a, b] = [...MES.pt.values()]; MES.arr = null; MES.pin = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: MES.z, m: aMe((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; MES.toque = null; return pideM(); }
+  const q = donM(e); MES.pt.set(e.pointerId, q); try { MES.c.setPointerCapture(e.pointerId); } catch {} if (MES.pt.size === 2) { const [a, b] = [...MES.pt.values()]; MES.arr = null; if (MES.med) MES.med = {}; MES.pin = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: MES.z, m: aMe((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; MES.toque = null; return pideM(); }
+  if (MES.med) { MES.med = { a: puntaM(...aMe(...q)), q }; MES.toque = null; return pideM(); }
   MES.toque = { q, c: [MES.cx, MES.cy], m: false }; const i = S.gu, b = S.bat; if (i == null || !b.u[i] || !puedoM(b.u[i].j) || S.gx || S.tir?.bat || !(desplM() ? !b.j[b.u[i].j].dl : b.fase === 1 && b.u[i].j === b.turno)) return; const [x, y] = aMe(...q), ms = modsM(i), c = cercaDe(x, y, ms); if (!c) return; const li = limM(i); if (!li.L) { MES.toque.no = li.no; return; }
   MES.arr = { i, li, ini: [x, y], b0: ms, ms: ms.map(m => ({ ...m })), o: origM(i, li.k), solo: S.solo ? ms.indexOf(c) : -1, v: [0, 0] };
 }
 function muevePt2(e) {
   if (!MES.pt.has(e.pointerId)) return; const q = donM(e); MES.pt.set(e.pointerId, q); if (MES.pt.size === 2 && MES.pin) { const [a, b] = [...MES.pt.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; MES.z = Math.min(9, Math.max(1, MES.pin.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / (MES.pin.d || 1))); const n = aMe(mx, my); MES.cx += MES.pin.m[0] - n[0]; MES.cy += MES.pin.m[1] - n[1]; topeM(); return pideM(); }
+  if (MES.med?.q) { if (MES.med.b || Math.hypot(q[0] - MES.med.q[0], q[1] - MES.med.q[1]) > 7) { MES.med.b = puntaM(...aMe(...q)); pideM(); } return; }
   const T = MES.toque; if (!T) return; if (!T.m && Math.hypot(q[0] - T.q[0], q[1] - T.q[1]) < 7) return; T.m = true; const A = MES.arr;
   if (!A) { const s = esM(), g = MES.g ? 1 : -1; MES.cx = T.c[0] + g * (q[0] - T.q[0]) / s; MES.cy = T.c[1] + g * (q[1] - T.q[1]) / s; topeM(); return pideM(); }
   const [x, y] = aMe(...q); let v = [x - A.ini[0], y - A.ini[1]]; const cu = A.b0.map((_, i) => i).filter(i => A.solo < 0 || A.solo === i), L = A.li.L; for (let k = 0; k < 14; k++) for (const i of cu) { const a = A.b0[i].x + v[0] - A.o[i][0], b = A.b0[i].y + v[1] - A.o[i][1], d = Math.hypot(a, b); if (d > L) v = [v[0] - a * (1 - L / d), v[1] - b * (1 - L / d)]; }
@@ -167,7 +169,7 @@ function muevePt2(e) {
 }
 const rotM = (t, mal) => { const r = MES.el.querySelector('.mrot'); r.hidden = !t; r.textContent = t || ''; r.classList.toggle('mal', !!mal); };
 function subePt2(e) {
-  if (!MES.pt.delete(e.pointerId)) return; if (MES.pin) { if (!MES.pt.size) MES.pin = null; return; } const T = MES.toque, A = MES.arr; MES.toque = MES.arr = null; rotM(''); if (e.type === 'pointercancel') return pideM();
+  if (!MES.pt.delete(e.pointerId)) return; if (MES.pin) { if (!MES.pt.size) MES.pin = null; return; } if (MES.med) { MES.med.q = null; return pideM(); } const T = MES.toque, A = MES.arr; MES.toque = MES.arr = null; rotM(''); if (e.type === 'pointercancel') return pideM();
   if (A && T?.m) {
     let no = '', ult = ''; const cu = i => A.solo < 0 || A.solo === i, cabeL = ms => ms.every((m, i) => !cu(i) || Math.hypot(m.x - A.o[i][0], m.y - A.o[i][1]) <= A.li.L + .01);
     // Si donde la suelta no cabe, busca un hueco al lado
@@ -252,6 +254,7 @@ function pulsaMe(d, ve) {
   if (d.g === 'mEj') { if (!faltaU(S.bat).includes(soyJ(S.bat)) || ejPaso(soyJ(S.bat)).no) return; ponJ(soyJ(S.bat)); if (S.bat.me && !faltaU(S.bat).length) armaMis(S.bat); juntaD(); S.bat = limpiaB(S.bat); colocaPre(); S.gu = null; anotaLog(`${nomJ(S.yo)} trae ${S.bat.j[soyJ(S.bat)].fac}`); subirBat(); return ve(); } if (d.g === 'mVis') { vistoL(); MES.ras = 0; return ve(); }
   const k = d.g, v = d.v, b = S.bat, G = S.gp, us = b?.u, i = S.gu, sube = () => { subirBat(); persistir(); red(); };
   if (k === 'mNue') { pulsaG({ g: 'nueva' }); S.gp.me = 1; S.gp.t = 0; S.gp.m = 'azar'; return persistir(); } const verMp = () => { persistir(); red(); $('.mapv')?.scrollIntoView({ block: 'center' }); }; if (k === 'mTa') { G.w = +v; persistir(); return red(); } if (k === 'mTe') { G.t = +v; G.m = ''; return verMp(); } if (k === 'mMp') { G.m = v; return verMp(); } if (k === 'mDp') { G.dp = +v; persistir(); return red(); }
+  if (k === 'mReg') { MES.med = MES.med ? null : {}; MES.arr = null; botR(); return pideM(); }
   if (k === 'mZ') { if (+v) zoomM(+v > 0 ? 1.6 : .62); else { MES.z = 1; topeM(); pideM(); } return; } if (!b?.me) return; const t = turnoDe(), ids = i != null && us[i] ? escuadra(us, i) : [];
   if (k === 'mRe' || k === 'mTr') { const yo = soyJ(b), J = b.j[yo]; if (!J || b.u.length) return ve(); if (k === 'mRe') J.dl = 0; else if (faltaU(b).length) { if (J.cmd) J.pm--; J.un = []; J.dl = 0; } S.gu = null; subirBat(); return ve(); }
   if (k === 'mDes') { b.j[+v].dl = 1; S.gu = null; S.solo = false; anotaLog(`${b.j[+v].nom} ya ha desplegado`); if (juntaD()) S.bat = limpiaB(b); if (!desplM()) S.atJ = b.turno; subirBat(); return ve(); }
