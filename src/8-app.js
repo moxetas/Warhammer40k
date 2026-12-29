@@ -17,6 +17,7 @@ const sitio = {}, VUELVE = /^(inicio|ajustes|tropas|miniaturas|batalla|combate|f
 try { history.scrollRestoration = 'manual'; } catch {}
 const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
 function ir(mant) {
+  if (IAA) return;
   luego = false; const dentro = quienSoy(); document.body.classList.toggle('enmesa', dentro && aqui() === 'batalla' && !!S.bat?.me && !S.bat.fin); $('#nav').hidden = !dentro; if (!dentro) { ult = null; const puesto = ['nu-nom', 'g-cod'].map(i => [i, $('#' + i)?.value]); entraU(); for (const [i, v] of puesto) if (v && $('#' + i)) $('#' + i).value = v; pintaMenu('inicio'); return pintaCab(); }
   const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : h === 'misiones' ? 'reglas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
   if (ult && ult !== h) { sitio[ult] = scrollY; renE = ''; } abriendo = false;
@@ -109,7 +110,7 @@ document.addEventListener('click', async e => {
     case 'finbat': if (!seguro(t, 'Pulsa otra vez para terminar')) break; limpia(); b.fin = true; subirBat(); ir(); break;
     case 'seguir': b.fin = false; if (b.ani) { b.ani = 0; b.sigue = 1; } subirBat(); ir(); break;
     case 'nuevabat': case 'salirB': enviar(); limpia(); S.bat = null; S.bid = ''; S.sb = null; persistir(); dondeYo(); location.hash === '#batalla' ? ir() : location.hash = 'batalla'; scrollTo(0, 0); break;
-    case 'borraB': if (!seguro(t, 'Pulsa otra vez para borrarla')) break; { const id = S.bid; S.pend = false; limpia(); S.bat = null; S.bid = ''; await guardar('batallas', { id, borrado: true }); dondeYo(); ir(); } break;
+    case 'borraB': if (!seguro(t, 'Pulsa otra vez para borrarla')) break; { const id = S.bid; S.pend = false; limpia(); const ia = S.bat?.ia; S.bat = null; S.bid = ''; if (ia) guardaIA({}, id); else await guardar('batallas', { id, borrado: true }); dondeYo(); ir(); } break;
     case 'apunto': S.apunto = b.id; red(); break;
     case 'haz': { const f = facC(), m = S.ct || 1000, { h: q } = aconseja(f, m, !!S.cc && CAOS.includes(f)); if (q.l.length) await guardaL(q.e, `${f} ${mil(m)}`, 'Hecho por la app con tus miniaturas. Es un consejo: cámbialo a tu gusto.'); break; }
     case 'ap-no': ponAp(null); break;

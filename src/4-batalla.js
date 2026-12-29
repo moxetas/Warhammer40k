@@ -63,9 +63,9 @@ function miraFin(b) {
   if (b.du || !b.u.length || PREU) return; if (bandosV(b).size > 1) { b.sigue = 0; if (b.ani) { b.ani = 0; b.fin = false; } return; }
   if (soloUno(b)) { b.fin = true; b.ani = 1; anotaLog(`Se acaba la partida: ${b.j.filter((_, i) => !enPie(b, i)).map(j => j.nom).join(' y ')} sin miniaturas`); }
 }
-function subirBat() { if (!S.bat) return; miraFin(S.bat); S.pend = true; vistoL(); persistir(); clearTimeout(subT); subT = setTimeout(enviar, 220); }
+function subirBat(ia) { if (!S.bat) return; miraFin(S.bat); S.pend = true; if (!ia) vistoL(); persistir(); clearTimeout(subT); subT = setTimeout(enviar, 220); }
 function enviar() {
-  clearTimeout(subT); if (PREU) { subT = setTimeout(enviar, 0); return; } if (!S.pend || !S.bat || !alm || !listo.batallas) return; S.pend = false; const id = S.bat.id, r = alm.fija('batallas/' + id, S.bat, S.bat.t); S.bat.t = r.t; if (r.mez) { tomaBat(r.v, r.t); repinta(); } persistir();
+  clearTimeout(subT); if (S.bat?.ia && !PREU) { if (S.pend) { S.pend = false; S.bat.t = Date.now(); guardaIA(S.bat); persistir(); } return; } if (PREU) { subT = setTimeout(enviar, 0); return; } if (!S.pend || !S.bat || !alm || !listo.batallas) return; S.pend = false; const id = S.bat.id, r = alm.fija('batallas/' + id, S.bat, S.bat.t); S.bat.t = r.t; if (r.mez) { tomaBat(r.v, r.t); repinta(); } persistir();
   r.p?.catch(e => { if (S.bat?.id === id) S.pend = true; if (!enviar.dicho) { enviar.dicho = 1; aviso(e?.code === 'invalid_argument' ? 'Tu cuenta solo puede mirar: lo que cambies se queda en tu pantalla' : 'No se ha podido enviar la batalla. En este dispositivo sigue guardada'); } });
 }
 function tomaBat(d, t) {
@@ -78,8 +78,8 @@ function llegaBat() {
   const d = S.bid && nube.batallas[S.bid]; if (S.bid && d && !d.u) { S.bat = null; S.bid = ''; S.pend = false; if (S.tir?.bat) S.tir = null; return; }
   if (S.pend) return enviar(); if (d && (!S.bat || S.bat.id !== S.bid || d.t > S.bat.t)) tomaBat(d);
 }
-function entraBat(id) { enviar(); S.bid = id; S.bat = null; if (S.tir?.bat) S.tir = null; S.sb = null; const d = nube.batallas[id]; if (d?.u) tomaBat(d); if (location.hash === '#batalla') ir(); else location.hash = 'batalla'; dondeYo(); }
-const batsDe = fin => Object.entries(nube.batallas).filter(([, b]) => b.u && !!b.fin === fin).map(([id, b]) => limpiaB({ ...b, id })).sort((a, b) => b.t - a.t);
+function entraBat(id) { enviar(); S.bid = id; S.bat = null; if (S.tir?.bat) S.tir = null; S.sb = null; const d = todasB()[id]; if (d?.u) tomaBat(d); if (location.hash === '#batalla') ir(); else location.hash = 'batalla'; dondeYo(); }
+const batsDe = fin => Object.entries(todasB()).filter(([, b]) => b.u && !!b.fin === fin).map(([id, b]) => limpiaB({ ...b, id })).sort((a, b) => b.t - a.t);
 const batalla = () => { if (S.bat && soloUno(S.bat) && soyJ(S.bat) >= 0) subirBat(); return batalla2(); }, batalla2 = () => !S.bat ? S.todo ? salaB() : salaG() : S.bat.fin && (S.todo || !S.bat.ani || !S.tir?.bat) ? final() : !S.bat.du && !S.bat.u.length ? guerra() : S.todo && !S.bat.du && !S.bat.me || miro() ? enJuego() : guerra();
 const tarjetaB = b => { const t = b.j.map((j, i) => b.fin ? totalB(b, i) : j.pv), es = esperaA(b), pie = `<small>${es.length ? meToca(b) ? '<b class="tetoca">Te toca a ti</b>' : `Esperando a ${esc(nomsJ(b, es))}` : b.fin ? `Acabada${b.ini ? `, ${fecha(b.ini)}` : ''}` : `${b.du ? 'Combate' : `Ronda ${b.ronda}`}, turno de ${esc(b.j[b.turno].nom)}${b.du ? '' : `, ${FASES[b.fase].n.toLowerCase()}`}`}</small>`; return b.j.length > 2 ? `<button class="tb mas2" data-bt="${esc(b.id)}">${b.j.map((j, i) => `<span class="tbj">${ins(j)}<b>${esc(j.nom)}</b> <i>${t[i]}</i></span>`).join('')}${pie}</button>` : `<button class="tb" data-bt="${esc(b.id)}"><span class="tbj">${ins(b.j[0])}<b>${esc(b.j[0].nom)}</b></span><span class="tbp">${b.du ? '<i>vs</i>' : `${t[0]}<i>–</i>${t[1]}`}</span><span class="tbj">${ins(b.j[1])}<b>${esc(b.j[1].nom)}</b></span>${pie}</button>`; };
 const fecha = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });

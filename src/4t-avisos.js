@@ -22,7 +22,7 @@ function miraAv() {
 }
 // Te acaban de pasar el turno. ant: por dónde iba esta partida en este móvil, para no avisarte de lo que haces tú
 function miraTu(ant) {
-  if (!quienSoy()) return; const v = {}, L = batsDe(false).filter(b => soyJ(b) >= 0 && enLin(b)); let sale = null;
+  if (!quienSoy()) return; const v = {}, L = batsDe(false).filter(b => !b.ia && soyJ(b) >= 0 && enLin(b)); let sale = null;
   for (const b of L) { const k = claveV(b), y = S.turV?.[b.id]; v[b.id] = k; if (y && y !== k && ant !== b.id + ':' + k && b.turno === soyJ(b)) { if (meToca(b)) sale ||= b; else v[b.id] = y; } }
   if (JSON.stringify(v) !== JSON.stringify(S.turV || {})) { S.turV = v; persistir(); } if (sale) cartel(sale);
 }

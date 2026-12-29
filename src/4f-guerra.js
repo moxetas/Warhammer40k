@@ -8,7 +8,7 @@ const nums = (k, a, z) => `<div class="nums">${Array.from({ length: z - a + 1 },
 const banda = (s, n) => `<p class="quient"><small>${s}</small><b>${esc(n)}</b></p>`;
 
 // ---- Preparar: cuántos, quiénes, equipos, puntos, ejércitos, mesa y dados
-const pasosG = G => ['n', 'quien', ...(G.n > 2 ? ['modo'] : []), 'tam', 'dd', ...(misOK(G) ? ['mis'] : []), ...(G.me ? ['terr', 'ej' + Math.max(0, S.pre.j.indexOf(S.yo))] : [...Array.from({ length: G.n }, (_, i) => i).filter(i => S.pre.j[i] === S.yo || !U.has(S.pre.j[i])).map(i => 'ej' + i), 'mesa', 'dados'])];
+const pasosG = G => G.ia ? ['tam', ...(misOK(G) ? ['mis'] : []), 'terr', 'riv', 'ej0'] : ['n', 'quien', ...(G.n > 2 ? ['modo'] : []), 'tam', 'dd', ...(misOK(G) ? ['mis'] : []), ...(G.me ? ['terr', 'ej' + Math.max(0, S.pre.j.indexOf(S.yo))] : [...Array.from({ length: G.n }, (_, i) => i).filter(i => S.pre.j[i] === S.yo || !U.has(S.pre.j[i])).map(i => 'ej' + i), 'mesa', 'dados'])];
 // A quién le falta tirar para ver quién empieza: a todos una vez y, si empatan, otra a los empatados
 const faltaD = G => { const d = G.dado; for (let i = 0; i < G.n; i++) { const a = d[i] ||= []; if (!a.length) return i; } for (let i = 0; i < G.n; i++) if (d.some((x, k) => k !== i && k < G.n && x.length >= d[i].length && d[i].every((v, z) => v === x[z]))) return i; return -1; };
 function ordenG(G) {
@@ -28,9 +28,9 @@ function ejPaso(j) {
 function abreL(j, id) { const P = S.pre, o = E.get(id); if (!o) return; P.e[j] = id; P.sin[j] = []; P.cmd[j] = null; (P.ab ||= [])[j] = S.bat?.id || 'gp'; S.nv ||= {}; for (const k in S.nv) if (k.startsWith(P.j[j] + '#')) delete S.nv[k]; S.nv[claveC(j)] = { fac: o.faccion, L: { [o.faccion]: structuredClone(o) } }; S.mtA = S.mtC = S.mtK = ''; S.mtD = null; }
 function salaG() {
   const G = S.gp; if (!G) {
-    const l = batsDe(false), f = batsDe(true); return main.innerHTML = `<div class="cb"><h2>¿Qué queréis hacer?</h2>${l.length ? `<h3>Seguir una guerra</h3><div class="tbs">${l.map(tarjetaB).join('')}</div>` : ''}<div class="ops gra">${opB('mNue', '', 'Guerra en el móvil', 'Cada uno desde el suyo, en un campo de batalla visto desde arriba')}${opB('nueva', '', 'Guerra en vuestra mesa', 'Con vuestras miniaturas de verdad. La app os va diciendo qué hacer')}<button data-g="reto"><b>Combate online</b><small>Tu unidad contra la de un colega, cada uno desde su móvil</small></button><button data-g="suelto"><b>Combate suelto</b><small>Una unidad contra otra en este móvil: para entrenar o probar</small></button></div>${f.length ? `<details class="regla" style="margin-top:20px"><summary>Guerras acabadas: ${f.length}</summary><div class="tbs">${f.slice(0, 20).map(tarjetaB).join('')}</div></details>` : ''}<button class="enlb" data-g="todo" style="margin-top:18px">Prepararla todo en una pantalla</button></div>`;
+    const l = batsDe(false), f = batsDe(true); return main.innerHTML = `<div class="cb"><h2>¿Qué queréis hacer?</h2>${l.length ? `<h3>Seguir una guerra</h3><div class="tbs">${l.map(tarjetaB).join('')}</div>` : ''}<div class="ops gra">${opB('mNue', '', 'Guerra en el móvil', 'Cada uno desde el suyo, en un campo de batalla visto desde arriba')}${opB('iaN', '', 'Entrenar contra la máquina', 'Pruebas tus unidades tú solo y la app mueve al rival')}${opB('nueva', '', 'Guerra en vuestra mesa', 'Con vuestras miniaturas de verdad. La app os va diciendo qué hacer')}<button data-g="reto"><b>Combate online</b><small>Tu unidad contra la de un colega, cada uno desde su móvil</small></button><button data-g="suelto"><b>Combate suelto</b><small>Una unidad contra otra en este móvil: para entrenar o probar</small></button></div>${f.length ? `<details class="regla" style="margin-top:20px"><summary>Guerras acabadas: ${f.length}</summary><div class="tbs">${f.slice(0, 20).map(tarjetaB).join('')}</div></details>` : ''}<button class="enlb" data-g="todo" style="margin-top:18px">Prepararla todo en una pantalla</button></div>`;
   }
-  if (G.p === 'reto') return retoG(); const P = S.pre, l = pasosG(G); if (!l.includes(G.p)) G.p = 'n'; const i = l.indexOf(G.p), nom = k => nomJ(P.j[k]) || `Jugador ${k + 1}`, cab = t => `<p class="cbp">Preparar la guerra · Paso ${i + 1} de ${l.length}</p><div class="av" aria-hidden="true">${l.map((_, k) => `<i class="${k <= i ? 'ya' : ''}"></i>`).join('')}</div><h2>${t}</h2>`;
+  if (G.p === 'reto') return retoG(); const P = S.pre, l = pasosG(G); if (!l.includes(G.p)) G.p = l[0]; const i = l.indexOf(G.p), nom = k => nomJ(P.j[k]) || `Jugador ${k + 1}`, cab = t => `<p class="cbp">Preparar la guerra · Paso ${i + 1} de ${l.length}</p><div class="av" aria-hidden="true">${l.map((_, k) => `<i class="${k <= i ? 'ya' : ''}"></i>`).join('')}</div><h2>${t}</h2>`;
   const pinta = x => main.innerHTML = `<div class="cb">${x}</div>`;
   if (G.p === 'n') return pinta(cab('¿Cuántos jugadores sois?') + `<div class="nums gra">${[2, 3, 4, 5, 6].map(n => `<button data-g="n" data-v="${n}" aria-pressed="${G.n === n}">${n}</button>`).join('')}</div>${barraG('atras')}`);
   if (G.p === 'quien') {
@@ -42,6 +42,7 @@ function salaG() {
   if (G.p === 'dd') return pinta(cab('¿Con qué dados jugáis?') + `<p>Vale para toda la partida y para todos.${G.me ? ' Para cambiarlo luego hay que aceptarlo entre todos.' : ''}</p><div class="ops">${opsD(G.dd)}</div>${barraG('atras', 'sig', 'Siguiente', !G.dd)}`);
   if (/^ej/.test(G.p)) { const j = +G.p.slice(2), x = ejPaso(j); return pinta(cab(`${esc(nom(j))}, ¿con qué ejército vas?`) + `${G.me ? '' : ''}${x.h}${barraG('atras', 'sig', 'Siguiente', x.no).replace('<div class="cbn">', '$&' + x.pie).replace('data-g="sig"', G.me ? 'id="empieza"' : '$&').replace('>Siguiente<', G.me ? '>Al campo de batalla<' : '$&')}`); }
   if (G.p === 'terr') { pinta(terrG(cab('¿Qué mesa queréis?'), G) + barraG('atras', 'sig')); return pintaTe(); }
+  if (G.p === 'riv') return pinta(rivalG(cab('¿Contra quién entrenas?'), G) + barraG('atras', 'sig'));
   if (G.p === 'mis') return pinta(misPaso(cab('¿Cómo se puntúa?'), G) + barraG('atras', 'sig'));
   if (G.p === 'mesa') { const m = base.reglas.mision; return pinta(cab('Montad la mesa') + `${G.mis && misOK(G) ? '<p>Jugáis con las tarjetas de misión en una mesa de 44" × 60". Los mapas recomendados están en Reglas.</p>' : `<p>Misión: <b>${esc(m.n)}</b>.</p>`}<ol class="lisg">${(G.mis && misOK(G) ? ['Poned las zonas de terreno del mapa que elijáis.', 'Los objetivos son zonas de terreno enteras: la base de cada uno, las de expansión y las centrales.', 'Sortead quién ataca y quién defiende. Empieza a desplegar quien defiende, alternando unidades.'] : m.t.slice(0, 3)).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${barraG('atras', 'sig', 'Ya está montada')}`); }
   const q = faltaD(G), L = G.dado, ya = [...Array(G.n).keys()].filter(k => L[k]?.length).map(k => `<div class="arma"><div><b>${esc(nom(k))}</b></div><span class="qd">${L[k].join(' · ')}</span></div>`).join('');
@@ -75,14 +76,15 @@ const unisG = (l, k, nota) => `<div class="unis">${l.map(i => { const u = S.bat.
 const suyasG = j => S.bat.u.map((_, i) => i).filter(i => S.bat.u[i].j === j && cabeza(S.bat.u, i) && (!S.bat.me || enMesa(i)) && lista(F.get(S.bat.u[i].f)));
 const quienG = () => quienM(S.bat) >= 0 ? quienM(S.bat) : S.bat.fase === 4 ? S.bat.me ? tocaC() : okG().cj : S.bat.turno;
 
-function guerra() {
-  const b = S.bat, T = S.tir; pintado = clave(T);
+const guerra = () => { guerra2(); sigueIA(); };
+function guerra2() {
+  const b = S.bat, T = S.tir; pintado = clave(T); if (IAA === 1) return;
   if (T?.bat && T.dif) { if (!S.gx) { const l = nuevasL(); if (l.length && !T.fin && dueT(T) === soyJ(b)) return repasoG(l); } MES.ras = 0; return pintaG(ataqueL(T), 1); }
   if (T?.bat) return pintaG(T.ve ? hechoCb(T) : T.fin ? finCb(T) : tiraCb(T), 1);
   if (petA(b)) return petG(b.pet); if (PREU) return despliegaM(); if (!b.du && !b.u.length) {
     const yo = soyJ(b); if (b.me?.m === 'azar' && !faltaU(b).length) armaMis(b); if (faltaU(b).includes(yo)) return eligeM(); if (yo === (b.me ? b.turno : b.j.findIndex(j => U.has(j.uid))) && juntaD()) { S.bat = limpiaB(b); subirBat(); return guerra(); } if (!preV(b)) return eligeM(); if (sinPoner(b).includes(yo) && colocaPre()) subirBat(); return conPre(despliegaM);
   }
-  atrasT = []; if (enLin() && !S.gx) { const l = nuevasL(); if (l.length) return repasoG(l); MES.ras = 0; if (!meToca(b)) vistoL(); } const vol = '<div class="cbn"><button class="pri" data-g="ver" data-v="">Volver</button></div>';
+  atrasT = []; if (enLin() && !S.gx) { const l = nuevasL(); if (l.length) return repasoG(l); MES.ras = 0; if (!meToca(b) && !b.ia) vistoL(); } const vol = '<div class="cbn"><button class="pri" data-g="ver" data-v="">Volver</button></div>';
   if (S.gx === 'estado') return pintaG(`<h2>Heridas y puntos</h2><p class="nota">La app lo cuenta sola en cada ataque. Con − y + ${enLin() ? 'corriges lo tuyo' : 'lo corregís'} a mano, herida a herida.${enLin() ? ' Lo que te sumes lo tiene que aceptar el rival.' : ''}</p>${phH()}${estadoG(1)}<details class="regla"><summary>Lo que ha pasado</summary>${b.log.map(x => `<p>${esc(x)}</p>`).join('')}</details>${enLin() ? `<h3>Dados</h3><p>${DADOS[dadosB()][0]}. ${DADOS[dadosB()][1]}.</p><button data-g="peM">Pedir cambiarlos</button>` : ''}<div class="fila" style="margin-top:14px">${enLin() ? '' : '<button data-g="todo">Verlo todo en una pantalla</button>'}<button id="salirB">Salir</button><button id="finbat">Terminarla</button></div>${vol}`, 1);
   if (S.gx === 'mis' && b.mis) return pintaG(`${misionG()}${vol}`, 1);
   if (S.gx === 'usar') return pintaG(`<h2>Qué se puede usar ahora</h2>${b.ord.filter(j => !enLin() || puedoM(j)).map(panelHTML).join('')}${vol}`, 1);
@@ -142,7 +144,7 @@ const pulsaG = d => /^(mDes|mEj|mRe|mTr)$/.test(d.g) || S.bat && faltaU(S.bat).i
 function pulsaG2(d) {
   const k = d.g, v = d.v, G = S.gp, P = S.pre, b = S.bat, ve = () => { persistir(); red(); scrollTo(0, 0); };
   if (k === 'todo') { S.todo = !S.todo; S.gp = null; S.gx = ''; S.atJ = b?.turno ?? 0; return ve(); } if (k === 'suelto') { location.hash = 'combate'; return; }
-  if (/^pe[A-Z]/.test(k)) return pulsaPe(d); if (b && petA(b) && !/^m(Z|Vis)$/.test(k)) return red(); if (/^mt[A-Z]/.test(k)) return pulsaMt(d); if (/^m[A-Z]/.test(k)) return pulsaMe(d, ve); if (/^q[A-Z]/.test(k)) return pulsaMi(d, ve); if (k === 'reto') { S.gp = { p: 'reto', n: 2, dado: [] }; return ve(); } if (/^(reta|dun|dpasa|dmo|revan|otrau)$/.test(k)) return pulsaD(d, ve);
+  if (/^pe[A-Z]/.test(k)) return pulsaPe(d); if (b && petA(b) && !/^m(Z|Vis)$/.test(k)) return red(); if (/^mt[A-Z]/.test(k)) return pulsaMt(d); if (/^ia[A-Z]/.test(k)) return pulsaIA(d, ve); if (/^m[A-Z]/.test(k)) return pulsaMe(d, ve); if (/^q[A-Z]/.test(k)) return pulsaMi(d, ve); if (k === 'reto') { S.gp = { p: 'reto', n: 2, dado: [] }; return ve(); } if (/^(reta|dun|dpasa|dmo|revan|otrau)$/.test(k)) return pulsaD(d, ve);
   if (k === 'nueva') { S.gp = { p: 'n', n: 2, mis: 1, gi: 0, modo: 'ind', bd: [0, 1, 0, 1, 0, 1], dado: [] }; P.j = [S.yo]; P.e = []; P.sin = [[]]; P.cmd = []; P.ab = []; return ve(); }
   if (!b) {
     if (!G) return; const l = pasosG(G), i = l.indexOf(G.p), ir1 = () => { G.p = l[Math.min(l.length - 1, i + 1)]; ve(); };

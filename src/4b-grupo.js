@@ -13,14 +13,14 @@ function pintaCab() {
 }
 // Le dice al grupo quién usa este móvil y qué batalla mira
 function dondeYo() {
-  alm?.yo?.({ u: S.yo, b: S.bat && !S.bat.fin ? S.bid : '' });
+  alm?.yo?.({ u: S.yo, b: S.bat && !S.bat.fin && !S.bat.ia ? S.bid : '' });
   // En iPhone, el icono de la pantalla de inicio abre la dirección que se estaba viendo: lleva dentro el grupo y el nombre
   if (web?.iOS && !web.puesta && alm?.cod && S.yo) try { history.replaceState(history.state, '', `?g=${alm.cod}&yo=${encodeURIComponent(S.yo)}${location.hash}`); } catch {}
 }
 // Alguien ha empezado una batalla contigo, o te toca en una online. En esas, cada vez que te toca vuelve a avisar
 const claveL = b => enLin(b) ? [b.id, b.ronda, b.turno, b.fase, b.u.length ? 1 : 0, b.tir?.id || ''].join(':') : b.id;
 function llamada() {
-  const q = $('#llama'); if (!q) return; const b = quienSoy() && batsDe(false).find(b => soyJ(b) >= 0 && !(S.dichas || []).includes(claveL(b)) && (enLin(b) ? meToca(b) && !(b.id === S.bid && aqui() === 'batalla') : b.id !== S.bid && Red.hace(b.t) < 6 * 3600e3)); q.hidden = !b;
+  const q = $('#llama'); if (!q) return; const b = quienSoy() && batsDe(false).find(b => !b.ia && soyJ(b) >= 0 && !(S.dichas || []).includes(claveL(b)) && (enLin(b) ? meToca(b) && !(b.id === S.bid && aqui() === 'batalla') : b.id !== S.bid && Red.hace(b.t) < 6 * 3600e3)); q.hidden = !b;
   if (b) q.innerHTML = `<span>${esc(b.j.filter((_, i) => i !== soyJ(b)).map(j => j.nom).join(' y '))}${b.du && !b.u.length ? ' te reta a un combate' : enLin(b) ? ': te toca a ti' : ': tenéis una guerra en marcha'}.</span><button class="pri" data-bt="${esc(b.id)}">Entrar</button><button data-nobt="${esc(claveL(b))}">Ahora no</button>`;
 }
 

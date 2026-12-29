@@ -13,7 +13,7 @@ function esperaA(b) {
 const meToca = b => { const i = soyJ(b); return i >= 0 && esperaA(b).includes(i); };
 const nomsJ = (b, l) => l.map(i => b.j[i].nom).join(' y ');
 const avisaW = () => `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Te toca en ${S.bat.du ? 'el combate' : 'la guerra'} de ${NAPP}`)}">Avisar por WhatsApp</a>`;
-const parada = q => `<p>La partida se queda como está hasta que ${esc(q)} entre. Puedes cerrar la app: no se pierde nada.</p><div class="fila avs">${avisaB()}${avisaW()}</div><p class="nota" id="avx" aria-live="polite">${avisoT()}</p>`;
+const parada = q => S.bat.ia ? `<p>Verás en la mesa lo que va haciendo.</p><button data-g="iaV" aria-pressed="${!!S.iaR}">${S.iaR ? 'Más despacio' : 'Más deprisa'}</button>` : `<p>La partida se queda como está hasta que ${esc(q)} entre. Puedes cerrar la app: no se pierde nada.</p><div class="fila avs">${avisaB()}${avisaW()}</div><p class="nota" id="avx" aria-live="polite">${avisoT()}</p>`;
 
 // ---- El ataque en dos partes
 // Lo que gasta y sufre quien ataca se apunta en cuanto acaba de tirar
@@ -92,8 +92,8 @@ function ponJ(i) {
   J.un = l.map(x => nueva(i, x.f, x.n, { k: x.k, arm: x.arm || null, ops: x.ops || null, mej: x.mejora?.n || '', con: x.con ? l.findIndex(y => y.k === x.con) : -1, sg: e.sg === x.k })); ponMi(b, i);
 }
 function empiezaM() {
-  const P = S.pre, G = S.gp, n = G.n; if (G.me) { G.dado = []; for (let q; (q = faltaD(G)) >= 0;) G.dado[q].push(D6()); } const ord = ordenG(G), pri = ord[0], js = P.j.slice(0, n);
-  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), me: G.me ? meG(G) : null, dd: G.dd || (G.me ? 1 : 0), mis: G.mis && misOK(G) && (!G.me || mapOK(G) && G.m) ? 1 : 0, gi: giroG(G), j: js.map((id, i) => ({ nom: nomJ(id), uid: id, bd: n > 2 && G.modo === 'eq' ? G.bd[i] : i, pm: 1 + (n > 2 && i === pri ? 1 : 0) })), tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, log: [], u: [] });
+  const P = S.pre, G = S.gp, n = G.n; if (G.ia) ejIA(G); if (G.me) { G.dado = []; for (let q; (q = faltaD(G)) >= 0;) G.dado[q].push(D6()); } const ord = ordenG(G), pri = ord[0], js = P.j.slice(0, n);
+  enviar(); S.bid = Date.now().toString(36) + Math.floor(RND() * 1e6).toString(36); S.bat = limpiaB({ id: S.bid, ini: Date.now(), me: G.me ? meG(G) : null, ia: G.ia, dd: G.dd || (G.me ? 1 : 0), mis: G.mis && misOK(G) && (!G.me || mapOK(G) && G.m) ? 1 : 0, gi: giroG(G), j: js.map((id, i) => ({ nom: nomJ(id), uid: id, bd: n > 2 && G.modo === 'eq' ? G.bd[i] : i, pm: 1 + (n > 2 && i === pri ? 1 : 0) })), tam: +P.tam, ronda: 1, turno: pri, pri, ord, gv: { m: '', l: [], cj: pri }, log: [], u: [] });
   js.forEach((id, i) => { if (id === S.yo || !U.has(id)) ponJ(i); }); const b = S.bat; if (b.me?.m === 'azar') { const d = b.j[js.indexOf(S.yo)].mi?.d ?? 0, l = MAPS.m.filter(m => m.f.includes(d)); b.me.m = l[Math.floor(RND() * l.length)].id; } juntaD(); S.bat = limpiaB(b); colocaPre(); S.apunto = G.me ? '' : S.bid; S.gp = null; S.tir = null; S.cbp = 0; S.gx = ''; S.gu = null; S.atJ = pri; S.sb = null; limpia(); anotaLog(`Dados para empezar: ${js.map((id, i) => `${nomJ(id)} ${G.dado[i].join(' y ')}`).join(', ')}. Empieza ${nomJ(js[pri])}`); subirBat(); enviar(); dondeYo(); ir(); scrollTo(0, 0);
 }
 function eligeM() {
@@ -102,8 +102,8 @@ function eligeM() {
 }
 
 // ---- Lo que ha pasado mientras no estabas
-const vistoL = () => { if (enLin() && S.bat.log[0]) { S.vl = Object.fromEntries([...Object.entries(S.vl || {}).filter(([k]) => k !== S.bat.id).slice(-20), [S.bat.id, S.bat.log[0]]]); } };
+const vistoL = () => { if (!IAA && enLin() && S.bat.log[0]) { S.vl = Object.fromEntries([...Object.entries(S.vl || {}).filter(([k]) => k !== S.bat.id).slice(-20), [S.bat.id, S.bat.log[0]]]); } };
 function nuevasL() { const b = S.bat, v = S.vl?.[b.id]; if (!v || !meToca(b) || b.me && b.j.some(j => !j.dl)) return []; const i = b.log.indexOf(v); return b.log.slice(0, i < 0 ? 15 : i).filter(x => !/ya ha desplegado$| trae /.test(x)); }
-function repasoG(l) { const b = S.bat, T = b.tir, q = [...l].reverse().map(x => `<p>${esc(x.replace(/^Ronda \d+\. /, ''))}</p>`).join(''); MES.ras = 1; const h = `<h2>Mientras no estabas</h2>${b.me ? '<p class="nota">Las líneas son lo que se ha movido.</p>' : ''}<section class="ed">${q}</section><div class="cbn"><button class="pri" data-g="mVis">Vale, me toca</button></div>`; b.me && b.u.length ? pintaMP(h, '', 0) : pintaG(h, 1); }
+function repasoG(l) { const b = S.bat, T = b.tir, q = [...l].reverse().map(x => `<p>${esc(x.replace(/^Ronda \d+\. /, ''))}</p>`).join(''); MES.ras = 1; const h = `<h2>${b.ia ? 'Lo que ha pasado' : 'Mientras no estabas'}</h2>${b.me ? '<p class="nota">Las líneas son lo que se ha movido.</p>' : ''}<section class="ed">${q}</section><div class="cbn"><button class="pri" data-g="mVis">Vale, me toca</button></div>`; b.me && b.u.length ? pintaMP(h, '', 0) : pintaG(h, 1); }
 // Al acabar de mover queda dicho qué se ha movido y cuánto
 function dichoMov() { const b = S.bat, k = turnoDe() + '.1', l = suyasG(b.turno).map(i => { const o = origM(i, k); if (!o.movida) return ''; const d = Math.max(...modsM(i).map((m, z) => Math.hypot(m.x - o[z][0], m.y - o[z][1]))); return d > .05 ? `${nomEsc(b.u, i)} ${b.u[i].lleg === turnoDe() ? '(de reserva)' : pulg(d)}` : ''; }).filter(Boolean); if (l.length) anotaLog(`${b.j[b.turno].nom} mueve: ${l.join(', ')}`); }
