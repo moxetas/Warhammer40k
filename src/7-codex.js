@@ -51,7 +51,7 @@ async function abreCx(d) {
 }
 const pagsT = l => l.map(([a, z]) => a === z ? a : `${a}–${z}`).join(' y ');
 // Portada: buscador, lo que hay en la batalla y los códices por familia
-function codex() { conDatos(['codex'], () => { main.innerHTML = `${vuelta()}<h2>Códex</h2><label>Buscar en todos<input id="cxq" value="${esc(S.cxq)}" placeholder="Una unidad o una regla: Boyz, Rhino, Melta…" autocomplete="off"></label><div id="cxl"></div>`; listaCx(); }); }
+function codex() { conDatos(['codex'], () => { main.innerHTML = `${vuelta()}<h2>Códex</h2><label>Buscar en todos<input id="cxq" value="${esc(S.cxq)}" placeholder="Una unidad o una regla: Boyz, Rhino, Melta…" autocomplete="off"></label><a class="btn" href="#oficiales">Documentos oficiales</a><div id="cxl"></div>`; listaCx(); }); }
 function listaCx() {
   const C = cx.codex, q = norm(S.cxq), el = $('#cxl');
   if (!q) {
@@ -73,7 +73,7 @@ function libro(id) {
     const k = C.libros.findIndex(b => b.id === id), b = C.libros[k]; if (!b) return main.innerHTML = '<p>Ese códex no existe.</p><a href="#codex">Ver todos</a>';
     conDatos(['codex', 'codex/' + b.lib], () => {
       if (S.cxi !== id) { S.cxi = id; S.cxf = ''; } const n = C.u.filter(r => r[0] === k).length;
-      main.innerHTML = `${vuelta()}<a class="btn volver" href="#codex">Todos los códex</a><h2>${esc(b.fac)}</h2><p class="nota">${b.fac === MAR ? 'Unidades comunes a todos los capítulos. ' : ''}${uno(n, 'unidad', 'unidades')} del PDF «${esc(C.pdf.find(p => p.id === b.pdf).n)}», ${b.pag.length > 1 || b.pag[0][0] < b.pag[0][1] ? 'páginas' : 'página'} ${pagsT(b.pag)}. </p><div class="fila" style="margin:10px 0 14px"><a class="btn" href="#pagina-${esc(b.pdf)}-${b.pag[0][0]}">Ver las páginas</a>${CAPITULOS.includes(b.fac) ? '<a class="btn" href="#codex-marines-comunes">Unidades comunes</a>' : ''}${facDe(b.fac)?.regla.length ? `<button data-est="${esc(facDe(b.fac).id)}">Su regla, destacamentos y estratagemas</button>` : ''}</div><label>Buscar en este códex<input id="cxf" value="${esc(S.cxf)}" autocomplete="off"></label><div id="cxl"></div>`; listaLibro();
+      main.innerHTML = `${vuelta()}<a class="btn volver" href="#codex">Todos los códex</a><h2>${esc(b.fac)}</h2><p class="nota">${b.fac === MAR ? 'Unidades comunes a todos los capítulos. ' : ''}${uno(n, 'unidad', 'unidades')} del PDF «${esc(C.pdf.find(p => p.id === b.pdf).n)}», ${b.pag.length > 1 || b.pag[0][0] < b.pag[0][1] ? 'páginas' : 'página'} ${pagsT(b.pag)}. </p><div class="fila" style="margin:10px 0 14px"><a class="btn" href="#pagina-${esc(b.pdf)}-${b.pag[0][0]}">Ver las páginas</a>${CAPITULOS.includes(b.fac) ? '<a class="btn" href="#codex-marines-comunes">Unidades comunes</a>' : ''}${facDe(b.fac)?.regla.length ? `<button data-est="${esc(facDe(b.fac).id)}">Su regla, destacamentos y estratagemas</button>` : ''}</div><label>Buscar en este códex<input id="cxf" value="${esc(S.cxf)}" autocomplete="off"></label><div id="packof"></div><div id="cxl"></div>`; listaLibro(); packOf(b.fac);
     });
   });
 }

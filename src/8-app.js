@@ -11,7 +11,7 @@ function estrategia() {
 }
 
 // ---- Navegación
-const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, ajustes, 'mi-faccion': miFaccion, tropas, miniaturas, batalla, combate, posibilidades, fichas, codex, ejercitos, estrategia, misiones, reglas: guia, 'nueva-ficha': () => editor('') };
+const RES = [['jugador-', jugador, 'inicio'], ['ficha-', ficha, 'fichas'], ['editar-', editor, 'fichas'], ['ejercito-', ejercito, 'ejercitos'], ['codex-', libro, 'codex'], ['unidad-', unidad, 'codex'], ['pagina-', pagina, 'codex'], ['regla-', capitulo, 'reglas']], VIS = { inicio, aspecto, ajustes, 'mi-faccion': miFaccion, tropas, miniaturas, batalla, combate, posibilidades, fichas, codex, oficiales, ejercitos, estrategia, misiones, reglas: guia, 'nueva-ficha': () => editor('') };
 // Al volver a una lista o a la batalla se queda donde estaba. espera: el sitio al que ir cuando lleguen los datos que faltan
 const sitio = {}, VUELVE = /^(inicio|ajustes|tropas|miniaturas|batalla|combate|fichas|codex|ejercito|reglas|misiones)/; let ult = null, espera = null;
 try { history.scrollRestoration = 'manual'; } catch {}
@@ -19,7 +19,7 @@ const huella = el => !el || !main.contains(el) ? '' : el.id ? '#' + CSS.escape(e
 function ir(mant) {
   if (IAA) return;
   luego = false; const dentro = quienSoy(); document.body.classList.toggle('enmesa', dentro && aqui() === 'batalla' && !!S.bat?.me && !S.bat.fin); $('#nav').hidden = !dentro; if (!dentro) { ult = null; const puesto = ['nu-nom', 'g-cod'].map(i => [i, $('#' + i)?.value]); entraU(); for (const [i, v] of puesto) if (v && $('#' + i)) $('#' + i).value = v; pintaMenu('inicio'); return pintaCab(); }
-  const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'nueva-ficha' ? 'fichas' : h === 'misiones' ? 'reglas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
+  const h = aqui(), r = RES.find(([p]) => h.startsWith(p)), tab = r ? r[2] : h === 'oficiales' ? 'codex' : h === 'nueva-ficha' ? 'fichas' : h === 'misiones' ? 'reglas' : VIS[h] ? h : 'inicio', igual = mant === true && ult === h, y = igual ? espera ?? scrollY : ult !== h && VUELVE.test(h) && sitio[h] || 0, foco = igual ? huella(document.activeElement) : '';
   if (ult && ult !== h) { sitio[ult] = scrollY; renE = ''; } abriendo = false;
   // Desde la lista se entra siempre por arriba
   if (h === 'codex' || h === 'ejercitos') for (const k in sitio) if (k.startsWith(h === 'codex' ? 'codex-' : 'ejercito-')) delete sitio[k];

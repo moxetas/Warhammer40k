@@ -1,5 +1,5 @@
 // ---- Girar en la mesa: u.an, hacia dónde mira la unidad (grados, 0 arriba de la mesa; -1, sin decidir). Se tira del círculo ↻ que sale junto a la unidad elegida o de los botones.
-// Girar no gasta movimiento (03.01), pero quien gira ya no cuenta como quieta (09.04): u.gir = 'turno|cómo miraba'. Las peanas son redondas, así que el giro no cambia lo que se ve ni a qué distancia
+// Girar no gasta movimiento (03.01), pero quien gira ya no cuenta como quieta (09.04), aunque las armas Pesadas solo miran si se ha movido más de 3" (24.16): u.gir = 'turno|cómo miraba'. Las peanas son redondas, así que el giro no cambia lo que se ve ni a qué distancia
 const GRA = Math.PI / 180, nor360 = a => (Math.round(a) % 360 + 360) % 360, haGirado = i => escuadra(S.bat.u, i).some(k => S.bat.u[k].gir.startsWith(turnoDe() + '|'));
 // Hacia dónde mira ahora: lo guardado o, si no, lo que se está pintando
 const anDe = i => { const b = S.bat, u = b.u[i]; if (u.an >= 0) return u.an; const q = MES.an.get(i + '.0'); if (q) return nor360(q.a / GRA); const z = zonaM(b, u.j), [W, H] = tamM(b); return nor360(Math.atan2(H / 2 - (z.cy ?? z.y + z.h / 2), W / 2 - (z.cx ?? z.x + z.w / 2)) / GRA + 90); };
@@ -31,4 +31,4 @@ function giraM(i, g, solo, a0 = anDe(i)) {
 function sueltaG() { const A = MES.arr, G = A.giro; MES.arr = null; MES.toque = null; rotM(''); giraM(A.i, G.an - G.a0, G.solo, G.a0); persistir(); red(); }
 // Al mover, mira hacia donde va; al desplegar se queda como estaba
 function miraA(i, antes, ms) { if (desplM() || antes.length !== ms.length || !ms.length) return; const [x, y] = cenM(antes), [X, Y] = cenM(ms); if (Math.hypot(X - x, Y - y) > .4) { const an = nor360(Math.atan2(Y - y, X - x) / GRA + 90); for (const z of escuadra(S.bat.u, i)) S.bat.u[z].an = an; } }
-const giraH = i => puedeG(i) ? `<button data-g="mGi" data-v="-45" aria-label="Girar a la izquierda">↺ Girar</button><button data-g="mGi" data-v="45" aria-label="Girar a la derecha">Girar ↻</button>` : '', giraN = i => !desplM() && haGirado(i) ? '<p class="nota">Girar no gasta movimiento, pero este turno ya no cuenta como quieta.</p>' : '';
+const giraH = i => puedeG(i) ? `<button data-g="mGi" data-v="-45" aria-label="Girar a la izquierda">↺ Girar</button><button data-g="mGi" data-v="45" aria-label="Girar a la derecha">Girar ↻</button>` : '', giraN = i => !desplM() && haGirado(i) ? '<p class="nota">Girar no gasta movimiento, pero este turno ya no cuenta como quieta. Las armas Pesadas conservan su +1.</p>' : '';
