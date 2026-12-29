@@ -163,8 +163,9 @@ async function arrancar(d) {
   for (const col of cols) alm.oye(col, (l, cache) => {
     if (!cache) { listo[col] = true; if (cols.every(k => listo[k])) clearTimeout(tarda); } const a = nube[col], igual = Object.keys(l).length === Object.keys(a).length && Object.keys(l).every(k => T(l[k]) === T(a[k])); if (igual && col !== 'batallas') return; nube[col] = l;
     if (col !== 'batallas') { mezclar(); return repinta(); }
-    const t = S.bat?.t, id = S.bat?.id; llegaBat(); llamada(); if (S.bat?.t !== t || S.bat?.id !== id || !igual && (aqui() === 'inicio' || aqui() === 'batalla' && !S.bat)) repinta();
+    const t = S.bat?.t, id = S.bat?.id, an = antB(); llegaBat(); llamada(); miraAv(); miraTu(an); if (S.bat?.t !== t || S.bat?.id !== id || !igual && (aqui() === 'inicio' || aqui() === 'batalla' && !S.bat)) repinta();
   }, () => { clearTimeout(tarda); aviso('No se han podido leer los datos guardados'); });
+  if (alm.red) alm.oye('avisos', l => { avD = l; miraAv(); });
   deAntes(); dondeYo(); traeMio(); if (!c?.use) ir();
 }
 // La base de datos de la página en claude.ai, con las mismas órdenes que la red del grupo

@@ -13,7 +13,7 @@ function esperaA(b) {
 const meToca = b => { const i = soyJ(b); return i >= 0 && esperaA(b).includes(i); };
 const nomsJ = (b, l) => l.map(i => b.j[i].nom).join(' y ');
 const avisaW = () => `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Te toca en ${S.bat.du ? 'el combate' : 'la guerra'} de ${NAPP}`)}">Avisar por WhatsApp</a>`;
-const parada = q => `<p>La partida se queda como está hasta que ${esc(q)} entre. Puedes cerrar la app: no se pierde nada.</p>${avisaW()}`;
+const parada = q => `<p>La partida se queda como está hasta que ${esc(q)} entre. Puedes cerrar la app: no se pierde nada.</p><div class="fila avs">${avisaB()}${avisaW()}</div><p class="nota" id="avx" aria-live="polite">${avisoT()}</p>`;
 
 // ---- El ataque en dos partes
 // Lo que gasta y sufre quien ataca se apunta en cuanto acaba de tirar
