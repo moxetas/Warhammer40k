@@ -12,7 +12,7 @@ const mueveU = i => Math.min(...escuadra(S.bat.u, i).map(k => Mde(S.bat.u[k])));
 // Las armas de disparo que lleva la unidad, una vez cada una
 const armasD = i => { const m = new Map(); for (const k of escuadra(S.bat.u, i)) { const f = F.get(S.bat.u[k].f), n = cuenta(f, S.bat.u[k], 'd'); f.ataques.forEach((a, w) => { if (a.tipo === 'd' && n[w] && +a.alc) m.set(a.n + a.alc, a); }); } return [...m.values()].sort((a, b) => a.alc - b.alc); };
 function medH() {
-  const M = MES.med, q = mideM(); if (!q) return M ? 'Arrastra el dedo de una unidad a otra, o a un sitio vacío.' : ''; const n = i => esc(nomF(S.bat.u[i].f)), D = `<b class="md">${pulg(q.d)}</b>`;
+  const M = MES.med, q = mideM(); if (!q) return M ? 'Arrastra el dedo de una unidad a otra, o a un sitio vacío.' : ''; const n = i => esc(nomU(S.bat.u, i)), D = `<b class="md">${pulg(q.d)}</b>`;
   if (!q.dos) { if (q.ua == null || q.ub != null) return D; const v = mueveU(q.ua); return `${D} ${n(q.ua)} mueve ${v}": <b class="${q.d <= v + .001 ? 'vv' : 'vr'}">${q.d <= v + .001 ? 'llega' : `le faltan ${pulg(q.d - v)}`}</b>`; }
   const h = `${D} ${n(q.ua)} ➜ ${n(q.ub)}`; if (!esRival(S.bat.u[q.ua].j, S.bat.u[q.ub].j)) return h; const v = mueveU(q.ua), l = armasD(q.ua), ve = infoM(q.ua, q.ub);
   return `${h}${ve.ve ? ve.cob ? '<br><span class="va">Lo ve, con cobertura</span>' : '' : '<br><span class="vr">Desde aquí no lo ve</span>'}${l.length ? l.map(a => { const f = q.d - a.alc; return `<br>${esc(a.n)} ${a.alc}": <b class="${f <= .001 ? 'vv' : f <= v ? 'va' : 'vr'}">${f <= .001 ? 'llega' : `acércate ${pulg(f)}`}</b>`; }).join('') + (l.some(a => q.d > +a.alc) ? `<br><small>Mueve ${v}"</small>` : '') : '<br>No lleva armas de disparo'}`;

@@ -14,7 +14,9 @@ const vivas = u => u ? u.g.reduce((s, g) => s + g.v, 0) : 0, Hde = u => (F.get(u
 const queda = u => u.n === 1 ? vivas(u) ? u.g[0].h || Hde(u) : 0 : vivas(u);
 const escuadra = (us, i) => [i, ...us.map((u, k) => k).filter(k => k !== i && us[k].con === i && vivas(us[k]) && lista(F.get(us[k].f)))];
 const cabeza = (us, i) => vivas(us[i]) > 0 && !(us[i].con >= 0 && vivas(us[us[i].con]) > 0);
-const nomEsc = (us, i) => escuadra(us, i).map(k => nomF(us[k].f)).join(' + ');
+// Con dos o más unidades iguales en el mismo ejército, cada una lleva su número: Rhino 1, Rhino 2. Va por el orden de la lista y no cambia aunque caiga alguna
+const numU = (us, i) => { const u = us[i], l = us.filter(x => x.f === u.f && x.j === u.j); return l.length > 1 ? l.indexOf(u) + 1 : 0; }, nomU = (us, i) => nomF(us[i].f) + (numU(us, i) ? ' ' + numU(us, i) : '');
+const nomEsc = (us, i) => escuadra(us, i).map(k => nomU(us, k)).join(' + ');
 // Mermada = por debajo de lo que empezó; a mitad o menos chequea acobardamiento; medio = bajo mitad
 function merma(us, i) {
   const l = us.filter((u, k) => k === i || u.con === i), n = l.reduce((s, u) => s + u.n, 0), v = l.reduce((s, u) => s + vivas(u), 0);

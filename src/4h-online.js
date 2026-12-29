@@ -78,7 +78,7 @@ function petG(p) {
 }
 // Lo que uno se quiere sumar a mano: se junta aquí y se pide de una vez
 const phB = () => S.ph?.id === S.bat.id ? S.ph.l : {}, phN = k => phB()[k] || 0;
-const phTx = l => `Corregir: ${l.map(([k, n]) => { const [c, i] = k.split('.'); return c === 'h' ? `${uno(n, 'herida', 'heridas')} más a ${nomF(S.bat.u[i].f)}` : `${n} ${c === 'pv' ? n > 1 ? 'puntos' : 'punto' : 'PM'} más`; }).join(', ')}`;
+const phTx = l => `Corregir: ${l.map(([k, n]) => { const [c, i] = k.split('.'); return c === 'h' ? `${uno(n, 'herida', 'heridas')} más a ${nomU(S.bat.u, i)}` : `${n} ${c === 'pv' ? n > 1 ? 'puntos' : 'punto' : 'PM'} más`; }).join(', ')}`;
 const phH = () => { const l = Object.entries(phB()); return enLin() && l.length ? `<div class="ed ph"><p>${esc(phTx(l))}</p><div class="fila"><button class="pri" data-g="peP">Pedírselo al rival</button><button data-g="peQ">Quitar</button></div></div>` : ''; };
 // Sumarse algo se pide; quitárselo, no. Devuelve true si el cambio ya queda resuelto aquí
 function phPon(k, d) { if (!enLin()) return false; const n = phN(k); if (d < 0 && !n) return false; const l = { ...phB(), [k]: Math.max(0, n + d) }; if (!l[k]) delete l[k]; S.ph = { id: S.bat.id, l }; persistir(); red(); return true; }
