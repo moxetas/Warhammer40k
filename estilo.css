@@ -164,3 +164,4 @@ mark{background:none;color:var(--lat);font-weight:600}.hall{border-top:1px solid
 .vr{color:#ff7a6e}.va{color:#ffd21f}.vv{color:#4fe08c}.fmv{margin:8px 0 0}
 .mesa .mreg{position:absolute;right:6px;top:6px;min-height:40px;padding:0 14px;font-size:16px;background:rgba(12,12,14,.8);color:#fff}.mesa .mreg[aria-pressed=true]{background:#fff;color:#111}.mvis .md{font-size:20px}.mvis small{color:#d9d2c6}.mrot{z-index:1}
 .mesa .mvis.arr{bottom:auto;top:6px}
+.vct{display:block;width:100%;margin:0 0 10px}

@@ -99,7 +99,7 @@ const Motor = (() => {
     if (e.paso < 3) { const y = tirada(e.imp, p.necW, p.critW, p.rrW, r); Object.assign(e, trasHerir(p, e.solas, y.ok, y.cr)); if (t) t.heridas += e.her + e.mort; }
     if (e.paso < 5) {
       let l = e.dad; i = toca(m, o);
-      if (!l && i >= 0) { l = []; if (e.paso < 4) for (let j = 0; j < e.her; j++) l.push(d6(r)); else { const s = Math.min(p.gs[i].sv, 7) - 1; for (let j = 0; j < e.her; j++) l.push(j < e.pasan ? 1 + Math.floor(r() * s) : s + 1 + Math.floor(r() * Math.max(0, 6 - s))); } l.sort((a, b) => a - b); }
+      if (!l && i >= 0) { l = []; if (e.paso < 4) for (let j = 0; j < (e.sigue?.n || e.her); j++) l.push(d6(r)); else { const s = Math.min(p.gs[i].sv, 7) - 1; for (let j = 0; j < e.her; j++) l.push(j < e.pasan ? 1 + Math.floor(r() * s) : s + 1 + Math.floor(r() * Math.max(0, 6 - s))); } l.sort((a, b) => a - b); if (e.paso < 4 && l.length > e.her) l = l.slice(-e.her || l.length); }
       for (const v of l || []) { i = toca(m, o); if (i < 0) break; if (salva(p, i, v)) continue; if (t) t.sinSalvar++; quita(m, i, golpe(p, i, r)); }
     }
     for (let j = 0; j < (e.mort || 0); j++) { i = toca(m, o); if (i < 0) break; if (t) t.sinSalvar++; quita(m, i, golpe(p, i, r, null, null, 1)); }
