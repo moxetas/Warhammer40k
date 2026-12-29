@@ -54,7 +54,9 @@ function ctxM(at, de) {
   Object.assign(S.ctx, { obj: n.obj, objA: n.objA, objU: n.obj || n.objA, a6: n.d <= 6, a9: n.d <= 9, a12: n.d <= 12 }); for (const k in S.ctx) if (S.ctx[k] === false) delete S.ctx[k];
 }
 const notaA = () => { const n = infoM(S.atU, S.deU); return `<p class="nota">En la mesa: a ${pulg(n.d)}${S.bat.fase === 2 ? n.ve ? n.cob ? ', con cobertura' : ', sin cobertura' : ', no lo ve' : ''}${n.obj ? ', en un objetivo' : ''}.</p>`; };
-const alcM = i => Math.max(0, ...escuadra(S.bat.u, i).flatMap(k => F.get(S.bat.u[k].f).ataques.filter(a => a.tipo === 'd').map(a => +a.alc || 0)));
+// Las armas de disparo que lleva la unidad y no ha gastado, de más a menos alcance. No las de la ficha que no lleva
+const armasT = i => filas({ us: S.bat.u, at: i, modo: 'd', ej: [S.bat.j[S.bat.u[i].j]] }).filter(w => w.n > 0 && !w.ya && +w.arma.alc).sort((a, b) => b.arma.alc - a.arma.alc);
+const alcM = i => +armasT(i)[0]?.arma.alc || 0;
 // Quién controla cada objetivo: el bando que suma más control. Empate, nadie
 function ctrlM() {
   const b = S.bat, L = todasM(); return objsM(b).map(o => { const s = {}, jj = {}; for (const m of L) { const u = b.u[m.u], c = u.acob ? 0 : parseInt(F.get(u.f).modelos?.[0]?.OC) || 0; if (enO(o, m)) { s[b.j[m.j].bd] = (s[b.j[m.j].bd] || 0) + c; jj[m.j] = (jj[m.j] || 0) + c; } } const g = Object.entries(s).filter(e => e[1]).sort((p, q) => q[1] - p[1]); if (!g.length || g[1] && g[1][1] === g[0][1]) return -1; return +Object.entries(jj).filter(([j]) => b.j[j].bd === +g[0][0]).sort((p, q) => q[1] - p[1])[0][0]; });
