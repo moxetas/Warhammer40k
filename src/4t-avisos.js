@@ -28,13 +28,15 @@ function miraTu(ant) {
 }
 const antB = () => S.bat ? S.bat.id + ':' + claveV(S.bat) : '';
 const aQuien = b => { const y = soyJ(b); return y < 0 ? [] : esperaA(b).filter(i => i !== y && b.j[i].uid); };
+// Hasta 3 avisos por turno; si solo le toca salvar o elegir algo, 3 cada vez que le toca
+const AVS = 3, claveN = b => b.id + ':' + (aQuien(b).includes(b.turno) ? claveV(b) : claveL(b)), vecesA = b => S.avN?.k === claveN(b) ? S.avN.n : 0;
 function avisaB() {
-  const b = S.bat, l = alm?.red && alm.cod && b ? aQuien(b) : []; if (!l.length) return ''; const ya = avE && avE.b === b.id && avE.k === claveV(b) && Date.now() - avE.h < 8000;
-  return `<button class="pri" data-avisa="1" ${ya ? 'disabled' : ''}>${ya ? 'Avisado' : l.some(i => i === b.turno) ? 'Avisar: ¡es tu turno!' : 'Avisar: ¡te toca!'}</button>`;
+  const b = S.bat, l = alm?.red && alm.cod && b ? aQuien(b) : []; if (!l.length) return ''; const ya = avE && avE.b === b.id && avE.k === claveV(b) && Date.now() - avE.h < 8000, n = vecesA(b), t = l.some(i => i === b.turno) ? '¡es tu turno!' : '¡te toca!';
+  return `<button class="pri" data-avisa="1" ${ya || n >= AVS ? 'disabled' : ''}>${n >= AVS ? `Avisado ${AVS} veces` : ya ? `Avisado (${n} de ${AVS})` : n ? `Avisar otra vez (${n + 1} de ${AVS})` : `Avisar: ${t}`}</button>`;
 }
 const avisoT = () => avE && S.bat && avE.b === S.bat.id && avE.k === claveV(S.bat) ? esc(avE.x) : '';
 async function avisale() {
-  const b = S.bat, l = b ? aQuien(b) : []; if (!l.length) return; const h = Date.now(), k = claveV(b), fuera = l.filter(i => !enLinea(b.j[i].uid));
+  const b = S.bat, l = b ? aQuien(b) : []; if (!l.length || vecesA(b) >= AVS) return; S.avN = { k: claveN(b), n: vecesA(b) + 1 }; persistir(); const h = Date.now(), k = claveV(b), fuera = l.filter(i => !enLinea(b.j[i].uid));
   for (const i of l) await alm.guarda('avisos/' + b.j[i].uid, { b: b.id, k, de: soyYo().nombre, t: h });
   const sin = !alm.estado().n; avE = { b: b.id, k, h, x: sin ? 'Ahora no tienes conexión: le llegará cuando vuelva.' : fuera.length ? `${nomsJ(b, fuera)} no tiene la app abierta: le saldrá al entrar. Para que se entere ya, avisa por WhatsApp.` : 'Le sale el cartel en su móvil.' };
   const pon = () => { const q = $('[data-avisa]'), n = $('#avx'); if (q) q.outerHTML = avisaB(); if (n) n.textContent = avE ? avE.x : ''; }; pon(); setTimeout(pon, 8100);
