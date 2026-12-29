@@ -67,11 +67,11 @@ function sueloM(t, W, H) {
     if (q.k === 'd') {
       c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = .05; for (let x = 1; x < w; x += 1.1) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 1; y < h; y += 1.1) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
       for (let i = 0; i < 46; i++) { c.fillStyle = ['#8c8880', '#56534e', '#7a5a48'][i % 3]; const a = n(.1, .45); c.save(); c.translate(n(.4, w - .4), n(.4, h - .4)); c.rotate(n(0, 3)); c.fillRect(-a / 2, -a / 2, a, a * .7); c.restore(); }
-      const muro = (x, y, a, b) => { c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 12; c.shadowOffsetX = 5; c.shadowOffsetY = 6; c.fillStyle = '#a7a297'; c.fillRect(x, y, a, b); c.shadowColor = 'transparent'; c.fillStyle = '#d0cbbd'; c.fillRect(x + .1, y + .1, a - .2, b - .2); }; muro(0, 0, w, .5); muro(0, 0, .5, h * .85); muro(w - .5, 0, .5, h * .35); muro(w * .55, h - .5, w * .3, .5);
+      const muro = (x, y, a, b) => { c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 12; c.shadowOffsetX = 5; c.shadowOffsetY = 6; c.fillStyle = '#a7a297'; c.fillRect(x, y, a, b); c.shadowColor = 'transparent'; c.fillStyle = '#d0cbbd'; c.fillRect(x + .1, y + .1, a - .2, b - .2); }; for (const m of murosT(q)) muro(...m); c.lineWidth = .16; c.strokeStyle = COLT.d; for (const m of murosT(q)) c.strokeRect(...m);
     } else for (let i = 0; i < Math.round(w * h / 3.2); i++) {
       const x = n(.7, w - .7), y = n(.7, h - .7), r = n(.55, 1.15), g = c.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); const V = t === 1 ? ['#7fa04a', '#40602a'] : t === 2 ? ['#8b7f68', '#4b4336'] : ['#8d8a4c', '#4d5030']; g.addColorStop(0, V[0]); g.addColorStop(1, V[1]); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4; c.beginPath(); for (let a = 0; a < 11; a++) { const R = r * (a % 2 ? .82 : 1); c.lineTo(x + R * Math.cos(a * .571), y + R * Math.sin(a * .571)); } c.closePath(); c.fillStyle = g; c.fill(); c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
     }
-    c.lineWidth = .1; c.strokeStyle = q.k === 'd' ? 'rgba(255,240,200,.55)' : 'rgba(190,230,140,.45)'; c.setLineDash([.5, .4]); c.beginPath(); c.roundRect(0, 0, w, h, .4); c.stroke(); c.restore();
+    c.lineWidth = q.k === 'd' ? .18 : .3; c.strokeStyle = q.k === 'd' ? COLT.z : COLT.l; c.setLineDash(q.k === 'd' ? [.7, .45] : []); c.beginPath(); c.roundRect(0, 0, w, h, .4); c.stroke(); c.restore();
   }
   c.strokeStyle = '#1a1512'; c.lineWidth = .5; c.strokeRect(0, 0, W, H); if (FONM.size > 4) FONM.clear(); FONM.set(k, s); return s;
 }
