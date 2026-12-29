@@ -13,7 +13,7 @@ function abanico(T, m, [x, y], R, N = 240) {
   return Array.from({ length: N }, (_, i) => { const a = i / N * 2 * Math.PI, dx = Math.cos(a), dy = Math.sin(a); let r = R; for (const q of Q) { const l = cortesT(q.P, x, y, dx, dy), t = q.z ? l[q.d ? 0 : 1] : q.d ? 0 : l[0]; if (t < r) r = t; } return [x + dx * r, y + dy * r]; });
 }
 const alcV = i => S.bat.gi === 6 ? Math.min(18, alcM(i)) : alcM(i);
-const ojosM = A => A.flatMap(m => [[m, [m.x, m.y]], ...(A.length < 6 ? [0, 1, 2, 3].map(k => [m, [m.x + Math.cos(k * Math.PI / 2) * m.r * .9, m.y + Math.sin(k * Math.PI / 2) * m.r * .9]]) : [])]).slice(0, 30);
+const ojosM = A => A.flatMap(m => (A.length < 12 ? ojoP(m) : [[m.x, m.y]]).map(p => [m, p]));
 function areaT(i) {
   const b = S.bat, A = modsM(i), R = alcV(i), [W, H] = tamM(b), k = [b.id, b.me.m, b.me.t, b.me.w, b.gi, i, R, A.map(m => m.x + ',' + m.y)].join('|'); if (MES.at?.k === k) return MES.at.c;
   const E = 12, c = document.createElement('canvas'); c.width = W * E; c.height = H * E; const x = c.getContext('2d'); x.scale(E, E); const T = terrB();

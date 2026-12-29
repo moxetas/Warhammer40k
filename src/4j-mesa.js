@@ -28,10 +28,12 @@ const terrB = () => { const b = S.bat, x = mapB(b); return x ? x.T : terrM(b.me.
 // Dentro de una zona: basta con que la toque cualquier parte de la peana (reglas básicas, 01.04.01)
 const dentroT = (q, m) => m.r ? q.P ? cercaP(q, m, m.r) : Math.hypot(m.x - Math.max(q.x, Math.min(q.x + q.w, m.x)), m.y - Math.max(q.y, Math.min(q.y + q.h, m.y))) <= m.r : dentroC(q, m);
 function cruzaT(q, a, b) { if (q.P) return cruzaP(q, a, b); let t0 = 0, t1 = 1; for (const [p, d, lo, hi] of [[a[0], b[0] - a[0], q.x, q.x + q.w], [a[1], b[1] - a[1], q.y, q.y + q.h]]) { if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; continue; } let u = (lo - p) / d, v = (hi - p) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; } return true; }
+// Desde dónde mira una miniatura: el centro y todo el borde de la peana, los 360 grados
+const ANI = Array.from({ length: 16 }, (_, i) => [Math.cos(i * Math.PI / 8) * .98, Math.sin(i * Math.PI / 8) * .98]), ojoP = m => [[m.x, m.y], ...(m.r > .1 ? ANI.filter((_, i) => m.r > 1.2 || i % 2 === 0).map(([x, y]) => [m.x + x * m.r, m.y + y * m.r]) : [])];
 // 0: no la ve; 1: ve parte; 2: la ve entera. El área o la pieza donde está cualquiera de las dos no tapa
 function parV(T, a, b, den = 0) {
-  const { L, B: J0 } = entreT(T, a, b), J = den ? [] : J0, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d, pt = m => [0, -.9, .9].map(k => [m.x + nx * m.r * k, m.y + ny * m.r * k]), B = pt(b); let mx = 0;
-  for (const p of pt(a)) { const n = B.filter(q => !L.some(t => cruzaT(t, p, q))).length; if (n === 3 && !B.some(q => J.some(t => cruzaT(t, p, q)))) return 2; if (n) mx = 1; } return mx;
+  const { L, B: J0 } = entreT(T, a, b), J = den ? [] : J0, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d, pt = m => [0, -.98, .98].map(k => [m.x + nx * m.r * k, m.y + ny * m.r * k]), B = pt(b); let mx = 0;
+  for (const p of ojoP(a)) { const n = B.filter(q => !L.some(t => cruzaT(t, p, q))).length; if (n === 3 && !B.some(q => J.some(t => cruzaT(t, p, q)))) return 2; if (n) mx = 1; } return mx;
 }
 // Pegada al suelo: oculta y además medio tapada por algo denso, se la ve 3" más cerca
 const trasM = (a, b) => S.bat.gi !== 1 && parV([], a, b, 1) < 2;
