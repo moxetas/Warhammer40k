@@ -81,6 +81,7 @@ document.addEventListener('click', async e => {
   else if (d.usa) { asegurar(); const l = +d.usa, x = [...E.values()], q = x.find(y => y.id === S.libE[l] && deEj(y.id, d.id)) || (l ? null : x.find(y => deEj(y.id, d.id))); S.libE[l] = q?.id || ''; elegirL(l, d.id); S.cbp = l ? 0 : 1; delete sitio.combate; location.hash = 'combate'; }
   else if (d.qa) { S.borr.ataques.splice(+d.qa, 1); red(); } else if (d.qm) { S.borr.modelos.splice(+d.qm, 1); red(); }
   else if (d.ex) cambiaE(x => cambiaX(x, d.ex, d.z, dd)); else if (d.ar) cambiaE(x => cambiaA(x, d.ar, d.z, dd)); else if (d.arb) cambiaE(x => { delete x.unidades.find(u => u.k === d.arb).arm; });
+  else if (d.unk != null || d.una != null || d.unn) pulsaU(d);
   else if (d.sg) cambiaE(x => { x.sg = d.sg; });
   else if (d.du) cambiaE(x => { const i = x.unidades.findIndex(u => u.k === d.du), u = structuredClone(x.unidades[i]); u.k = libreK(x, u.f); u.con = ''; u.mejora = null; x.unidades.splice(i + 1, 0, u); S.abU = u.k; });
   else if (d.qu) cambiaE(x => { x.unidades = x.unidades.filter(u => u.k !== d.qu); x.unidades.forEach(u => { if (u.con === d.qu) u.con = ''; }); if (x.sg === d.qu) x.sg = ''; });

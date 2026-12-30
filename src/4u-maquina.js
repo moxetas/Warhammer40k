@@ -44,9 +44,13 @@ const NIVIA = [['Fácil', 'Se despista mucho y no gasta estratagemas.'], ['Norma
 const nivIA = () => IA.niv?.[jIA()] ?? (S.bat.nia || 2), facil = () => nivIA() === 1, dificil = () => nivIA() === 3, despiste = () => RND() < [.6, .25, 0][nivIA() - 1], barajaIA = l => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(RND() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } return r; };
 // Los mismos puntos que el rival: quita lo que sobra (nunca al Señor de la Guerra) y rellena con unidades de su facción que quepan
 function igualaIA(e0, lim) {
-  const e = structuredClone(e0); e.id = NV; for (let v = 0; v < 60 && total(e) > lim; v++) {
-    const t = total(e), l = e.unidades.filter(u => u.k !== e.sg && !e.unidades.some(x => x.con === u.k)).map(u => ({ u, d: t - total({ ...e, unidades: e.unidades.filter(x => x !== u) }) })).filter(x => x.d > 0), q = l.filter(x => x.d >= t - lim).sort((a, b) => a.d - b.d)[0] || l.sort((a, b) => b.d - a.d)[0]; if (!q || e.unidades.length < 2) break; e.unidades = e.unidades.filter(x => x !== q.u);
-  } const nv = e.unidades.filter(u => esMV(F.get(u.f))).length; return rellena(e, lim, revisar(e, lim).r.length, nv > e.unidades.length / 2 ? 1 : .4);
+  let e = structuredClone(e0); e.id = NV; const nv = e.unidades.filter(u => esMV(F.get(u.f))).length, tv = nv > e.unidades.length / 2 ? 1 : .4, sin = q => ({ ...e, unidades: e.unidades.filter(x => x !== q) }), llena = x => { const y = structuredClone(x); return rellena(y, lim, revisar(y, lim).r.length, tv); };
+  for (let v = 0; v < 60; v++) {
+    const t = total(e), l = e.unidades.filter(u => u.k !== e.sg && !e.unidades.some(x => x.con === u.k)).map(u => [u, total(sin(u))]).sort((a, b) => b[1] - a[1]); let m = t <= lim ? llena(e) : null;
+    // Si no queda clavado, prueba a quitar cada una y rellenar, y se queda con lo que más se acerca
+    if (!m || lim - total(m) > 25) for (const [q, r] of l) if (r <= lim) { const x = llena(sin(q)); if (!m || total(x) > total(m)) m = x; }
+    if (m) return m; if (!l.length || e.unidades.length < 2) break; e = sin(l.at(-1)[0]);
+  } return e;
 }
 // Un ejército al azar y legal: personajes sueltos o con su escuadra, y como mucho dos de cada cinco unidades de vehículos si la facción tiene otra cosa
 function azarIA(fac, lim) {
