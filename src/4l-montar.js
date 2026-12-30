@@ -27,11 +27,11 @@ const buscaMt = () => `<label>Buscar unidad<input id="mt-q" value="${esc(S.mtQ |
 const destMt = (e, mas = '') => { const D = facDe(e.faccion)?.dest || [], d = D.find(x => x.n === e.dest[0]); return `<details class="ed" id="mt-mas" ${S.mtO ? 'open' : ''}><summary>Más ajustes</summary>${D.length ? `<label>Destacamento<select id="mt-dest"><option value="">Ninguno</option>${D.map(x => `<option ${x === d ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>${d ? `<p class="nota">${esc(d.t.split('\n')[0])}</p>` : ''}` : ''}${CAOS.includes(e.faccion) ? `<label class="ch"><input type="checkbox" data-ee="casa" ${e.casa ? 'checked' : ''}><span>Regla de la casa: Caos unido</span></label>` : ''}${mas}</details>`; };
 // Las listas hechas: data/listas.json, sacadas con listas.js. Si el límite no es uno de los tamaños de siempre, se coge la del tamaño anterior y se rellena
 let LIS = {}; const hechas = new Map(), ESTL = { e: ['Equilibrado', 'Un poco de todo'], t: ['Muchas tropas', 'Más infantería'], d: ['Blindados y élites', 'Lo más duro'] };
-function rellena(e, lim) {
+function rellena(e, lim, r0 = 0, tv = 1) {
   const c = ordenF().filter(f => lista(f) && propiaF(f, e.faccion) && !f.legends && !f.epico && !esPers(f) && !tieneC(f, 'FORTIFICATION') && tarifa(f, e.faccion).pts?.length);
   for (let v = 0; v < 60; v++) {
-    const q = lim - total(e), k = f => e.unidades.filter(u => u.f === f.id).length, l = c.map(f => ({ f, n: tamMt(f, e.faccion) })).map(o => ({ ...o, k: k(o.f), p: precioF(o.f, o.n, e.faccion, k(o.f) + 1) })).filter(o => o.p && o.p <= q && o.k < topeDe(o.f, e, tamDe(lim).rep)).sort((a, b) => a.k - b.k || b.p - a.p);
-    if (!l.some(o => { const u = { k: libreK(e, o.f.id), f: o.f.id, n: o.n, pts: 0, fase: secF(o.f, e.faccion), nota: '', con: '', mejora: null }; if (revisar({ ...e, unidades: [...e.unidades, u] }, lim).r.length) return false; e.unidades.push(u); return true; })) break;
+    const q = lim - total(e), k = f => e.unidades.filter(u => u.f === f.id).length, nv = e.unidades.filter(u => esMV(F.get(u.f))).length, l = c.filter(f => tv === 1 || !esMV(f) || nv + 1 <= (e.unidades.length + 1) * tv).map(f => ({ f, n: tamMt(f, e.faccion) })).map(o => ({ ...o, k: k(o.f), p: precioF(o.f, o.n, e.faccion, k(o.f) + 1) })).filter(o => o.p && o.p <= q && o.k < topeDe(o.f, e, tamDe(lim).rep)).sort((a, b) => a.k - b.k || b.p - a.p);
+    if (!l.some(o => { const u = { k: libreK(e, o.f.id), f: o.f.id, n: o.n, pts: 0, fase: secF(o.f, e.faccion), nota: '', con: '', mejora: null }; if (revisar({ ...e, unidades: [...e.unidades, u] }, lim).r.length > r0) return false; e.unidades.push(u); return true; })) break;
   } return e;
 }
 function hechasDe(fac, lim) {

@@ -5,24 +5,64 @@ const MAQ = '~La máquina'; let iaT = 0, iaG = null; const IA = { m: '', h: {}, 
 const lasIA = () => { if (!iaG) try { iaG = JSON.parse(localStorage.getItem('fm-ia') || '{}') || {}; } catch { iaG = {}; } return iaG; };
 const guardaIA = (b, id = b.id) => { const l = lasIA(); if (b.u) l[id] = JSON.parse(JSON.stringify(b)); else delete l[id]; for (const k of Object.keys(l).sort((x, y) => l[y].t - l[x].t).slice(5)) delete l[k]; try { localStorage.setItem('fm-ia', JSON.stringify(l)); } catch {} };
 const todasB = () => ({ ...nube.batallas, ...Object.fromEntries(Object.entries(lasIA()).filter(([, b]) => b.j?.some(j => j.uid === S.yo))) });
-const jIA = () => S.bat.j.findIndex(j => j.uid === MAQ), tocaIA = () => { const b = S.bat; return !!b?.ia && !b.fin && enBat() && !S.gx && soyJ(b) >= 0 && esperaA(b).includes(jIA()); };
+const jIA = () => IA.j ?? S.bat.j.findIndex(j => j.uid === MAQ), tocaIA = () => { const b = S.bat; return !!b?.ia && !b.fin && enBat() && !S.gx && soyJ(b) >= 0 && esperaA(b).includes(jIA()); };
 
 // ---- Prepararla
 const facsIA = () => facsL().filter(f => hechasDe(f, +S.pre.tam).length);
+// Los ejércitos de las últimas guerras del grupo, como listas: '#guerra|jugador'. Cada uno sale una vez, con su última guerra
+function jugadosIA() {
+  const v = new Set(), r = []; for (const b of [...batsDe(false), ...batsDe(true)].filter(b => !b.ia && !b.du).sort((x, y) => y.t - x.t)) b.j.forEach((J, j) => {
+    const us = b.u.length ? b.u.filter(u => u.j === j) : J.un; if (!us.length || us.some(u => !F.get(u.f))) return; const id = J.nom + J.fac + us.map(u => u.f + u.n).sort(); if (v.has(id)) return; v.add(id); r.push({ id: `#${b.id}|${j}`, nom: J.nom, e: listaU(b, j), t: b.ini || b.t, yo: J.uid === S.yo });
+  }); return r.slice(0, 12);
+}
+function listaU(b, j) {
+  const J = b.j[j], ix = b.u.length ? b.u.map((u, i) => i).filter(i => b.u[i].j === j) : J.un.map((_, i) => i), us = b.u.length ? b.u : J.un, e = { id: NV, nombre: '', uid: '', jugador: '', faccion: J.fac, tam: b.tam, casa: J.casa, dest: [...J.dest], notas: [], sg: '', unidades: [] };
+  const ks = {}; for (const i of ix) { const u = us[i], m = u.mej && mejsDe(e).find(x => x.n === u.mej); e.unidades.push({ k: ks[i] = libreK(e, u.k || u.f), f: u.f, n: u.n, pts: 0, fase: secF(F.get(u.f), J.fac), nota: '', con: '', mejora: u.mej ? { n: u.mej, p: m?.p || 0 } : null, arm: structuredClone(u.arm), ops: structuredClone(u.ops) }); if (u.sg) e.sg = ks[i]; }
+  ix.forEach((i, n) => { if (ks[us[i].con]) e.unidades[n].con = ks[us[i].con]; }); return e;
+}
+const elegidaIA = v => v[0] === '#' ? (([id, j]) => { const b = todasB()[id]; return b?.u ? listaU(limpiaB({ ...b, id }), +j) : null; })(v.slice(1).split('|')) : v && v[0] !== '@' ? E.get(v) || null : null;
 function rivalG(cab, G) {
-  const l = [...E.values()].filter(e => e.unidades.length && total(e) <= +S.pre.tam && total(e) >= +S.pre.tam * .6), v = G.riv || '';
-  return `${cab}<div class="ops">${opB('iaR', '', 'Que lo elija la app', 'Una facción al azar', `aria-pressed="${!v}"`)}</div>${elFac('ia-fac', facsIA(), v[0] === '@' ? v.slice(1) : '')}${l.length ? `<details class="ed" ${v && v[0] !== '@' ? 'open' : ''}><summary>O una lista vuestra</summary><div class="ops">${l.map(e => opB('iaR', e.id, esc(e.nombre), `${esc(e.faccion)} · ${mil(total(e))} puntos`, `aria-pressed="${v === e.id}"`)).join('')}</div></details>` : ''}`;
+  const v = G.riv || '', lim = +S.pre.tam, fac = !v || v[0] === '@', op = (id, n, e, mas = '') => { const t = total(e); return opB('iaR', id, esc(n), `${esc(e.faccion)} · ${mil(t)} puntos${mas}`, `aria-pressed="${v === id}"`); };
+  const ls = [...E.values()].filter(e => e.unidades.length).sort((a, b) => Math.abs(total(a) - lim) - Math.abs(total(b) - lim)), mia = e => dueno(e)?.id === S.yo, su = e => dueno(e)?.nombre || e.jugador || '', otros = ls.filter(e => !mia(e) && su(e)), mias = ls.filter(mia), ej = ls.filter(e => !mia(e) && !su(e)), ju = jugadosIA();
+  const caja = (t, l, f) => l.length ? `<details class="ed" ${l.some(x => x.id === v) ? 'open' : ''}><summary>${t} (${l.length})</summary><div class="ops">${l.map(f).join('')}</div></details>` : '';
+  return `${cab}<h3>Dificultad</h3><div class="ops tres">${NIVIA.map(([n], k) => opB('iaD', k + 1, n, '', `aria-pressed="${(G.niv || 2) === k + 1}"`)).join('')}</div><p class="nota">${NIVIA[(G.niv || 2) - 1][1]} Tira los mismos dados que tú y lleva tus mismos puntos: si su lista tiene más o menos, se ajusta sola.</p><h3 style="margin-top:20px">Un ejército de los vuestros</h3>${caja('De las últimas partidas', ju, x => op(x.id, x.yo ? 'El tuyo' : x.nom, x.e, `, ${fecha(x.t)}`))}${caja('Listas de tus colegas', otros, e => op(e.id, `${su(e)}: ${e.nombre}`, e))}${caja('Tus listas', mias, e => op(e.id, e.nombre, e))}${caja('Listas de ejemplo', ej, e => op(e.id, e.nombre, e))}${ls.length || ju.length ? '' : '<p class="nota">Todavía no hay ninguno.</p>'}
+  <h3 style="margin-top:20px">O uno de la app</h3><div class="ops">${opB('iaR', '', 'Al azar', 'Una facción cualquiera', `aria-pressed="${!v}"`)}</div>${fac ? `<div class="ops dos">${[['e', ESTL.e], ['r', ['Aleatorio', 'Unidades al azar']], ['t', ESTL.t], ['d', ESTL.d]].map(([k, [n, t]]) => opB('iaE', k, n, t, `aria-pressed="${(G.est || 'e') === k}"`)).join('')}</div>` : ''}${elFac('ia-fac', facsIA(), v[0] === '@' ? v.slice(1) : '')}`;
+}
+// Cerrar un entrenamiento: con dos toques, porque se borra. Lo pedido se recuerda unos segundos, que la máquina repinta mientras juega
+const pideX = id => S.iaX?.[0] === id && Date.now() - S.iaX[1] < 6000, cierraIA = (id = S.bat?.ia ? S.bat.id : '') => id ? `<button class="enlb iax" data-g="iaX" data-v="${esc(id)}">${pideX(id) ? 'Pulsa otra vez: se cierra y se borra' : 'Cerrar este entrenamiento'}</button>` : '';
+function cierraX(id) {
+  if (!pideX(id)) { S.iaX = [id, Date.now()]; return red(); } S.iaX = null; if (iaT) { clearTimeout(iaT); iaT = 0; }
+  if (S.bid === id) { S.pend = false; limpia(); S.bat = null; S.bid = ''; S.sb = null; S.gx = ''; S.gu = null; S.tir = null; } guardaIA({}, id); persistir(); dondeYo(); ir(); scrollTo(0, 0);
 }
 document.addEventListener('change', e => { if (e.target.id === 'ia-fac' && S.gp?.ia) { S.gp.riv = e.target.value ? '@' + e.target.value : ''; persistir(); red(); } });
 function pulsaIA(d, ve) {
-  if (d.g === 'iaN') { pulsaG({ g: 'nueva' }); Object.assign(S.gp, { ia: 1, me: 1, t: 0, m: 'azar', dd: 1, p: 'tam', riv: '' }); S.pre.j = [S.yo, MAQ]; S.pre.sin = [[], []]; S.pre.cmd = [null, null]; return ve(); }
-  if (d.g === 'iaR') { if (S.gp?.ia) S.gp.riv = d.v; return ve(); } if (d.g === 'iaV') { S.iaR = S.iaR ? 0 : 1; return ve(); }
+  if (d.g === 'iaN') { pulsaG({ g: 'nueva' }); Object.assign(S.gp, { ia: 1, me: 1, t: 0, m: 'azar', dd: 1, p: 'tam', riv: '', est: 'e', niv: S.iaN || 2 }); S.pre.j = [S.yo, MAQ]; S.pre.sin = [[], []]; S.pre.cmd = [null, null]; return ve(); }
+  if (d.g === 'iaX') return cierraX(d.v); if (d.g === 'iaD') { if (S.gp?.ia) S.gp.niv = S.iaN = +d.v; return ve(); } if (d.g === 'iaE') { if (S.gp?.ia) S.gp.est = d.v; return ve(); } if (d.g === 'iaR') { if (S.gp?.ia) S.gp.riv = d.v; return ve(); } if (d.g === 'iaV') { S.iaR = S.iaR ? 0 : 1; return ve(); }
 }
-// Su ejército: una de las listas hechas de la facción o la lista que se haya elegido
+// Dificultad: cada cuánto se despista (0,6, 0,25 o nunca); cambia lo bien que decide, nunca los dados ni los puntos. IA.j e IA.niv son para las pruebas, que la ponen a jugar contra sí misma
+const NIVIA = [['Fácil', 'Se despista mucho y no gasta estratagemas.'], ['Normal', 'Va a por los objetivos, con algún despiste.'], ['Difícil', 'Juega lo mejor que sabe y usa estratagemas al atacar.']];
+const nivIA = () => IA.niv?.[jIA()] ?? (S.bat.nia || 2), facil = () => nivIA() === 1, dificil = () => nivIA() === 3, despiste = () => RND() < [.6, .25, 0][nivIA() - 1], barajaIA = l => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(RND() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } return r; };
+// Los mismos puntos que el rival: quita lo que sobra (nunca al Señor de la Guerra) y rellena con unidades de su facción que quepan
+function igualaIA(e0, lim) {
+  const e = structuredClone(e0); e.id = NV; for (let v = 0; v < 60 && total(e) > lim; v++) {
+    const t = total(e), l = e.unidades.filter(u => u.k !== e.sg && !e.unidades.some(x => x.con === u.k)).map(u => ({ u, d: t - total({ ...e, unidades: e.unidades.filter(x => x !== u) }) })).filter(x => x.d > 0), q = l.filter(x => x.d >= t - lim).sort((a, b) => a.d - b.d)[0] || l.sort((a, b) => b.d - a.d)[0]; if (!q || e.unidades.length < 2) break; e.unidades = e.unidades.filter(x => x !== q.u);
+  } const nv = e.unidades.filter(u => esMV(F.get(u.f))).length; return rellena(e, lim, revisar(e, lim).r.length, nv > e.unidades.length / 2 ? 1 : .4);
+}
+// Un ejército al azar y legal: personajes sueltos o con su escuadra, y como mucho dos de cada cinco unidades de vehículos si la facción tiene otra cosa
+function azarIA(fac, lim) {
+  const b = hechasDe(fac, lim); if (!b.length) return null; const e = { ...structuredClone(b[Math.floor(RND() * b.length)].e), nombre: 'Al azar', sg: '', unidades: [] }, C = ordenF().filter(f => lista(f) && propiaF(f, fac) && !f.legends && !tieneC(f, 'FORTIFICATION') && tarifa(f, fac).pts?.length), veh = f => esMV(f), raro = C.filter(f => !veh(f)).length < 6;
+  const pon = f => { const u = { k: libreK(e, f.id), f: f.id, n: tamMt(f, fac), pts: 0, fase: secF(f, fac), nota: '', con: '', mejora: null }, l = [...e.unidades, u], x = { ...e, sg: e.sg || (esPers(f) ? u.k : ''), unidades: l }; if (total(x) > lim || e.unidades.filter(q => q.f === f.id).length >= topeDe(f, e, tamDe(lim).rep) || x.sg && revisar(x, lim).r.length) return false; Object.assign(e, { sg: x.sg, unidades: l }); return true; };
+  for (const f of barajaIA(C.filter(esPers))) if (pon(f)) break; if (!e.sg) return null; const pers = 1 + Math.floor(lim / 800);
+  for (let v = 0; v < 4; v++) for (const f of barajaIA(C)) { const U = e.unidades.map(u => F.get(u.f)); if (esPers(f) ? U.filter(esPers).length >= pers : !raro && veh(f) && U.filter(veh).length + 1 > (U.length + 1) * .4) continue; if (lim - total(e) < 40) break; pon(f); }
+  for (const u of e.unidades) if (esPers(F.get(u.f)) && !u.con) for (const q of e.unidades) if (lideraA(F.get(u.f), fac).includes(q.f) && !e.unidades.some(x => x.con === q.k)) { u.con = q.k; if (!revisar(e, lim).r.length) break; u.con = ''; }
+  return e.unidades.length > 1 ? e : null;
+}
+// Su ejército: el elegido o una lista hecha de la facción, equilibrada si no se pide otra cosa. Al azar no salen facciones que son casi todo vehículos, salvo que se pidan blindados
 function ejIA(G) {
-  const P = S.pre, al = l => l[Math.floor(RND() * l.length)], o = G.riv && G.riv[0] !== '@' ? E.get(G.riv) : null; P.sin[1] = []; P.cmd[1] = null; delete P.fi?.[1]; delete P.fd?.[1]; let e = o;
-  if (!e) { const fs = facsIA(), f = fs.includes(G.riv?.slice(1)) ? G.riv.slice(1) : al(fs.filter(x => x !== ejP(0)?.faccion)) || al(fs); e = al(hechasDe(f, +P.tam)).e; }
-  P.e[1] = NV; (S.nv ||= {})[MAQ] = { fac: e.faccion, L: { [e.faccion]: { ...structuredClone(e), id: NV } } };
+  const P = S.pre, al = l => l[Math.floor(RND() * l.length)], o = elegidaIA(G.riv || ''); P.sin[1] = []; P.cmd[1] = null; delete P.fi?.[1]; delete P.fd?.[1]; let e = o;
+  if (!e) { const fs = facsIA(), hace = f => { const l = hechasDe(f, +P.tam); return G.est === 'r' && azarIA(f, +P.tam) || (l.find(x => x.k === (G.est || 'e')) || l[0]).e; }, blin = f => { const u = hace(f).unidades; return u.filter(x => esMV(F.get(x.f))).length > u.length / 2; };
+    const f = fs.includes(G.riv?.slice(1)) ? G.riv.slice(1) : al(fs.filter(x => x !== ejP(0)?.faccion && (G.est === 'd' || !blin(x)))) || al(fs); e = hace(f); }
+  e = igualaIA(e, total(ejP(0) || e) || +P.tam); P.e[1] = NV; (S.nv ||= {})[MAQ] = { fac: e.faccion, L: { [e.faccion]: { ...structuredClone(e), id: NV } } };
 }
 
 // ---- El turno: una cosa cada vez, con una pausa para que se vea
@@ -31,7 +71,7 @@ const ESIA = ['yo', 'gu', 'gt', 'gx', 'cbp', 'atU', 'deU', 'modo', 'ctx', 'man',
 function pasoIA() {
   iaT = 0; if (!tocaIA()) return; if (MES.arr || MES.pt.size || $('#fm')) return sigueIA(500);
   const g = {}, b = S.bat, m0 = marca(), y = scrollY; for (const k of ESIA) g[k] = S[k]; let cerca = null;
-  try { IAA = 1; Object.assign(S, { yo: MAQ, gu: null, gx: '', cbp: 0, nAt: {}, ctx: {}, man: {}, on: {}, pac: '', ant: null, mres: null, ax: '', pm: null, ds: [], mx: null, solo: false, visto: '', atJ: jIA() }); S.tir = b.tir && !b.tir.fin || b.cs ? b.tir : null; if (IA.m !== b.id + m0) Object.assign(IA, { m: b.id + m0, h: {}, d: {}, o: {}, n: 0 }); cerca = haceIA(); }
+  try { IAA = 1; Object.assign(S, { yo: b.j[jIA()].uid, gu: null, gx: '', cbp: 0, nAt: {}, ctx: {}, man: {}, on: {}, pac: '', ant: null, mres: null, ax: '', pm: null, ds: [], mx: null, solo: false, visto: '', atJ: jIA() }); S.tir = b.tir && !b.tir.fin || b.cs ? b.tir : null; if (IA.m !== b.id + m0) Object.assign(IA, { m: b.id + m0, h: {}, d: {}, o: {}, n: 0 }); cerca = haceIA(); }
   catch (e) { IA.mal.push(String(e.stack || e).slice(0, 400)); try { sinSalida(); } catch (x) { IA.mal.push(String(x.stack || x).slice(0, 400)); } }
   finally {
     const c = S.bat; Object.assign(S, g); IAA = 0; S.tir = c?.tir && (!c.tir.fin || c.tir.id !== S.visto) ? c.tir : null;
@@ -56,7 +96,7 @@ const pasaIA = () => void pulsaG({ g: 'fase' });
 function tiraIA(T) {
   S.tir = T; for (let v = 0; v < 40 && S.tir && !S.tir.fin && dueT(S.tir) === jIA(); v++) {
     const t = S.tir; pintado = clave(t); if (t.pre === 'cola') { encola(); return subirBat(); }
-    if (t.pre === 'est') { let q = 1; for (const x of estD(t)) if (!x.si && (!x.pm || q && x.pm <= S.bat.j[jIA()].pm && t.es.reduce((s, e) => s + e.her + e.mort, 0) >= 4)) { ponEstD(t, x.id); if (x.pm) q = 0; } t.pre = ''; avanza(); pon(); continue; }
+    if (t.pre === 'est') { let q = facil() ? 0 : 1; for (const x of estD(t)) if (!x.si && (!x.pm || q && x.pm <= S.bat.j[jIA()].pm && t.es.reduce((s, e) => s + e.her + e.mort, 0) >= 4)) { ponEstD(t, x.id); if (x.pm) q = 0; } t.pre = ''; avanza(); pon(); continue; }
     restoT(); pon();
   }
 }
@@ -100,14 +140,14 @@ const mejorIA = (i, t, E) => tipoIA(i, t) ? Math.max(0, ...E.map(k => esperaIA(i
 // ---- Movimiento: prueba sitios a su alcance y se queda con el que más le conviene
 const conPos = (i, ms, fn) => { const us = S.bat.u, ids = escuadra(us, i), v = ids.map(k => us[k].p); guardaM(us, ms); try { return fn(); } finally { ids.forEach((k, z) => { us[k].p = v[z]; }); } };
 function notaIA(i, ms, E, x) {
-  const b = S.bat, j = b.u[i].j; let v = 0; const ob = x.O.map((o, z) => { const en = ms.some(m => enO(o, m)), d = Math.max(0, Math.min(...ms.map(m => Math.hypot(m.x - o[0], m.y - o[1]))) - 3), w = (x.casa[z] ? 45 : 75) * (x.otros[z] ? .15 : 1) * (x.ct[z] === j || x.ct[z] < 0 ? 1 : 1.15); return en ? w * Math.min(1, x.oc / 6 + .25) : Math.max(0, w * .5 - d * 1.7) * Math.min(1, x.oc / 6 + .1); }); v += Math.max(0, ...ob);
+  const b = S.bat, j = b.u[i].j; let v = 0; const ob = x.O.map((o, z) => { const en = ms.some(m => enO(o, m)), d = Math.max(0, Math.min(...ms.map(m => Math.hypot(m.x - o[0], m.y - o[1]))) - 3), w = (x.casa[z] ? 45 : 75) * x.w * (x.otros[z] ? .15 : 1) * (x.ct[z] === j || x.ct[z] < 0 ? 1 : 1.15); return en ? w * Math.min(1, x.oc / 6 + .25) : Math.max(0, w * .5 - d * 1.7 * x.w) * Math.min(1, x.oc / 6 + .1); }); v += Math.max(0, ...ob);
   const D = E.map(k => [k, minM(ms, x.M[k])]); if (x.c > 0 && !x.sale) v += Math.max(0, ...D.map(([k, d]) => { const c = esperaIA(i, k, 'c'); return d <= 12 && !x.av ? c * p2d6(Math.max(3, Math.ceil(d - 2))) : c * .45 - (d - 12) * 1.1; })) * (x.c > x.d ? 1 : .35);
   if (x.d > 0) { const l = D.filter(([, d]) => d <= x.al), t = Math.max(0, ...l.map(([k]) => esperaIA(i, k, 'd'))); v += t * .5; if (!l.length) v -= Math.min(...D.map(q => q[1] - x.al), 40) * .8; } if (x.d > x.c) { const c = Math.min(99, ...D.map(q => q[1])); if (c < 9) v -= (9 - c) * 2.5; }
   return v;
 }
 function mejorSitio(i, li) {
   const b = S.bat, j = b.u[i].j, E = rivIA(j), O = objsM(b), ct = ctrlM(), ms0 = modsM(i), us = b.u, z = zonaM(b, j), T = terrB(), [W, H] = tamM(b), nuestros = suyasG(j).filter(k => k !== i);
-  const x = { O, ct, M: Object.fromEntries(E.map(k => [k, modsM(k)])), oc: ocIA(i), al: alcM(i), av: chocaA(i), sale: retG(i), c: mejorIA(i, 'c', E), d: mejorIA(i, 'd', E), casa: O.map(o => enZona(z, { x: o[0], y: o[1], r: 0 }, 0)), otros: O.map((o, q) => nuestros.some(k => (IA.h['m' + k] || !Mde(us[k])) && modsM(k).some(m => enO(o, m)) && ocIA(k) > 0) || Object.entries(IA.o).some(([k, v]) => +k !== i && v === q)) };
+  const x = { w: dificil() ? 2 : 1, O, ct, M: Object.fromEntries(E.map(k => [k, modsM(k)])), oc: ocIA(i), al: alcM(i), av: chocaA(i), sale: retG(i), c: mejorIA(i, 'c', E), d: mejorIA(i, 'd', E), casa: O.map(o => enZona(z, { x: o[0], y: o[1], r: 0 }, 0)), otros: O.map((o, q) => nuestros.some(k => (IA.h['m' + k] || !Mde(us[k])) && modsM(k).some(m => enO(o, m)) && ocIA(k) > 0) || Object.entries(IA.o).some(([k, v]) => +k !== i && v === q)) };
   if (retG(i)) x.d = 0; if (chocaA(i)) x.d *= .3; const vis = E.map(k => [k, x.d > 0 ? esperaIA(i, k, 'd') : 0]).sort((p, q) => q[1] - p[1]).filter(q => q[1] > 1).slice(0, 5); let cand = []; const cx = ms0.reduce((s, m) => s + m.x, 0) / ms0.length, cy = ms0.reduce((s, m) => s + m.y, 0) / ms0.length;
   if (li.llega) { for (let y = 2; y < H; y += 3) for (let X = 2; X < W; X += 3) cand.push(formaM(ms0, X, y, 0)); cand.push(ms0); }
   else {
@@ -119,7 +159,7 @@ function mejorSitio(i, li) {
     if (!coheM(ms0)) for (let y = -4; y <= 4; y += 2) for (let X = -4; X <= 4; X += 2) { const q = formaM(ms0, cx + X, cy + y, 0); if (q.every((m, n) => Math.hypot(m.x - ms0[n].x, m.y - ms0[n].y) <= L) && !q.some((m, n) => cruzaMuro(m, [ms0[n].x, ms0[n].y]))) cand.push(q); }
   }
   cand = cand.map(q => q.map(m => ({ ...m, x: Math.round(m.x * 10) / 10, y: Math.round(m.y * 10) / 10 }))); // la mesa guarda décimas
-  const mal = coheM(ms0) ? 0 : 60; let l = cand.map(q => [q, notaIA(i, q, E, x) - (coheM(q) ? 0 : mal)]).sort((p, q) => q[1] - p[1]), bue = []; for (const c of l) { if (c[0] === cand[0] && !li.llega || !noCabe(i, c[0], li)) bue.push(c); if (bue.length >= 9) break; } if (!bue.length) return null;
+  const mal = coheM(ms0) ? 0 : 60; const falla = despiste(); let l = cand.map(q => [q, notaIA(i, q, E, x) - (coheM(q) ? 0 : mal)]).sort((p, q) => q[1] - p[1]), bue = []; for (const c of l) { if (c[0] === cand[0] && !li.llega || !noCabe(i, c[0], li)) bue.push(c); if (bue.length >= (falla ? 40 : 9)) break; } if (!bue.length) return null; if (falla) { const q = bue[Math.floor(RND() * bue.length)][0]; return { ms: q, v: 0, o: O.findIndex(o => q.some(m => enO(o, m))), x }; }
   // Entre los mejores, el que ve a alguien que merezca la pena y, si puede ser, a cubierto
   let mj = null; for (const [q, v0] of bue) { let v = v0; if (vis.length) conPos(i, q, () => { let t = 0; for (const [k, w] of vis) if (w > t && minM(q, x.M[k]) <= x.al && infoM(i, k).ve) t = w; v += t * .7; }); if (q.every(m => T.some(t => dentroT(t, m)))) v += 6; if (!mj || v > mj.v + .5) mj = { ms: q, v }; }
   const o = O.findIndex(o => mj.ms.some(m => enO(o, m))); return { ...mj, o, x };
@@ -140,19 +180,24 @@ function mueveIA(j) {
 // ---- Disparo: primero las acciones de misión, con quien menos falta hace; luego cada unidad a quien más daño le haga
 function disparaIA(j) {
   const b = S.bat, us = b.u, E = rivIA(j);
-  if (b.mis && mapB(b)) for (const [k, a] of listaAc(j)) { if (IA.h['a' + k]) continue; IA.h['a' + k] = 1; const s = sitiosA(j, k, a).map(q => [q, mejorIA(q[0], 'd', E.filter(e => minM(modsM(q[0]), modsM(e)) <= alcM(q[0]))) + (mejorIA(q[0], 'c', E.filter(e => minM(modsM(q[0]), modsM(e)) <= 8)))]).sort((p, q) => p[1] - q[1])[0]; if (!s || s[1] > 45) continue; const [i, z] = s[0]; let v = `${k}|${i}|${z}`; if (a.z === 'e') { const e = E.find(e => us[e].vg !== turnoDe() && (n => n.ve && n.d <= 18)(infoM(i, e))); if (e == null) continue; v = `${k}|${i}|-1|${e}`; } else if (a.m < 0) v += '|' + fichasA(j)[0]; haceA(j, v); subirBat(); return i; }
+  if (b.mis && mapB(b) && !(despiste())) for (const [k, a] of listaAc(j)) { if (IA.h['a' + k]) continue; IA.h['a' + k] = 1; const s = sitiosA(j, k, a).map(q => [q, mejorIA(q[0], 'd', E.filter(e => minM(modsM(q[0]), modsM(e)) <= alcM(q[0]))) + (mejorIA(q[0], 'c', E.filter(e => minM(modsM(q[0]), modsM(e)) <= 8)))]).sort((p, q) => p[1] - q[1])[0]; if (!s || s[1] > 45) continue; const [i, z] = s[0]; let v = `${k}|${i}|${z}`; if (a.z === 'e') { const e = E.find(e => us[e].vg !== turnoDe() && (n => n.ve && n.d <= 18)(infoM(i, e))); if (e == null) continue; v = `${k}|${i}|-1|${e}`; } else if (a.m < 0) v += '|' + fichasA(j)[0]; haceA(j, v); subirBat(); return i; }
   for (const i of suyasG(j)) {
     if ((IA.h['d' + i] || 0) > 2 || !tipoIA(i, 'd') || yaAt(i) || retG(i) && !permisoU(i) || acU(i)) continue; IA.h['d' + i] = (IA.h['d' + i] || 0) + 1;
-    const l = E.filter(k => !porD(i, k)).map(k => { const q = esperaIA(i, k, 'd', 1, 90), ya = Math.min(1, (IA.o['x' + k] || 0) / Math.max(1, ptsIA(k))); return [k, q * (1 - .85 * ya), q]; }).filter(q => q[1] > .4).sort((p, q) => q[1] - p[1]); if (!l.length) { IA.h['d' + i] = 9; continue; }
+    const l = E.filter(k => !porD(i, k)).map(k => { const q = esperaIA(i, k, 'd', 1, 90), ya = Math.min(1, (IA.o['x' + k] || 0) / Math.max(1, ptsIA(k))); return [k, q * (1 - .85 * ya), q]; }).filter(q => q[1] > .4).sort((p, q) => q[1] - p[1]); if (!l.length) { IA.h['d' + i] = 9; continue; } if (despiste()) l.splice(0, l.length, l[Math.floor(RND() * l.length)]);
     if (atacaIA(i, l[0][0], 'd')) { IA.o['x' + l[0][0]] = (IA.o['x' + l[0][0]] || 0) + l[0][2]; return i; } IA.h['d' + i] = 9;
   }
   return pasaIA();
 }
-function atacaIA(i, k, modo) { S.atJ = S.bat.u[i].j; S.tir = null; ponU(0, i); ponU(1, k); S.modo = modo; ctxM(i, k); if (!plan(escena()).ps.length) return false; S.cbp = 4; empezar(false); if (!S.tir) return false; tiraIA(S.tir); return true; }
+// Una estratagema al atacar, si la puede pagar y el golpe mejora de verdad. Se queda 1 PM para defenderse
+function estrIA(i, k) {
+  const pm = S.bat.j[jIA()].pm, va = () => { const P = plan(escena()); return P.ps.length ? Math.min(vidaIA(k), Motor.simular(P.ps, P.bl, 240).dano) : 0; }, l = [...new Map(plan(escena()).efs.filter(e => e.lado === 'at' && e.man && e.ok && !e.libre && e.x.pm && e.x.pm <= pm - (S.bat.fase === 2 ? 1 : 0)).map(e => [e.id, e])).values()].slice(0, 6); if (!l.length) return;
+  const v0 = va(), pt = ptsIA(k) / Math.max(1, totIA(k)); let mj = null; for (const e of l) { const o = S.on; S.on = { ...o, [e.id]: true }; const g = (va() - v0) * pt / e.x.pm; if (g > 18 && (!mj || g > mj[1])) mj = [S.on, g]; S.on = o; } if (mj) S.on = mj[0];
+}
+function atacaIA(i, k, modo) { S.atJ = S.bat.u[i].j; S.tir = null; ponU(0, i); ponU(1, k); S.modo = modo; ctxM(i, k); if (!plan(escena()).ps.length) return false; if (dificil()) estrIA(i, k); S.cbp = 4; empezar(false); if (!S.tir) return false; tiraIA(S.tir); return true; }
 
 // ---- Carga: si pegar compensa y es fácil llegar
 function cargaIA(j) {
-  const b = S.bat, us = b.u, E = rivIA(j), t = turnoDe(); let mj = null;
+  const b = S.bat, us = b.u, E = rivIA(j), t = turnoDe(); let mj = null; if (despiste()) return pasaIA();
   for (const i of suyasG(j)) { if (us[i].cint === t || haCargado(i) || !Mde(us[i]) || !tipoIA(i, 'c') || trabM(i) || chocaA(i) || retG(i) || IA.h['c' + i]) continue; for (const k of E) { const d = minM(modsM(i), modsM(k)); if (d > 12) continue; const p = p2d6(Math.max(3, Math.ceil(d - 2))), c = esperaIA(i, k, 'c'), r = tipoIA(k, 'c') ? esperaIA(k, i, 'c') : 0, dis = mejorIA(i, 'd', [k]), v = p * (c - r * .45 - dis * .4 + (modsM(k).some(m => objsM(b).some(o => enO(o, m))) ? 12 : 0)); if (p > .2 && v > 6 && (!mj || v > mj[2])) mj = [i, k, v]; } }
   if (!mj) return pasaIA(); IA.h['c' + mj[0]] = 1; S.gu = mj[0]; S.gt = mj[1]; pulsaG({ g: 'mCg', v: 0 }); return mj[0];
 }
